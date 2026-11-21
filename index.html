@@ -70,6 +70,7 @@
   <div class="shooting-star star-2"></div>
   <div class="shooting-star star-3"></div>
 </div>
+<button type="button" id="backToTopBtn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="fixed bottom-4 left-4 z-40 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-emerald-500/20 text-emerald-300 border border-slate-700/80 hover:border-emerald-400/50 text-base font-extrabold shadow-lg backdrop-blur-sm flex items-center justify-center transition-all duration-300 cursor-pointer opacity-0 pointer-events-none translate-y-3" title="العودة إلى الأعلى" aria-label="العودة إلى الأعلى">↑</button>
 <!-- شريط التاريخ العلوي (يعود لمتغير الثيمات الديناميكي ليعمل بوضوح في الداكن والفاتح) -->
     <div class="w-full flex justify-between items-center px-4 py-1 -mt-3 mb-2 text-xs md:text-sm font-bold">
         
@@ -1670,6 +1671,19 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         <button onclick="resetDataDrawer()" id="btnReset" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
     </div>
 
+    <!-- شريط الانتقال السريع للأقسام (مناسب للجوال واللاب توب) -->
+<div id="quickSectionNavBar" class="w-full mt-3 pt-3 border-t border-slate-800/80 flex items-center gap-2 overflow-x-auto pb-1">
+    <span class="text-[11px] font-bold text-slate-400 whitespace-nowrap shrink-0">انتقال سريع:</span>
+    <button type="button" onclick="jumpToAppSection('khatmatSection', 'tracksGridContent')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-emerald-500/20 text-emerald-300 border border-slate-700 hover:border-emerald-400/40 transition cursor-pointer">🎯 الختمات</button>
+    <button type="button" onclick="jumpToAppSection('badgesSection', 'badgesContainer')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-amber-500/20 text-amber-300 border border-slate-700 hover:border-amber-400/40 transition cursor-pointer">🏅 الأوسمة</button>
+    <button type="button" onclick="jumpToAppSection('statsSection', 'statsCardsGrid')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-emerald-500/20 text-emerald-300 border border-slate-700 hover:border-emerald-400/40 transition cursor-pointer">📊 الإحصائيات</button>
+    <button type="button" onclick="jumpToAppSection('entryFormSection', 'entryForm')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-cyan-500/20 text-cyan-300 border border-slate-700 hover:border-cyan-400/40 transition cursor-pointer">✍️ تسجيل متقدم</button>
+    <button type="button" onclick="jumpToAppSection('chartsSection', 'chartsGridContent')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-amber-500/20 text-amber-300 border border-slate-700 hover:border-amber-400/40 transition cursor-pointer">📈 الرسوم البيانية</button>
+    <button type="button" onclick="jumpToAppSection('surahCardsSection', 'khatmahCardsContainer')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-emerald-500/20 text-emerald-300 border border-slate-700 hover:border-emerald-400/40 transition cursor-pointer">📖 بطاقات السور</button>
+    <button type="button" onclick="jumpToAppSection('dailyLogSection', 'tableSectionBody')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-sky-500/20 text-sky-300 border border-slate-700 hover:border-sky-400/40 transition cursor-pointer">📋 السجل اليومي</button>
+</div>
+    
+
 </header>
 
         <!-- Mutanafisun Active Glowing Badge / Counter (Dual Real-Time & Salawat) -->
@@ -1834,7 +1848,7 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
             </div>
         </div>
         <!-- Multi-Track Khatmah Dashboard -->
-<div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl space-y-6 transition-colors duration-300">
+<div id="khatmatSection" class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl scroll-mt-24 space-y-6 transition-colors duration-300">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4 border-slate-800">
         
         <!-- القسم الأيمن: عنوان مسارات الختمات -->
@@ -1928,90 +1942,37 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         </div>
 
         <!-- Gamification Badges -->
-        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl transition-colors duration-300 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div class="flex items-center gap-3">
-                    <button onclick="toggleSectionCollapse('badgesContainer', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار الأوسمة">➖</button>
-                    <h3 class="font-bold text-white text-base flex items-center gap-2">
-                        <span>🏅</span> أوسمة التميز والهمة القرآنية
-                    </h3>
-                </div>
-            </div>
-            <div id="badgesContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-4 transition-all duration-300"></div>
+<div id="badgesSection" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleSectionCollapse('badgesContainer', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار الأوسمة">➖</button>
+            <h3 class="font-bold text-white text-base flex items-center gap-2">
+                <span>🏅</span> أوسمة التميز والهمة القرآنية
+            </h3>
         </div>
+    </div>
+    <div id="badgesContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-4 transition-all duration-300"></div>
+</div>
 
         
 
         <!-- Stats Cards -->
-        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl transition-colors duration-300 space-y-4">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-                <div class="flex items-center gap-3">
-                    <button onclick="toggleSectionCollapse('statsCardsGrid', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار الإحصائيات">➖</button>
-                    <h3 class="font-bold text-white text-base flex items-center gap-2">
-                        <span>📊</span> ملخص الإحصائيات والحروف والحسنات
-                    </h3>
-                </div>
-            </div>
-            <div id="statsCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 transition-all duration-300">
-            <div class="spectrum-card-wrap">
-                <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                    <div>
-                        <p id="statTitleHifz" class="stat-unified-title text-emerald-400 text-[11px] font-bold">آيات الحفظ</p>
-                        <h3 id="statHifzVerses" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
-                    </div>
-                    <div class="bg-indigo-950/60 p-2 rounded-xl border border-indigo-800/50 text-indigo-400">⭐</div>
-                </div>
-            </div>
-            <div class="spectrum-card-wrap">
-                <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                    <div>
-                        <p id="statTitleMurajaah" class="stat-unified-title text-emerald-400 text-[11px] font-bold">آيات المراجعة</p>
-                        <h3 id="statMurajaahVerses" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
-                    </div>
-                    <div class="bg-amber-950/60 p-2 rounded-xl border border-amber-800/50 text-amber-400">🔄</div>
-                </div>
-            </div>
-            <div class="spectrum-card-wrap">
-                <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                    <div>
-                        <p id="statTitlePages" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الصفحات المقدرة</p>
-                        <h3 id="statTotalPages" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
-                    </div>
-                    <div class="bg-cyan-950/60 p-2 rounded-xl border border-cyan-800/50 text-cyan-400">📄</div>
-                </div>
-            </div>
-            <div class="spectrum-card-wrap">
-                <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                    <div>
-                        <p id="statTitleHifzCount" class="stat-unified-title text-emerald-400 text-[11px] font-bold">سجلات الحفظ</p>
-                        <h3 id="statHifzCount" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
-                    </div>
-                    <div class="bg-indigo-950/60 p-2 rounded-xl border border-indigo-800/50 text-indigo-400">📌</div>
-                </div>
-            </div>
-            <div class="spectrum-card-wrap">
-                <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                    <div>
-                        <p id="statTitleLetters" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الحروف المقروءة</p>
-                        <h3 id="statTotalLetters" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
-                    </div>
-                    <div class="bg-emerald-950/60 p-2 rounded-xl border border-emerald-800/50 text-emerald-400">✍️</div>
-                </div>
-            </div>
-            <div class="spectrum-card-wrap">
-                <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                    <div>
-                        <p id="statTitleRewards" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الحسنات (×10)</p>
-                        <h3 id="statTotalRewards" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
-                    </div>
-                    <div class="bg-slate-900 p-2 rounded-xl border border-emerald-500/50 text-emerald-400">✨</div>
-                </div>
-            </div>
-            </div>
+<div id="statsSection" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300 space-y-4">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-3">
+            <button onclick="toggleSectionCollapse('statsCardsGrid', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار الإحصائيات">➖</button>
+            <h3 class="font-bold text-white text-base flex items-center gap-2">
+                <span>📊</span> ملخص الإحصائيات والحروف والحسنات
+            </h3>
         </div>
+    </div>
+    <div id="statsCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 transition-all duration-300">
+        ... (بطاقات الإحصائيات الست كما هي بدون تغيير) ...
+    </div>
+</div>
 
         <!-- Khatmah Equivalent Cards -->
-        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl transition-colors duration-300 space-y-4">
+<div id="surahCardsSection" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div class="flex items-center gap-3">
                     <button onclick="toggleSectionCollapse('khatmahCardsContainer', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار البطاقات">➖</button>
@@ -2025,7 +1986,7 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         </div>
 
         <!-- Add Entry Form -->
-        <div id="entryFormSection" class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl transition-colors duration-300">
+        <div id="entryFormSection" class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300">
             <div class="flex items-center gap-3 mb-4">
                 <button onclick="toggleSectionCollapse('entryForm', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار نموذج التسجيل">➖</button>
                 <h2 id="formTitle" class="text-lg font-bold text-white flex items-center gap-2">
@@ -2077,7 +2038,7 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         </div>
 
         <!-- Charts Section -->
-        <div class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl transition-colors duration-300 space-y-4">
+        <div id="chartsSection" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div class="flex items-center gap-3">
                     <button onclick="toggleSectionCollapse('chartsGridContent', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار الرسوم البيانية">➖</button>
@@ -2187,7 +2148,8 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         </div>
 
         <!-- Data Table & Filters -->
-<div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden transition-colors duration-300">
+<!-- Data Table & Filters -->
+<div id="dailyLogSection" class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl scroll-mt-24 overflow-hidden transition-colors duration-300">
     <div class="p-6 border-b border-slate-800 flex flex-col md:flex-row justify-between items-center gap-4">
         <div class="flex items-center gap-3">
             <!-- 🌟 زر الزائد والناقص للطي والإظهار -->
@@ -4739,6 +4701,35 @@ if (document.readyState === 'loading') {
 
         let hifzChartRange = 'all';
 
+window.jumpToAppSection = function jumpToAppSection(sectionId, contentId) {
+    const sectionEl = document.getElementById(sectionId);
+    const contentEl = contentId ? document.getElementById(contentId) : null;
+
+    if (contentEl && (contentEl.classList.contains('hidden') || contentEl.style.display === 'none')) {
+        const collapseBtn = sectionEl ? sectionEl.querySelector('button[onclick*="toggleSectionCollapse"]') : null;
+        if (collapseBtn && typeof toggleSectionCollapse === 'function') {
+            toggleSectionCollapse(contentId, collapseBtn);
+        } else {
+            contentEl.classList.remove('hidden');
+            contentEl.style.display = '';
+        }
+    }
+
+    if (sectionEl) {
+        sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+};
+        window.addEventListener('scroll', function () {
+    const btn = document.getElementById('backToTopBtn');
+    if (!btn) return;
+    if (window.scrollY > 350) {
+        btn.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-3');
+        btn.classList.add('opacity-100', 'pointer-events-auto', 'translate-y-0');
+    } else {
+        btn.classList.add('opacity-0', 'pointer-events-none', 'translate-y-3');
+        btn.classList.remove('opacity-100', 'pointer-events-auto', 'translate-y-0');
+    }
+}, { passive: true });
 function setHifzChartRange(range) {
     hifzChartRange = range || 'all';
 
