@@ -1725,6 +1725,116 @@ button[onclick*="openExpandedChartModal"]:hover span {
     color: #e11d48 !important;
 }
 
+/* ===== أزرار الهيدر في الوضع الداكن ===== */
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleReview) button,
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleReview) button * {
+    color: #fda4af !important;
+}
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleReview) button {
+    border-color: rgba(251, 113, 133, 0.4) !important;
+    background-color: rgba(244, 63, 94, 0.12) !important;
+}
+
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleHifz) button,
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleHifz) button * {
+    color: #fcd34d !important;
+}
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleHifz) button {
+    border-color: rgba(251, 191, 36, 0.4) !important;
+    background-color: rgba(245, 158, 11, 0.12) !important;
+}
+
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleReading) button,
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleReading) button * {
+    color: #7dd3fc !important;
+}
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitleReading) button {
+    border-color: rgba(56, 189, 248, 0.4) !important;
+    background-color: rgba(14, 165, 233, 0.12) !important;
+}
+
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitlePrayer) button,
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitlePrayer) button * {
+    color: #6ee7b7 !important;
+}
+html:not(.theme-light):not(.theme-sepia) body:not(.theme-light):not(.theme-sepia) .spectrum-card-wrap:has(#chartTitlePrayer) button {
+    border-color: rgba(52, 211, 153, 0.4) !important;
+    background-color: rgba(16, 185, 129, 0.12) !important;
+}
+
+/* ===== أزرار الهيدر في الثيم الفاتح والورقي ===== */
+html.theme-light .spectrum-card-wrap:has(#chartTitleReview) button,
+html.theme-sepia .spectrum-card-wrap:has(#chartTitleReview) button,
+body.theme-light .spectrum-card-wrap:has(#chartTitleReview) button,
+body.theme-sepia .spectrum-card-wrap:has(#chartTitleReview) button {
+    color: #be123c !important;
+    border-color: rgba(225, 29, 72, 0.4) !important;
+    background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+html.theme-light .spectrum-card-wrap:has(#chartTitleHifz) button,
+html.theme-sepia .spectrum-card-wrap:has(#chartTitleHifz) button,
+body.theme-light .spectrum-card-wrap:has(#chartTitleHifz) button,
+body.theme-sepia .spectrum-card-wrap:has(#chartTitleHifz) button {
+    color: #b45309 !important;
+    border-color: rgba(217, 119, 6, 0.4) !important;
+    background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+html.theme-light .spectrum-card-wrap:has(#chartTitleReading) button,
+html.theme-sepia .spectrum-card-wrap:has(#chartTitleReading) button,
+body.theme-light .spectrum-card-wrap:has(#chartTitleReading) button,
+body.theme-sepia .spectrum-card-wrap:has(#chartTitleReading) button {
+    color: #0369a1 !important;
+    border-color: rgba(2, 132, 199, 0.4) !important;
+    background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+html.theme-light .spectrum-card-wrap:has(#chartTitlePrayer) button,
+html.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button,
+body.theme-light .spectrum-card-wrap:has(#chartTitlePrayer) button,
+body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
+    color: #047857 !important;
+    border-color: rgba(5, 150, 105, 0.4) !important;
+    background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* ===== ضبط هيدر بطاقات الشارتات في الجوال لمنع خروج الأزرار ===== */
+@media (max-width: 640px) {
+    .spectrum-card-wrap,
+    .spectrum-card-inner {
+        max-width: 100% !important;
+        overflow: hidden !important;
+    }
+
+    /* السماح للهيدر بالالتفاف لسطرين بترتيب مريح في الجوال */
+    .spectrum-card-inner > div:first-child {
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+        gap: 8px !important;
+    }
+
+    /* العنوان ياخذ سطره بوضوح بدون مزاحمة الأزرار */
+    .spectrum-card-inner > div:first-child > h3 {
+        font-size: 0.95rem !important;
+        white-space: normal !important;
+        max-width: 100% !important;
+    }
+
+    /* حاوية الأزرار تبقى داخل حدود اللوحة وتلف أو تمرر بسلاسة */
+    .spectrum-card-inner > div:first-child > div {
+        flex-wrap: wrap !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        gap: 6px !important;
+    }
+
+    .spectrum-card-inner > div:first-child button {
+        padding: 4px 8px !important;
+        font-size: 0.7rem !important;
+    }
+}
+
     </style>
 
     <div class="max-w-7xl mx-auto space-y-8">
