@@ -102,17 +102,34 @@
     box-shadow: 0 6px 20px rgba(245, 158, 11, 0.16), inset 0 0 10px rgba(251, 191, 36, 0.12);
 }
 
-.back-to-top-gold::after {
+..back-to-top-gold::after {
     content: "";
     position: absolute;
     top: -120%;
     left: -60%;
-    width: 45%;
+    width: 50%;
     height: 320%;
-    background: linear-gradient(90deg, transparent, rgba(254, 243, 199, 0.55), transparent);
+    background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.72), transparent);
     transform: rotate(25deg);
-    animation: goldSheenSweep 3.4s ease-in-out infinite;
+    animation: goldSheenSweep 3.2s ease-in-out infinite;
     pointer-events: none;
+}
+
+body.light-mode .back-to-top-gold,
+html.light .back-to-top-gold,
+body.light .back-to-top-gold,
+[data-theme="light"] .back-to-top-gold {
+    background-color: rgba(255, 251, 235, 0.94);
+    color: #b45309;
+    border-color: rgba(217, 119, 6, 0.45);
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.22), inset 0 0 8px rgba(245, 158, 11, 0.16);
+}
+
+body.light-mode .back-to-top-gold::after,
+html.light .back-to-top-gold::after,
+body.light .back-to-top-gold::after,
+[data-theme="light"] .back-to-top-gold::after {
+    background: linear-gradient(90deg, transparent, rgba(217, 119, 6, 0.42), rgba(251, 191, 36, 0.65), transparent);
 }
 
 @keyframes goldSheenSweep {
@@ -129,6 +146,21 @@
     }
 }
 
+#backToTopBtn.back-to-top-gold::after,
+.back-to-top-gold::after {
+    content: "";
+    position: absolute;
+    top: -120%;
+    left: -60%;
+    width: 55%;
+    height: 320%;
+    background: linear-gradient(90deg, transparent, rgba(254, 243, 199, 0.65), rgba(251, 191, 36, 0.55), transparent);
+    transform: rotate(25deg);
+    animation: goldSheenSweep 3.2s ease-in-out infinite;
+    pointer-events: none;
+    z-index: 1;
+}
+
 /* توافق تلقائي إذا كان الثيم الفاتح مفعلاً عبر كلاس أو سمة على html/body */
 body.light-mode .back-to-top-gold,
 html.light .back-to-top-gold,
@@ -138,6 +170,23 @@ body.light .back-to-top-gold,
     color: #b45309;
     border-color: rgba(217, 119, 6, 0.35);
     box-shadow: 0 6px 18px rgba(180, 83, 9, 0.14);
+}
+
+body.light-mode #backToTopBtn.back-to-top-gold,
+html.light #backToTopBtn.back-to-top-gold,
+body.light #backToTopBtn.back-to-top-gold,
+[data-theme="light"] #backToTopBtn.back-to-top-gold {
+    background-color: rgba(255, 251, 235, 0.94);
+    color: #b45309;
+    border-color: rgba(217, 119, 6, 0.45);
+    box-shadow: 0 6px 18px rgba(217, 119, 6, 0.22), inset 0 0 8px rgba(245, 158, 11, 0.16);
+}
+
+body.light-mode #backToTopBtn.back-to-top-gold::after,
+html.light #backToTopBtn.back-to-top-gold::after,
+body.light #backToTopBtn.back-to-top-gold::after,
+[data-theme="light"] #backToTopBtn.back-to-top-gold::after {
+    background: linear-gradient(90deg, transparent, rgba(217, 119, 6, 0.45), rgba(251, 191, 36, 0.72), transparent);
 }
 
     /* خلفية النجوم والشهب - للثيم الداكن فقط */
