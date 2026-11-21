@@ -2250,20 +2250,8 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     opacity: 0.4 !important;
 }
 
-/* ===== إبقاء اللمعة شغالة على الجوال بشكل أهدأ وأخف أداءً ===== */
+/* ===== راحة التمرير في الجوال: إيقاف اللمعات المتحركة الكثيرة أثناء التمرير ===== */
 @media (max-width: 768px) {
-    .achievement-pill-shine,
-    #murWerdKhatmatBadge,
-    #hifzKhatmatBadge,
-    #totalKhatmatBadge,
-    .streak-pill-glow,
-    #btnToggleSubHeader,
-    #btnFullscreenToggle,
-    #quranTopHeader button[onclick*="shareApp()"],
-    #btnShareLeaderboard {
-        will-change: auto !important;
-    }
-
     .achievement-pill-shine::after,
     #murWerdKhatmatBadge::after,
     #hifzKhatmatBadge::after,
@@ -2273,7 +2261,20 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     #btnFullscreenToggle::after,
     #quranTopHeader button[onclick*="shareApp()"]::after,
     #btnShareLeaderboard::after {
-        animation-duration: 6.5s !important;
+        display: none !important;
+        animation: none !important;
+    }
+
+    .achievement-pill-shine,
+    #murWerdKhatmatBadge,
+    #hifzKhatmatBadge,
+    #totalKhatmatBadge,
+    .streak-pill-glow,
+    #btnToggleSubHeader,
+    #btnFullscreenToggle,
+    #quranTopHeader button[onclick*="shareApp()"],
+    #btnShareLeaderboard {
+        animation: none !important;
         will-change: auto !important;
     }
 }
@@ -9344,10 +9345,9 @@ document.addEventListener('click', (e) => {
 });
 
 (function () {
-    const targetPhrases = ["مراجعة مكتملة", "ختمة مباركة"];
+    const exactOrPhraseBadges = ["مراجعة مكتملة", "ختمة مباركة"];
 
-    function applyLightShineSafely() {
-        // 1. أزرار وعناصر محددة مباشرة
+    function applyLightShineExact() {
         const directSelectors = [
             "#btnToggleSubHeader",
             "#btnFullscreenToggle",
@@ -9359,50 +9359,40 @@ document.addEventListener('click', (e) => {
             el.classList.add("achievement-pill-shine");
         });
 
-        // 2. شارات البطاقات الصغيرة (اسم السورة، مراجعة مكتملة، ختمة مباركة)
-        const candidates = document.querySelectorAll("span, div, a, button");
-        candidates.forEach((el) => {
-            if (el.dataset.pillChecked === "1") return;
-            if (el.closest("#quranModalCard") || el.id === "btnShareLeaderboard") return;
+        const spans = document.querySelectorAll("span");
+        spans.forEach((el) => {
+            if (el.dataset.pillDone === "1") return;
+            if (el.closest("#quranModalCard")) return;
 
             const text = (el.textContent || "").trim();
-            if (!text || text.length > 40) return;
+            if (!text || text.length > 35) return;
 
-            const isPillShape =
+            const hasRoundedClass =
                 el.classList.contains("rounded-full") ||
                 el.classList.contains("rounded-lg") ||
                 el.classList.contains("rounded-xl") ||
                 el.classList.contains("rounded-md");
 
-            const isTargetBadge =
-                targetPhrases.some((phrase) => text.includes(phrase)) ||
-                (isPillShape &&
+            const isMatchedBadge =
+                exactOrPhraseBadges.some((p) => text.includes(p)) ||
+                (hasRoundedClass &&
+                    el.children.length === 0 &&
                     !text.includes("التكرار:") &&
                     !text.includes("آية") &&
-                    !text.includes("%") &&
-                    text.split(/\s+/).length <= 3);
+                    !text.includes("%"));
 
-            if (isPillShape && isTargetBadge) {
+            if (hasRoundedClass && isMatchedBadge) {
                 el.classList.add("achievement-pill-shine");
-                el.dataset.pillChecked = "1";
+                el.dataset.pillDone = "1";
             }
         });
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => {
-            setTimeout(applyLightShineSafely, 200);
-        });
+        document.addEventListener("DOMContentLoaded", () => setTimeout(applyLightShineExact, 250));
     } else {
-        setTimeout(applyLightShineSafely, 200);
+        setTimeout(applyLightShineExact, 250);
     }
-
-    window.refreshPillShine = function () {
-        document.querySelectorAll('[data-pill-checked="1"]').forEach((el) => {
-            delete el.dataset.pillChecked;
-        });
-        applyLightShineSafely();
-    };
 })();
 </script>
 
