@@ -77,24 +77,38 @@
     </svg>
 </button>
 <!-- شريط التاريخ العلوي (يعود لمتغير الثيمات الديناميكي ليعمل بوضوح في الداكن والفاتح) -->
-    <div class="w-full flex justify-between items-center px-4 py-1 -mt-3 mb-2 text-xs md:text-sm font-bold">
-        
-        <!-- أقصى اليمين: التاريخ الهجري -->
-        <div class="flex items-center gap-1.5" style="color: var(--text-primary);">
-            <span id="hijri-date"></span>
-            <span class="text-xs">هـ</span>
-        </div>
-        
-        <!-- في المنتصف تماماً: اسم اليوم -->
-        <div id="day-name" class="tracking-wider" style="color: var(--text-primary);"></div>
-        
-        <!-- أقصى اليسار: التاريخ الميلادي -->
-        <div class="flex items-center gap-1.5" style="color: var(--text-primary);">
-            <span id="gregorian-date"></span>
-            <span class="text-xs">م</span>
-        </div>
-
+<div class="w-full flex flex-wrap justify-between items-center gap-y-2 px-4 py-1 -mt-3 mb-2 text-xs md:text-sm font-bold">
+    
+    <!-- أقصى اليمين: التاريخ الهجري -->
+    <div class="flex items-center gap-1.5" style="color: var(--text-primary);">
+        <span id="hijri-date"></span>
+        <span class="text-xs">هـ</span>
     </div>
+    
+    <!-- في المنتصف: اسم اليوم + مبدل الأداء معاً -->
+    <div class="flex items-center justify-center gap-3 order-last sm:order-none w-full sm:w-auto">
+        <div id="day-name" class="tracking-wider" style="color: var(--text-primary);"></div>
+        <div id="perfModeSwitcher" class="inline-flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 text-xs">
+            <span class="px-2 text-slate-400 font-bold">الأداء:</span>
+            <button type="button" data-perf-btn="auto" onclick="window.setPerfMode('auto')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
+                تلقائي
+            </button>
+            <button type="button" data-perf-btn="full" onclick="window.setPerfMode('full')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
+                كامل
+            </button>
+            <button type="button" data-perf-btn="lite" onclick="window.setPerfMode('lite')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
+                خفيف
+            </button>
+        </div>
+    </div>
+    
+    <!-- أقصى اليسار: التاريخ الميلادي -->
+    <div class="flex items-center gap-1.5" style="color: var(--text-primary);">
+        <span id="gregorian-date"></span>
+        <span class="text-xs">م</span>
+    </div>
+
+</div>
 
 <style>
 
@@ -1797,6 +1811,21 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     color: #047857 !important;
     border-color: rgba(5, 150, 105, 0.4) !important;
     background-color: rgba(255, 255, 255, 0.85) !important;
+}
+
+/* في الوضع الخفيف (أجهزة ضعيفة أو اختيار المستخدم للوضع الخفيف) */
+html.perf-lite .spectrum-card-wrap::before,
+html.perf-lite .spectrum-card-wrap::after,
+html.perf-lite .spectrum-card-wrap,
+html.perf-lite .achievement-pill-shine,
+html.perf-lite .achievement-pill-shine::after {
+    animation: none !important;
+}
+
+/* تقليل نبض التسميات واللمعات الثانوية في الوضع الخفيف */
+html.perf-lite [style*="animation"] {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
 }
 
 /* ===== ضبط هيدر بطاقات الشارتات في الجوال لمنع خروج الأزرار ===== */
@@ -9498,6 +9527,88 @@ document.addEventListener('click', (e) => {
     } else {
         setTimeout(() => applyShineForSurahCards(), 200);
     }
+})();
+(() => {
+    const APP_VERSION = "v1.5.0";
+    const STORAGE_KEY = "app_perf_mode";
+    const VALID_MODES = ["auto", "full", "lite"];
+
+    window.APP_VERSION = APP_VERSION;
+
+    // اكتشاف الجهاز الضعيف أو تفضيل تقليل الحركة تلقائياً
+    function detectLowPowerDevice() {
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const cores = typeof navigator.hardwareConcurrency === "number" ? navigator.hardwareConcurrency : 4;
+        const memory = typeof navigator.deviceMemory === "number" ? navigator.deviceMemory : 4;
+        const isSmallScreen = window.innerWidth <= 768;
+
+        // إذا طلب النظام تقليل الحركة، أو المعالج 2 أنوية أو أقل، أو الذاكرة 2GB أو أقل، أو جوال بقدرات محدودة
+        if (reducedMotion || cores <= 2 || memory <= 2) {
+            return true;
+        }
+        if (isSmallScreen && cores <= 4 && memory <= 3) {
+            return true;
+        }
+        return false;
+    }
+
+    function resolveEffectiveMode(mode) {
+        if (mode === "full" || mode === "lite") return mode;
+        return detectLowPowerDevice() ? "lite" : "full";
+    }
+
+    function applyPerfMode(mode, save = true) {
+        const selectedMode = VALID_MODES.includes(mode) ? mode : "auto";
+        const effectiveMode = resolveEffectiveMode(selectedMode);
+        const root = document.documentElement;
+
+        root.classList.remove("perf-lite", "perf-full");
+        root.classList.add(effectiveMode === "lite" ? "perf-lite" : "perf-full");
+        root.dataset.perfMode = selectedMode;
+        root.dataset.perfEffective = effectiveMode;
+
+        if (save) {
+            try {
+                localStorage.setItem(STORAGE_KEY, selectedMode);
+            } catch (_) {}
+        }
+
+        // تحديث شكل الأزرار إذا كانت موجودة في الواجهة
+        document.querySelectorAll("[data-perf-btn]").forEach(btn => {
+            const isActive = btn.dataset.perfBtn === selectedMode;
+            btn.setAttribute("aria-pressed", String(isActive));
+            btn.classList.toggle("ring-2", isActive);
+            btn.classList.toggle("ring-emerald-400", isActive);
+            btn.classList.toggle("bg-emerald-600/25", isActive);
+            btn.classList.toggle("text-emerald-300", isActive);
+        });
+
+        // إشعار اختياري لباقي الدوال إن رغبت
+        window.dispatchEvent(new CustomEvent("perfmodechange", {
+            detail: { selectedMode, effectiveMode, version: APP_VERSION }
+        }));
+
+        return { selectedMode, effectiveMode, version: APP_VERSION };
+    }
+
+    function getSavedPerfMode() {
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            return VALID_MODES.includes(saved) ? saved : "auto";
+        } catch (_) {
+            return "auto";
+        }
+    }
+
+    window.setPerfMode = (mode) => applyPerfMode(mode, true);
+    window.getPerfMode = () => ({
+        selectedMode: document.documentElement.dataset.perfMode || getSavedPerfMode(),
+        effectiveMode: document.documentElement.dataset.perfEffective || resolveEffectiveMode(getSavedPerfMode()),
+        version: APP_VERSION
+    });
+
+    // تطبيق الوضع فوراً عند التحميل
+    applyPerfMode(getSavedPerfMode(), false);
 })();
 </script>
 
