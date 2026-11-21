@@ -2250,6 +2250,35 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     opacity: 0.4 !important;
 }
 
+/* ===== تخفيف الضغط والرسوم المتحركة على الجوال لضمان سلاسة التمرير ===== */
+@media (max-width: 768px) {
+    .achievement-pill-shine,
+    #murWerdKhatmatBadge,
+    #hifzKhatmatBadge,
+    #totalKhatmatBadge,
+    .streak-pill-glow,
+    #btnToggleSubHeader,
+    #btnFullscreenToggle,
+    #quranTopHeader button[onclick*="shareApp()"],
+    #btnShareLeaderboard {
+        animation: none !important;
+        will-change: auto !important;
+    }
+
+    .achievement-pill-shine::after,
+    #murWerdKhatmatBadge::after,
+    #hifzKhatmatBadge::after,
+    #totalKhatmatBadge::after,
+    .streak-pill-glow::after,
+    #btnToggleSubHeader::after,
+    #btnFullscreenToggle::after,
+    #quranTopHeader button[onclick*="shareApp()"]::after,
+    #btnShareLeaderboard::after {
+        animation-duration: 6.5s !important;
+        will-change: auto !important;
+    }
+}
+
     </style>
 
     <div class="max-w-7xl mx-auto space-y-8">
@@ -9319,40 +9348,54 @@ document.addEventListener('click', (e) => {
     const targetPhrases = ["مراجعة مكتملة", "ختمة مباركة"];
 
     function applyShineToAchievementPills() {
-        const candidates = document.querySelectorAll("span, div, a, button");
-        candidates.forEach((el) => {
-            if (el.id === "btnShareLeaderboard" || el.closest("#quranModalCard")) return;
+        // نحصر البحث في عناصر البطاقات لتقليل الضغط على الجوال
+        const scopes = document.querySelectorAll('[id*="achievement" i], [id*="card" i], [class*="card" i]');
+        const rootNodes = scopes.length ? scopes : [document.body];
 
-            const text = (el.textContent || "").trim();
-            if (!text || text.length > 45) return;
+        rootNodes.forEach((root) => {
+            const candidates = root.querySelectorAll("span, div, a, button");
+            candidates.forEach((el) => {
+                if (el.dataset.shineApplied === "1") return;
+                if (el.id === "btnShareLeaderboard" || el.closest("#quranModalCard")) return;
 
-            // استهداف شارات البطاقات الصغيرة ذات الزوايا الدائرية/الحدود
-            const isSmallBadge =
-                el.classList.contains("rounded-full") ||
-                el.classList.contains("rounded-lg") ||
-                el.classList.contains("rounded-xl") ||
-                el.classList.contains("rounded-md");
+                const text = (el.textContent || "").trim();
+                if (!text || text.length > 40) return;
 
-            const matchesKeyword =
-                targetPhrases.some((phrase) => text.includes(phrase)) ||
-                (isSmallBadge && el.children.length === 0 && !text.includes("التكرار:") && !text.includes("آية") && !text.includes("%"));
+                const isSmallBadge =
+                    el.classList.contains("rounded-full") ||
+                    el.classList.contains("rounded-lg") ||
+                    el.classList.contains("rounded-xl") ||
+                    el.classList.contains("rounded-md");
 
-            if (isSmallBadge && matchesKeyword) {
-                el.classList.add("achievement-pill-shine");
-            }
+                const matchesKeyword =
+                    targetPhrases.some((phrase) => text.includes(phrase)) ||
+                    (isSmallBadge &&
+                        el.children.length === 0 &&
+                        !text.includes("التكرار:") &&
+                        !text.includes("آية") &&
+                        !text.includes("%"));
+
+                if (isSmallBadge && matchesKeyword) {
+                    el.classList.add("achievement-pill-shine");
+                    el.dataset.shineApplied = "1";
+                }
+            });
         });
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", applyShineToAchievementPills);
+        document.addEventListener("DOMContentLoaded", () => setTimeout(applyShineToAchievementPills, 150));
     } else {
-        applyShineToAchievementPills();
+        setTimeout(applyShineToAchievementPills, 150);
     }
 
-    const observer = new MutationObserver(() => {
+    // إتاحة إعادة التشغيل يدوياً عند الحاجة فقط (مثلاً بعد توليد البطاقات)
+    window.refreshAchievementPillsShine = function () {
+        document.querySelectorAll('[data-shine-applied="1"]').forEach((el) => {
+            delete el.dataset.shineApplied;
+        });
         applyShineToAchievementPills();
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+    };
 })();
 </script>
 
