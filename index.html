@@ -2251,8 +2251,17 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
 }
 
 /* ===== راحة التمرير في الجوال: إيقاف اللمعات المتحركة الكثيرة أثناء التمرير ===== */
+/* ===== تنظيف وتخفيف الجوال: إبقاء اللمعة على العناصر الأساسية فقط ===== */
 @media (max-width: 768px) {
+    /* إلغاء اللمعة المتحركة على الشارات الصغيرة الكثيرة لتخفيف الضغط عن الجوال */
     .achievement-pill-shine,
+    .achievement-pill-shine::after {
+        display: none !important;
+        animation: none !important;
+        will-change: auto !important;
+    }
+
+    /* لمعة خفيفة وهادئة على الشارات والأزرار الأساسية فقط */
     #murWerdKhatmatBadge,
     #hifzKhatmatBadge,
     #totalKhatmatBadge,
@@ -2260,11 +2269,12 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     #btnToggleSubHeader,
     #btnFullscreenToggle,
     #quranTopHeader button[onclick*="shareApp()"],
-    #btnShareLeaderboard {
+    #btnShareLeaderboard,
+    #userCurrentReaderBadge,
+    button[onclick*="toggleLeaderboardModal()"] {
         will-change: auto !important;
     }
 
-    .achievement-pill-shine::after,
     #murWerdKhatmatBadge::after,
     #hifzKhatmatBadge::after,
     #totalKhatmatBadge::after,
@@ -2272,10 +2282,12 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     #btnToggleSubHeader::after,
     #btnFullscreenToggle::after,
     #quranTopHeader button[onclick*="shareApp()"]::after,
-    #btnShareLeaderboard::after {
+    #btnShareLeaderboard::after,
+    #userCurrentReaderBadge::after,
+    button[onclick*="toggleLeaderboardModal()"]::after {
         display: block !important;
-        opacity: 0.4 !important;
-        animation: badgeLightSweep 6s ease-in-out infinite !important;
+        opacity: 0.25 !important;
+        animation: badgeLightSweep 7s ease-in-out infinite !important;
         will-change: auto !important;
     }
 }
@@ -2645,7 +2657,60 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
         </div>
     </div>
     <div id="statsCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 transition-all duration-300">
-        ... (بطاقات الإحصائيات الست كما هي بدون تغيير) ...
+        <div class="spectrum-card-wrap">
+            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
+                <div>
+                    <p id="statTitleHifz" class="stat-unified-title text-emerald-400 text-[11px] font-bold">آيات الحفظ</p>
+                    <h3 id="statHifzVerses" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="bg-indigo-950/60 p-2 rounded-xl border border-indigo-800/50 text-indigo-400">⭐</div>
+            </div>
+        </div>
+        <div class="spectrum-card-wrap">
+            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
+                <div>
+                    <p id="statTitleMurajaah" class="stat-unified-title text-emerald-400 text-[11px] font-bold">آيات المراجعة</p>
+                    <h3 id="statMurajaahVerses" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="bg-amber-950/60 p-2 rounded-xl border border-amber-800/50 text-amber-400">🔄</div>
+            </div>
+        </div>
+        <div class="spectrum-card-wrap">
+            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
+                <div>
+                    <p id="statTitlePages" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الصفحات المقدرة</p>
+                    <h3 id="statTotalPages" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="bg-cyan-950/60 p-2 rounded-xl border border-cyan-800/50 text-cyan-400">📄</div>
+            </div>
+        </div>
+        <div class="spectrum-card-wrap">
+            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
+                <div>
+                    <p id="statTitleHifzCount" class="stat-unified-title text-emerald-400 text-[11px] font-bold">سجلات الحفظ</p>
+                    <h3 id="statHifzCount" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="bg-indigo-950/60 p-2 rounded-xl border border-indigo-800/50 text-indigo-400">📌</div>
+            </div>
+        </div>
+        <div class="spectrum-card-wrap">
+            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
+                <div>
+                    <p id="statTitleLetters" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الحروف المقروءة</p>
+                    <h3 id="statTotalLetters" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="bg-emerald-950/60 p-2 rounded-xl border border-emerald-800/50 text-emerald-400">✍️</div>
+            </div>
+        </div>
+        <div class="spectrum-card-wrap">
+            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
+                <div>
+                    <p id="statTitleRewards" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الحسنات (×10)</p>
+                    <h3 id="statTotalRewards" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+                </div>
+                <div class="bg-slate-900 p-2 rounded-xl border border-emerald-500/50 text-emerald-400">✨</div>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -9348,7 +9413,6 @@ document.addEventListener('click', (e) => {
 (function () {
     const exactOrPhraseBadges = ["مراجعة مكتملة", "ختمة مباركة"];
 
-    // كلمات أو حاويات تدل على سجلات الإدخال لتجنبها تماماً
     const excludedParentSelectors = [
         "#quranModalCard",
         '[id*="log" i]',
@@ -9367,62 +9431,72 @@ document.addEventListener('click', (e) => {
         "ol"
     ].join(",");
 
-    function applyLightShineClean() {
-        // 1. الأزرار المحددة مباشرة
+    function applyShineForSurahCards(containerSelector) {
         const directSelectors = [
             "#btnToggleSubHeader",
             "#btnFullscreenToggle",
             '#quranTopHeader button[onclick*="shareApp()"]',
-            "#btnShareLeaderboard"
+            "#btnShareLeaderboard",
+            "#userCurrentReaderBadge",
+            'button[onclick*="toggleLeaderboardModal()"]'
         ];
 
-        document.querySelectorAll(directSelectors.join(",")).forEach((el) => {
-            el.classList.add("achievement-pill-shine");
+        document.querySelectorAll(directSelectors.join(",")).forEach((btn) => {
+            if (btn.dataset.pillDone !== "1") {
+                btn.classList.add("achievement-pill-shine");
+                btn.dataset.pillDone = "1";
+            }
         });
 
-        // 2. شارات البطاقات الصغيرة فقط (استبعاد سجلات الإدخال بالكامل)
-        const spans = document.querySelectorAll("span");
-        spans.forEach((el) => {
+        const container = containerSelector
+            ? document.querySelector(containerSelector)
+            : document.querySelector('[id*="surah" i], [id*="achievement" i], [id*="cards" i]') || document.body;
+
+        if (!container) return;
+
+        const pills = container.querySelectorAll("span");
+
+        pills.forEach((el) => {
             if (el.dataset.pillDone === "1") return;
             if (el.closest(excludedParentSelectors)) return;
 
             const text = (el.textContent || "").trim();
             if (!text || text.length > 35) return;
 
-            // استبعاد نصوص السجلات والتواريخ والأوقات والأرقام العادية
             if (
                 text.includes("التكرار:") ||
                 text.includes("آية") ||
                 text.includes("%") ||
                 text.includes("سجل") ||
                 text.includes("إدخال") ||
-                text.includes("صلاة") ||
                 /\d{1,2}:\d{2}/.test(text)
             ) {
                 return;
             }
 
-            const hasRoundedClass =
+            const hasRounded =
                 el.classList.contains("rounded-full") ||
                 el.classList.contains("rounded-lg") ||
                 el.classList.contains("rounded-xl") ||
                 el.classList.contains("rounded-md");
 
-            const isMatchedBadge =
+            const isBadge =
                 exactOrPhraseBadges.some((p) => text.includes(p)) ||
-                (hasRoundedClass && el.children.length === 0 && text.split(/\s+/).length <= 3);
+                (hasRounded && el.children.length === 0 && text.split(/\s+/).length <= 3);
 
-            if (hasRoundedClass && isMatchedBadge) {
+            if (hasRounded && isBadge) {
                 el.classList.add("achievement-pill-shine");
                 el.dataset.pillDone = "1";
             }
         });
     }
 
+    window.applyShineForSurahCards = applyShineForSurahCards;
+
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => setTimeout(applyLightShineClean, 250));
+        document.addEventListener("DOMContentLoaded", () => setTimeout(() => applyShineForSurahCards(), 200));
     } else {
-        setTimeout(applyLightShineClean, 250);
+        setTimeout(() => applyShineForSurahCards(), 200);
     }
 })();
 </script>
