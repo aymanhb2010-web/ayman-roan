@@ -1,3 +1,10 @@
-﻿desktop.ini
+desktop.ini
+deploy-all.ps1
+deploy-all.bat
+deploy-one.bat
+001/
+ayman-roan/
+bat.*
+*.bat
+*.bat
 
-رفع-تحديثات-المشروع.bat
