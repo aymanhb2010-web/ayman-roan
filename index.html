@@ -1913,6 +1913,343 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     opacity: 0.4;
 }
 
+/* حركة إطار ناعمة بدون توهج خارجي لشارة الختمة */
+@keyframes khatmahBadgeFlow {
+    0%, 100% {
+        border-color: rgba(251, 191, 36, 0.55);
+        outline: 1px solid rgba(253, 230, 138, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(253, 230, 138, 0.92);
+        outline: 1px solid rgba(253, 230, 138, 0.34);
+        outline-offset: 1px;
+    }
+}
+
+/* حركة إطار ناعمة بدون توهج خارجي لشارة ختمة الحفظ */
+@keyframes hifzBadgeFlow {
+    0%, 100% {
+        border-color: rgba(129, 140, 248, 0.55);
+        outline: 1px solid rgba(165, 180, 252, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(165, 180, 252, 0.92);
+        outline: 1px solid rgba(165, 180, 252, 0.34);
+        outline-offset: 1px;
+    }
+}
+
+/* ===== حركات الإطارات الانسيابية واللمعة الداخلية للشارات ===== */
+@keyframes khatmahReviewFlow {
+    0%, 100% {
+        border-color: rgba(251, 191, 36, 0.55);
+        outline: 1px solid rgba(253, 230, 138, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(253, 230, 138, 0.92);
+        outline: 1px solid rgba(253, 230, 138, 0.34);
+        outline-offset: 1px;
+    }
+}
+
+@keyframes khatmahHifzFlow {
+    0%, 100% {
+        border-color: rgba(129, 140, 248, 0.55);
+        outline: 1px solid rgba(165, 180, 252, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(165, 180, 252, 0.92);
+        outline: 1px solid rgba(165, 180, 252, 0.34);
+        outline-offset: 1px;
+    }
+}
+
+@keyframes khatmahTotalFlow {
+    0%, 100% {
+        border-color: rgba(52, 211, 153, 0.55);
+        outline: 1px solid rgba(110, 231, 183, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(110, 231, 183, 0.92);
+        outline: 1px solid rgba(110, 231, 183, 0.34);
+        outline-offset: 1px;
+    }
+}
+
+@keyframes badgeLightSweep {
+    0% {
+        transform: translateX(-150%) skewX(-22deg);
+        opacity: 0;
+    }
+    25% {
+        opacity: 0.65;
+    }
+    60% {
+        opacity: 0.2;
+    }
+    100% {
+        transform: translateX(240%) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+/* 1. شارة ختمة المراجعة */
+#murWerdKhatmatBadge {
+    position: relative;
+    overflow: hidden;
+    animation: khatmahReviewFlow 3.4s ease-in-out infinite;
+    will-change: border-color, outline-offset;
+}
+#murWerdKhatmatBadge::after {
+    content: "";
+    position: absolute;
+    top: -35%;
+    left: 0;
+    width: 60%;
+    height: 170%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(253, 230, 138, 0.28),
+        rgba(255, 255, 255, 0.55),
+        transparent
+    );
+    pointer-events: none;
+    animation: badgeLightSweep 4s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+/* 2. شارة ختمة الحفظ */
+#hifzKhatmatBadge {
+    position: relative;
+    overflow: hidden;
+    animation: khatmahHifzFlow 3.4s ease-in-out infinite;
+    will-change: border-color, outline-offset;
+}
+#hifzKhatmatBadge::after {
+    content: "";
+    position: absolute;
+    top: -35%;
+    left: 0;
+    width: 60%;
+    height: 170%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(165, 180, 252, 0.28),
+        rgba(255, 255, 255, 0.55),
+        transparent
+    );
+    pointer-events: none;
+    animation: badgeLightSweep 4s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+/* ===== إضاءة ولمعة مستقلة لشارة الختمة الشاملة (#totalKhatmatBadge) ===== */
+@keyframes totalKhatmahBorderPulse {
+    0%, 100% {
+        border-color: rgba(52, 211, 153, 0.65);
+        outline: 1px solid rgba(110, 231, 183, 0.16);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(110, 231, 183, 0.95);
+        outline: 1px solid rgba(110, 231, 183, 0.36);
+        outline-offset: 1px;
+    }
+}
+
+@keyframes totalKhatmahShineSweep {
+    0% {
+        transform: translateX(-150%) skewX(-22deg);
+        opacity: 0;
+    }
+    25% {
+        opacity: 0.65;
+    }
+    60% {
+        opacity: 0.2;
+    }
+    100% {
+        transform: translateX(240%) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+#totalKhatmatBadge {
+    position: relative !important;
+    overflow: hidden !important;
+    animation: totalKhatmahBorderPulse 3.4s ease-in-out infinite !important;
+    will-change: border-color, outline-offset;
+}
+
+#totalKhatmatBadge::after {
+    content: "" !important;
+    position: absolute !important;
+    top: -35% !important;
+    left: 0 !important;
+    width: 60% !important;
+    height: 170% !important;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(110, 231, 183, 0.28),
+        rgba(255, 255, 255, 0.58),
+        transparent
+    ) !important;
+    pointer-events: none !important;
+    animation: totalKhatmahShineSweep 4s ease-in-out infinite !important;
+    will-change: transform, opacity;
+}
+
+.theme-light #totalKhatmatBadge::after,
+.theme-sepia #totalKhatmatBadge::after {
+    opacity: 0.4 !important;
+}
+
+/* ===== لمعة داخلية وحركة إطار ناعمة لشارة أيام الاستمرارية النشطة فقط ===== */
+@keyframes streakPillBorderFlow {
+    0%, 100% {
+        border-color: rgba(16, 185, 129, 0.55);
+        outline: 1px solid rgba(110, 231, 183, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(110, 231, 183, 0.95);
+        outline: 1px solid rgba(110, 231, 183, 0.36);
+        outline-offset: 1px;
+    }
+}
+
+.streak-pill-glow {
+    position: relative !important;
+    overflow: hidden !important;
+    animation: streakPillBorderFlow 3.4s ease-in-out infinite !important;
+    will-change: border-color, outline-offset;
+}
+
+.streak-pill-glow::after {
+    content: "" !important;
+    position: absolute !important;
+    top: -35% !important;
+    left: 0 !important;
+    width: 55% !important;
+    height: 170% !important;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(110, 231, 183, 0.25),
+        rgba(255, 255, 255, 0.55),
+        transparent
+    ) !important;
+    pointer-events: none !important;
+    animation: badgeLightSweep 4s ease-in-out infinite !important;
+    will-change: transform, opacity;
+}
+
+/* تهدئة اللمعة في الثيم الفاتح والورقي */
+.theme-light .streak-pill-glow::after,
+.theme-sepia .streak-pill-glow::after {
+    opacity: 0.4 !important;
+}
+
+/* ===== لمعة داخلية وحركة إطار ناعمة للشارات الصغيرة داخل بطاقات الإنجاز ===== */
+@keyframes achievementPillFlow {
+    0%, 100% {
+        outline: 1px solid rgba(255, 255, 255, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        outline: 1px solid rgba(255, 255, 255, 0.34);
+        outline-offset: 1px;
+    }
+}
+
+.achievement-pill-shine {
+    position: relative !important;
+    overflow: hidden !important;
+    animation: achievementPillFlow 3.4s ease-in-out infinite !important;
+    will-change: outline-offset;
+}
+
+.achievement-pill-shine::after {
+    content: "" !important;
+    position: absolute !important;
+    top: -35% !important;
+    left: 0 !important;
+    width: 60% !important;
+    height: 170% !important;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0.52),
+        transparent
+    ) !important;
+    pointer-events: none !important;
+    animation: badgeLightSweep 4s ease-in-out infinite !important;
+    will-change: transform, opacity;
+}
+
+/* تهدئة اللمعة في الثيم الفاتح والورقي */
+.theme-light .achievement-pill-shine::after,
+.theme-sepia .achievement-pill-shine::after {
+    opacity: 0.4 !important;
+}
+
+/* ===== لمعة داخلية وحركة إطار ناعمة للشارات الصغيرة وزر مشاركة اللوحة ===== */
+@keyframes achievementPillFlow {
+    0%, 100% {
+        outline: 1px solid rgba(255, 255, 255, 0.14);
+        outline-offset: 0px;
+    }
+    50% {
+        outline: 1px solid rgba(255, 255, 255, 0.36);
+        outline-offset: 1px;
+    }
+}
+
+.achievement-pill-shine,
+#btnShareLeaderboard {
+    position: relative !important;
+    overflow: hidden !important;
+    animation: achievementPillFlow 3.4s ease-in-out infinite !important;
+    will-change: outline-offset;
+}
+
+.achievement-pill-shine::after,
+#btnShareLeaderboard::after {
+    content: "" !important;
+    position: absolute !important;
+    top: -35% !important;
+    left: 0 !important;
+    width: 60% !important;
+    height: 170% !important;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255, 255, 255, 0.24),
+        rgba(255, 255, 255, 0.55),
+        transparent
+    ) !important;
+    pointer-events: none !important;
+    animation: badgeLightSweep 4s ease-in-out infinite !important;
+    will-change: transform, opacity;
+}
+
+/* تهدئة اللمعة في الثيم الفاتح والورقي */
+.theme-light .achievement-pill-shine::after,
+.theme-sepia .achievement-pill-shine::after,
+.theme-light #btnShareLeaderboard::after,
+.theme-sepia #btnShareLeaderboard::after {
+    opacity: 0.4 !important;
+}
+
     </style>
 
     <div class="max-w-7xl mx-auto space-y-8">
@@ -2180,7 +2517,7 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
 </button>
 
         <!-- القسم الأيسر: أيام الاستمرارية النشطة -->
-        <div class="bg-emerald-950/60 border border-emerald-800 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-300 flex items-center gap-1.5 shrink-0">
+        <div class="streak-pill-glow bg-emerald-950/60 border border-emerald-800 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-300 flex items-center gap-1.5 shrink-0">
             🔥 <span id="streakLabel">أيام الاستمرارية النشطة:</span> <span id="streakCountVal">0</span> <span id="streakDays">أيام</span>
         </div>
 
@@ -8977,6 +9314,46 @@ document.addEventListener('click', (e) => {
         showMushafAfterSurahClick();
     }
 });
+
+(function () {
+    const targetPhrases = ["مراجعة مكتملة", "ختمة مباركة"];
+
+    function applyShineToAchievementPills() {
+        const candidates = document.querySelectorAll("span, div, a, button");
+        candidates.forEach((el) => {
+            if (el.id === "btnShareLeaderboard" || el.closest("#quranModalCard")) return;
+
+            const text = (el.textContent || "").trim();
+            if (!text || text.length > 45) return;
+
+            // استهداف شارات البطاقات الصغيرة ذات الزوايا الدائرية/الحدود
+            const isSmallBadge =
+                el.classList.contains("rounded-full") ||
+                el.classList.contains("rounded-lg") ||
+                el.classList.contains("rounded-xl") ||
+                el.classList.contains("rounded-md");
+
+            const matchesKeyword =
+                targetPhrases.some((phrase) => text.includes(phrase)) ||
+                (isSmallBadge && el.children.length === 0 && !text.includes("التكرار:") && !text.includes("آية") && !text.includes("%"));
+
+            if (isSmallBadge && matchesKeyword) {
+                el.classList.add("achievement-pill-shine");
+            }
+        });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", applyShineToAchievementPills);
+    } else {
+        applyShineToAchievementPills();
+    }
+
+    const observer = new MutationObserver(() => {
+        applyShineToAchievementPills();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 
 </body>
