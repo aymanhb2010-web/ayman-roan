@@ -9346,54 +9346,62 @@ document.addEventListener('click', (e) => {
 (function () {
     const targetPhrases = ["مراجعة مكتملة", "ختمة مباركة"];
 
-    function applyShineToAchievementPills() {
-        // نحصر البحث في عناصر البطاقات لتقليل الضغط على الجوال
-        const scopes = document.querySelectorAll('[id*="achievement" i], [id*="card" i], [class*="card" i]');
-        const rootNodes = scopes.length ? scopes : [document.body];
+    function applyLightShineSafely() {
+        // 1. أزرار وعناصر محددة مباشرة
+        const directSelectors = [
+            "#btnToggleSubHeader",
+            "#btnFullscreenToggle",
+            '#quranTopHeader button[onclick*="shareApp()"]',
+            "#btnShareLeaderboard"
+        ];
 
-        rootNodes.forEach((root) => {
-            const candidates = root.querySelectorAll("span, div, a, button");
-            candidates.forEach((el) => {
-                if (el.dataset.shineApplied === "1") return;
-                if (el.id === "btnShareLeaderboard" || el.closest("#quranModalCard")) return;
+        document.querySelectorAll(directSelectors.join(",")).forEach((el) => {
+            el.classList.add("achievement-pill-shine");
+        });
 
-                const text = (el.textContent || "").trim();
-                if (!text || text.length > 40) return;
+        // 2. شارات البطاقات الصغيرة (اسم السورة، مراجعة مكتملة، ختمة مباركة)
+        const candidates = document.querySelectorAll("span, div, a, button");
+        candidates.forEach((el) => {
+            if (el.dataset.pillChecked === "1") return;
+            if (el.closest("#quranModalCard") || el.id === "btnShareLeaderboard") return;
 
-                const isSmallBadge =
-                    el.classList.contains("rounded-full") ||
-                    el.classList.contains("rounded-lg") ||
-                    el.classList.contains("rounded-xl") ||
-                    el.classList.contains("rounded-md");
+            const text = (el.textContent || "").trim();
+            if (!text || text.length > 40) return;
 
-                const matchesKeyword =
-                    targetPhrases.some((phrase) => text.includes(phrase)) ||
-                    (isSmallBadge &&
-                        el.children.length === 0 &&
-                        !text.includes("التكرار:") &&
-                        !text.includes("آية") &&
-                        !text.includes("%"));
+            const isPillShape =
+                el.classList.contains("rounded-full") ||
+                el.classList.contains("rounded-lg") ||
+                el.classList.contains("rounded-xl") ||
+                el.classList.contains("rounded-md");
 
-                if (isSmallBadge && matchesKeyword) {
-                    el.classList.add("achievement-pill-shine");
-                    el.dataset.shineApplied = "1";
-                }
-            });
+            const isTargetBadge =
+                targetPhrases.some((phrase) => text.includes(phrase)) ||
+                (isPillShape &&
+                    !text.includes("التكرار:") &&
+                    !text.includes("آية") &&
+                    !text.includes("%") &&
+                    text.split(/\s+/).length <= 3);
+
+            if (isPillShape && isTargetBadge) {
+                el.classList.add("achievement-pill-shine");
+                el.dataset.pillChecked = "1";
+            }
         });
     }
 
     if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => setTimeout(applyShineToAchievementPills, 150));
+        document.addEventListener("DOMContentLoaded", () => {
+            setTimeout(applyLightShineSafely, 200);
+        });
     } else {
-        setTimeout(applyShineToAchievementPills, 150);
+        setTimeout(applyLightShineSafely, 200);
     }
 
-    // إتاحة إعادة التشغيل يدوياً عند الحاجة فقط (مثلاً بعد توليد البطاقات)
-    window.refreshAchievementPillsShine = function () {
-        document.querySelectorAll('[data-shine-applied="1"]').forEach((el) => {
-            delete el.dataset.shineApplied;
+    window.refreshPillShine = function () {
+        document.querySelectorAll('[data-pill-checked="1"]').forEach((el) => {
+            delete el.dataset.pillChecked;
         });
-        applyShineToAchievementPills();
+        applyLightShineSafely();
     };
 })();
 </script>
