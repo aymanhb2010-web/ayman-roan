@@ -4917,7 +4917,31 @@ function renderCharts() {
     const textColor = isSepiaOrLight ? '#451a03' : '#94a3b8';
     const labelColor = isSepiaOrLight ? '#1c1917' : '#ffffff';
     const pointBorderColor = canvasBgColor;
-
+function shadeHexOrRgba(colorStr, percent) {
+        if (!colorStr || typeof colorStr !== 'string') return 'rgba(15, 23, 42, 0.6)';
+        const hexMatch = colorStr.trim().match(/^#([0-9a-f]{6})$/i);
+        if (hexMatch) {
+            const num = parseInt(hexMatch[1], 16);
+            let r = (num >> 16) & 255;
+            let g = (num >> 8) & 255;
+            let b = num & 255;
+            const factor = 1 + percent;
+            r = Math.max(0, Math.min(255, Math.round(r * factor)));
+            g = Math.max(0, Math.min(255, Math.round(g * factor)));
+            b = Math.max(0, Math.min(255, Math.round(b * factor)));
+            return `rgb(${r}, ${g}, ${b})`;
+        }
+        const rgbaMatch = colorStr.trim().match(/^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/i);
+        if (rgbaMatch) {
+            const factor = 1 + percent;
+            const r = Math.max(0, Math.min(255, Math.round(Number(rgbaMatch[1]) * factor)));
+            const g = Math.max(0, Math.min(255, Math.round(Number(rgbaMatch[2]) * factor)));
+            const b = Math.max(0, Math.min(255, Math.round(Number(rgbaMatch[3]) * factor)));
+            const a = rgbaMatch[4] !== undefined ? Number(rgbaMatch[4]) : 1;
+            return `rgba(${r}, ${g}, ${b}, ${a})`;
+        }
+        return colorStr;
+    }
     const t = translations.ar || {};
 
     function getTotalSurahVerses(surahName) {
@@ -5211,6 +5235,65 @@ function renderCharts() {
                     ctx.restore();
                 }
             }, {
+                }, {
+                id: 'bar3DExtrusion',
+                afterDatasetsDraw(chart) {
+                    const { ctx, chartArea } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    if (!meta || !meta.data) return;
+
+                    const depthX = denseMMode ? 5 : 8;
+                    const depthY = denseMMode ? 4 : 6;
+                    const bgColors = chart.data.datasets[0].backgroundColor || [];
+
+                    ctx.save();
+                    meta.data.forEach((bar, index) => {
+                        const val = chart.data.datasets[0].data[index] || 0;
+                        if (val <= 0) return;
+
+                        const baseColor = Array.isArray(bgColors) ? bgColors[index] : bgColors;
+                        const sideColor = shadeHexOrRgba(baseColor, -0.32);
+                        const topColor = shadeHexOrRgba(baseColor, 0.24);
+
+                        const halfW = bar.width / 2;
+                        const left = bar.x - halfW;
+                        const right = bar.x + halfW;
+                        const top = bar.y;
+                        const bottom = bar.base;
+
+                        if (bottom - top < 2) return;
+
+                        // ظل أرضي خفيف
+                        ctx.save();
+                        ctx.fillStyle = isSepiaOrLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0, 0, 0, 0.42)';
+                        ctx.beginPath();
+                        ctx.ellipse(bar.x + depthX * 0.4, bottom + 2, halfW + 3, 4, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+
+                        // الوجه الجانبي الأيمن 3D
+                        ctx.fillStyle = sideColor;
+                        ctx.beginPath();
+                        ctx.moveTo(right, top + 3);
+                        ctx.lineTo(right + depthX, Math.max(chartArea.top + 2, top - depthY + 3));
+                        ctx.lineTo(right + depthX, bottom - depthY);
+                        ctx.lineTo(right, bottom);
+                        ctx.closePath();
+                        ctx.fill();
+
+                        // الوجه العلوي 3D
+                        ctx.fillStyle = topColor;
+                        ctx.beginPath();
+                        ctx.moveTo(left + 2, top);
+                        ctx.lineTo(left + depthX + 2, Math.max(chartArea.top + 2, top - depthY));
+                        ctx.lineTo(right + depthX, Math.max(chartArea.top + 2, top - depthY + 2));
+                        ctx.lineTo(right, top + 2);
+                        ctx.closePath();
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+            }, {
                 id: 'barValues',
                 afterDatasetsDraw(chart) {
                     const { ctx } = chart;
@@ -5456,6 +5539,40 @@ function renderCharts() {
                     ctx.restore();
                 }
             }, {
+                }, {
+                id: 'line3DEffect',
+                beforeDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    ctx.save();
+                    ctx.shadowColor = isSepiaOrLight ? 'rgba(6, 182, 212, 0.35)' : 'rgba(6, 182, 212, 0.55)';
+                    ctx.shadowBlur = 12;
+                    ctx.shadowOffsetX = 0;
+                    ctx.shadowOffsetY = 8;
+                },
+                afterDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    ctx.restore();
+
+                    // لمعة كروية 3D فوق كل نقطة
+                    const meta = chart.getDatasetMeta(0);
+                    if (!meta || !meta.data) return;
+                    ctx.save();
+                    meta.data.forEach((pt, idx) => {
+                        const val = chart.data.datasets[0].data[idx] || 0;
+                        if (val <= 0) return;
+                        const r = pt.options?.radius || 6;
+                        const grad = ctx.createRadialGradient(pt.x - r * 0.3, pt.y - r * 0.3, 1, pt.x, pt.y, r);
+                        grad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+                        grad.addColorStop(0.45, 'rgba(255, 255, 255, 0.15)');
+                        grad.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+            }, {
                 id: 'lineLabels',
                 afterDatasetsDraw(chart) {
                     const { ctx } = chart;
@@ -5680,6 +5797,53 @@ function renderCharts() {
                     ctx.save();
                     ctx.fillStyle = canvasBgColor;
                     ctx.fillRect(0, 0, width, height);
+                    ctx.restore();
+                }
+            }, {
+                }, {
+                }, {
+                id: 'qiraah3DDepth',
+                beforeDatasetsDraw(chart) {
+                    const { ctx } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    if (!meta || !meta.data) return;
+
+                    const bgColors = chart.data.datasets[0].backgroundColor || [];
+                    const depthOffset = 7;
+
+                    ctx.save();
+
+                    // ظل أرضي ناعم تحت نطاق القطاعات
+                    const firstArc = meta.data.find(a => a && a.outerRadius > 2);
+                    if (firstArc) {
+                        ctx.save();
+                        ctx.fillStyle = isSepiaOrLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(0, 0, 0, 0.35)';
+                        ctx.beginPath();
+                        ctx.ellipse(
+                            firstArc.x,
+                            firstArc.y + firstArc.outerRadius + depthOffset + 1,
+                            firstArc.outerRadius * 0.72,
+                            4,
+                            0,
+                            0,
+                            Math.PI * 2
+                        );
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // السماكة السفلية 3D للقطاعات
+                    meta.data.forEach((arc, idx) => {
+                        const val = chart.data.datasets[0].data[idx] || 0;
+                        if (val <= 0 || arc.outerRadius <= 2) return;
+                        const baseColor = Array.isArray(bgColors) ? bgColors[idx] : bgColors;
+                        ctx.fillStyle = shadeHexOrRgba(baseColor, -0.38);
+                        ctx.beginPath();
+                        ctx.arc(arc.x, arc.y + depthOffset, arc.outerRadius, arc.startAngle, arc.endAngle);
+                        ctx.lineTo(arc.x, arc.y + depthOffset);
+                        ctx.closePath();
+                        ctx.fill();
+                    });
                     ctx.restore();
                 }
             }, {
@@ -5922,9 +6086,9 @@ function renderCharts() {
                         position: 'bottom',
                         labels: {
                             color: textColor,
-                            font: { family: 'Cairo', size: 10, weight: 'bold' },
-                            boxWidth: 10,
-                            padding: 10
+                            font: { family: 'Cairo', size: 11, weight: 'bold' },
+                            boxWidth: 12,
+                            padding: 12
                         }
                     },
                     tooltip: {
@@ -5955,6 +6119,42 @@ function renderCharts() {
                 }
             }, {
                 }, {
+                   }, {
+                id: 'salawat3DDonut',
+                beforeDatasetsDraw(chart) {
+                    if (!hasSalawatData || totalSalawatCount <= 0) return;
+                    const { ctx } = chart;
+                    const meta = chart.getDatasetMeta(0);
+                    if (!meta || !meta.data) return;
+
+                    const bgColors = chart.data.datasets[0].backgroundColor || [];
+                    const depthOffset = 7;
+
+                    ctx.save();
+                    // ظل خفيف ملاصق لأسفل السماكة 3D بنفس إحساس القراءة
+                    const firstArc = meta.data[0];
+                    if (firstArc) {
+                        ctx.save();
+                        ctx.fillStyle = isSepiaOrLight ? 'rgba(15, 23, 42, 0.12)' : 'rgba(0, 0, 0, 0.35)';
+                        ctx.beginPath();
+                        ctx.ellipse(firstArc.x, firstArc.y + firstArc.outerRadius + depthOffset + 1, firstArc.outerRadius * 0.72, 3.5, 0, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    }
+
+                    // السماكة السفلية 3D للحلقة
+                    meta.data.forEach((arc, idx) => {
+                        const baseColor = Array.isArray(bgColors) ? bgColors[idx] : bgColors;
+                        ctx.fillStyle = shadeHexOrRgba(baseColor, -0.38);
+                        ctx.beginPath();
+                        ctx.arc(arc.x, arc.y + depthOffset, arc.outerRadius, arc.startAngle, arc.endAngle);
+                        ctx.arc(arc.x, arc.y + depthOffset, arc.innerRadius, arc.endAngle, arc.startAngle, true);
+                        ctx.closePath();
+                        ctx.fill();
+                    });
+                    ctx.restore();
+                }
+            }, { 
                 id: 'salawatSliceLabels',
                 afterDatasetsDraw(chart) {
                     if (!hasSalawatData || totalSalawatCount <= 0) return;
