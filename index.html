@@ -1835,6 +1835,84 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     }
 }
 
+/* ===== إضاءة ولمعة متحركة سلسة على إطار "القرآن الكريم" (#appBadge) ===== */
+/* حركة انسيابية ناعمة على حدود الإطار لإبرازه بوضوح بدون توهج خارجي */
+@keyframes quranBorderFlow {
+    0%, 100% {
+        border-color: rgba(16, 185, 129, 0.55);
+        outline: 1px solid rgba(110, 231, 183, 0.12);
+        outline-offset: 0px;
+    }
+    50% {
+        border-color: rgba(110, 231, 183, 0.95);
+        outline: 1px solid rgba(110, 231, 183, 0.32);
+        outline-offset: 1px;
+    }
+}
+
+#appBadge {
+    position: relative;
+    overflow: hidden;
+    box-shadow: none !important;
+    border-radius: 0.75rem;
+    animation: quranBorderFlow 3.4s ease-in-out infinite;
+    will-change: border-color, outline-offset;
+}
+
+/* وضوح أنسب للحدود في الثيم الفاتح والورقي */
+.theme-light #appBadge,
+.theme-sepia #appBadge {
+    border-color: rgba(5, 150, 105, 0.65);
+}
+
+@keyframes quranBadgeShine {
+    0% {
+        transform: translateX(-150%) skewX(-22deg);
+        opacity: 0;
+    }
+    25% {
+        opacity: 0.65;
+    }
+    60% {
+        opacity: 0.2;
+    }
+    100% {
+        transform: translateX(240%) skewX(-22deg);
+        opacity: 0;
+    }
+}
+
+#appBadge {
+    position: relative;
+    overflow: hidden;
+    animation: quranBadgeGlow 3s ease-in-out infinite;
+    will-change: box-shadow, border-color;
+}
+
+#appBadge::after {
+    content: "";
+    position: absolute;
+    top: -35%;
+    left: 0;
+    width: 55%;
+    height: 170%;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(167, 243, 208, 0.32),
+        rgba(255, 255, 255, 0.6),
+        transparent
+    );
+    pointer-events: none;
+    animation: quranBadgeShine 4s ease-in-out infinite;
+    will-change: transform, opacity;
+}
+
+.theme-light #appBadge::after,
+.theme-sepia #appBadge::after {
+    opacity: 0.4;
+}
+
     </style>
 
     <div class="max-w-7xl mx-auto space-y-8">
