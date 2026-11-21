@@ -102,8 +102,7 @@
     box-shadow: 0 6px 20px rgba(245, 158, 11, 0.16), inset 0 0 10px rgba(251, 191, 36, 0.12);
 }
 
-..back-to-top-gold::after {
-    content: "";
+.back-to-top-gold::after {    content: "";
     position: absolute;
     top: -120%;
     left: -60%;
@@ -5955,6 +5954,7 @@ function renderCharts() {
                     ctx.restore();
                 }
             }, {
+                }, {
                 id: 'salawatSliceLabels',
                 afterDatasetsDraw(chart) {
                     if (!hasSalawatData || totalSalawatCount <= 0) return;
@@ -5963,6 +5963,8 @@ function renderCharts() {
                     const actualList = chart.data.datasets[0].actualValues || [];
                     const labelsList = chart.data.labels || [];
                     if (!meta || !meta.data) return;
+
+                    const sliceStrokeColor = isSepiaOrLight ? 'rgba(15, 23, 42, 0.35)' : canvasBgColor;
 
                     ctx.save();
                     ctx.textAlign = 'center';
@@ -5982,8 +5984,8 @@ function renderCharts() {
                         let labelY = arc.y + Math.sin(midAngle) * midRadius;
 
                         if (chartArea) {
-                            labelX = Math.max(chartArea.left + 26, Math.min(chartArea.right - 26, labelX));
-                            labelY = Math.max(chartArea.top + 16, Math.min(chartArea.bottom - 16, labelY));
+                            labelX = Math.max(chartArea.left + 28, Math.min(chartArea.right - 28, labelX));
+                            labelY = Math.max(chartArea.top + 18, Math.min(chartArea.bottom - 18, labelY));
                         }
 
                         const numText = formatSalawatNum(realVal);
@@ -5995,15 +5997,15 @@ function renderCharts() {
                             shortDateText = 'أسبوع ' + rawLabel.slice(12);
                         }
 
-                        const canShowDateInside = sweepAngle >= 0.65 && shortDateText;
+                        const canShowDateInside = sweepAngle >= 0.72 && shortDateText;
 
                         ctx.save();
                         ctx.direction = 'ltr';
-                        ctx.font = numText.length > 5 ? 'bold 10px Cairo, sans-serif' : 'bold 11px Cairo, sans-serif';
-                        const numY = canShowDateInside ? labelY - 6 : labelY;
+                        ctx.font = numText.length > 5 ? 'bold 10px Cairo, sans-serif' : 'bold 11.5px Cairo, sans-serif';
+                        const numY = canShowDateInside ? labelY - 7 : labelY;
 
-                        ctx.lineWidth = 3;
-                        ctx.strokeStyle = canvasBgColor;
+                        ctx.lineWidth = 2.5;
+                        ctx.strokeStyle = sliceStrokeColor;
                         ctx.strokeText(numText, labelX, numY);
 
                         ctx.fillStyle = '#ffffff';
@@ -6014,13 +6016,13 @@ function renderCharts() {
                             ctx.save();
                             ctx.direction = 'rtl';
                             ctx.font = 'bold 9px Cairo, sans-serif';
-                            const dateY = labelY + 7;
+                            const dateY = labelY + 8;
 
-                            ctx.lineWidth = 2.5;
-                            ctx.strokeStyle = canvasBgColor;
+                            ctx.lineWidth = 2;
+                            ctx.strokeStyle = sliceStrokeColor;
                             ctx.strokeText(shortDateText, labelX, dateY);
 
-                            ctx.fillStyle = '#e2e8f0';
+                            ctx.fillStyle = '#f8fafc';
                             ctx.fillText(shortDateText, labelX, dateY);
                             ctx.restore();
                         }
