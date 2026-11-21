@@ -76,36 +76,39 @@
         <path d="M5 12l7-7 7 7"></path>
     </svg>
 </button>
-<!-- شريط التاريخ العلوي (يعود لمتغير الثيمات الديناميكي ليعمل بوضوح في الداكن والفاتح) -->
-<div class="w-full flex flex-wrap justify-between items-center gap-y-2 px-4 py-1 -mt-3 mb-2 text-xs md:text-sm font-bold">
-    
-    <!-- أقصى اليمين: التاريخ الهجري -->
-    <div class="flex items-center gap-1.5" style="color: var(--text-primary);">
-        <span id="hijri-date"></span>
-        <span class="text-xs">هـ</span>
-    </div>
-    
-    <!-- في المنتصف: اسم اليوم + مبدل الأداء معاً -->
-    <div class="flex items-center justify-center gap-3 order-last sm:order-none w-full sm:w-auto">
-        <div id="day-name" class="tracking-wider" style="color: var(--text-primary);"></div>
-        <div id="perfModeSwitcher" class="inline-flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 text-xs">
-            <span class="px-2 text-slate-400 font-bold">الأداء:</span>
-            <button type="button" data-perf-btn="auto" onclick="window.setPerfMode('auto')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
-                تلقائي
-            </button>
-            <button type="button" data-perf-btn="full" onclick="window.setPerfMode('full')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
-                كامل
-            </button>
-            <button type="button" data-perf-btn="lite" onclick="window.setPerfMode('lite')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
-                خفيف
-            </button>
+<!-- شريط التاريخ العلوي ومبدل الأداء تحته مباشرة -->
+<div class="w-full flex flex-col items-center gap-2 px-4 py-1 -mt-3 mb-2 text-xs md:text-sm font-bold">
+
+    <!-- السطر الأول: التاريخ الهجري + اليوم + التاريخ الميلادي -->
+    <div class="w-full flex justify-between items-center gap-2" style="color: var(--text-primary);">
+        <!-- أقصى اليمين: التاريخ الهجري -->
+        <div class="flex items-center gap-1.5">
+            <span id="hijri-date"></span>
+            <span class="text-xs">هـ</span>
+        </div>
+
+        <!-- في المنتصف: اسم اليوم -->
+        <div id="day-name" class="tracking-wider text-center"></div>
+
+        <!-- أقصى اليسار: التاريخ الميلادي -->
+        <div class="flex items-center gap-1.5">
+            <span id="gregorian-date"></span>
+            <span class="text-xs">م</span>
         </div>
     </div>
-    
-    <!-- أقصى اليسار: التاريخ الميلادي -->
-    <div class="flex items-center gap-1.5" style="color: var(--text-primary);">
-        <span id="gregorian-date"></span>
-        <span class="text-xs">م</span>
+
+    <!-- السطر الثاني: شريط الأداء تحته مباشرة -->
+    <div id="perfModeSwitcher" class="inline-flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 text-xs">
+        <span class="px-2 text-amber-400 font-bold">الأداء:</span>
+        <button type="button" data-perf-btn="auto" onclick="window.setPerfMode('auto')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
+            تلقائي
+        </button>
+        <button type="button" data-perf-btn="full" onclick="window.setPerfMode('full')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
+            كامل
+        </button>
+        <button type="button" data-perf-btn="lite" onclick="window.setPerfMode('lite')" class="px-2 py-0.5 rounded-lg font-bold text-slate-200 hover:bg-slate-800 transition cursor-pointer">
+            خفيف
+        </button>
     </div>
 
 </div>
@@ -9573,14 +9576,28 @@ document.addEventListener('click', (e) => {
             } catch (_) {}
         }
 
-        // تحديث شكل الأزرار إذا كانت موجودة في الواجهة
+        // تحديث شكل الأزرار إذا كانت موجودة في الواجهة (الزر النشط بالأخضر فقط)
         document.querySelectorAll("[data-perf-btn]").forEach(btn => {
             const isActive = btn.dataset.perfBtn === selectedMode;
             btn.setAttribute("aria-pressed", String(isActive));
-            btn.classList.toggle("ring-2", isActive);
-            btn.classList.toggle("ring-emerald-400", isActive);
-            btn.classList.toggle("bg-emerald-600/25", isActive);
-            btn.classList.toggle("text-emerald-300", isActive);
+
+            btn.classList.remove(
+                "ring-2", "ring-emerald-400",
+                "bg-emerald-600/25", "bg-emerald-500/25",
+                "text-emerald-300", "text-emerald-200",
+                "border", "border-emerald-400/60"
+            );
+            btn.classList.add("text-slate-200");
+
+            if (isActive) {
+                btn.classList.remove("text-slate-200");
+                btn.classList.add(
+                    "bg-emerald-500/25",
+                    "text-emerald-300",
+                    "border",
+                    "border-emerald-400/60"
+                );
+            }
         });
 
         // إشعار اختياري لباقي الدوال إن رغبت
