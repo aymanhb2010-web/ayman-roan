@@ -10088,7 +10088,7 @@ document.addEventListener('click', (e) => {
 
   const SB_URL = "https://vwostqcwpffpfmummagy.supabase.co";
   const SB_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InZ3b3N0cWN3cGZmcGZtdW1tYWd5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUyOTQwODQsImV4cCI6MjExMDg3MDA4NH0.8CA22mnPDqpK5piJCLYSFAGzdW5F6-yEWIOn9wJuaIA";
-  const SLUG = "mutanafisoon";
+  const SLUG = (location.pathname.replace(/^\/+|\/+$/g, "") || location.hostname || "mutanafisoon").slice(0, 80);
 
   function getClient() {
     if (window.supabaseClient) return window.supabaseClient;
@@ -10135,22 +10135,27 @@ document.addEventListener('click', (e) => {
     try {
       let rows = [];
       if (client) {
-        const { data, error } = await client.from("opinions").select("*").limit(20);
+        const { data, error } = await client
+          .from("opinions")
+          .select("id, author_name, message, created_at, category, reply_text, reply, admin_reply")
+          .order("created_at", { ascending: false })
+          .limit(15);
         if (error) throw error;
         rows = Array.isArray(data) ? data : [];
       } else {
-        const res = await fetch(`${SB_URL}/rest/v1/opinions?select=*&limit=20`, {
-          headers: {
-            "apikey": SB_KEY,
-            "Authorization": `Bearer ${SB_KEY}`
+        const res = await fetch(
+          `${SB_URL}/rest/v1/opinions?select=id,author_name,message,created_at,category,reply_text,reply,admin_reply&order=created_at.desc&limit=15`,
+          {
+            headers: {
+              "apikey": SB_KEY,
+              "Authorization": `Bearer ${SB_KEY}`
+            }
           }
-        });
+        );
         const data = await res.json().catch(() => null);
         if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
         rows = Array.isArray(data) ? data : [];
       }
-
-      rows.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
 
       if (!rows.length) {
         feedEl.innerHTML = '<p class="text-xs text-slate-400">ابدأ بترك أول كلمة أثر أو دعاء.</p>';
@@ -10203,97 +10208,75 @@ document.addEventListener('click', (e) => {
     modal.style.display = "none";
   };
 
-  async function insertFlexible(payloads) {
-    const client = getClient();
-    let lastError = null;
+  window.submitInAppOpinion = async function (e) {
+    e.preventDefault();
+    const msgEl = document.getElementById("inAppOpinionText");
+    const nameEl = document.getElementById("inAppOpinionName");
+    const btn = document.getElementById("inAppOpinionBtn");
 
-    for (const body of payloads) {
-      try {
-        if (client) {
-          const { error } = await client.from("opinions").insert([body]);
-          if (error) throw error;
-          return true;
-        } else {
-          const res = await fetch(`${SB_URL}/rest/v1/opinions`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              "apikey": SB_KEY,
-              "Authorization": `Bearer ${SB_KEY}`,
-              "Prefer": "return=minimal"
-            },
-            body: JSON.stringify(body)
-          });
-          const data = await res.json().catch(() => null);
-          if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
-          return true;
-        }
-      } catch (e) {
-        lastError = e;
+    const message = (msgEl?.value || "").trim();
+    const author_name = (nameEl?.value || "").trim() || "مشارك";
+    const category = "dua";
+
+    if (message.length < 4) {
+      setStatus("اكتب كلمة أو دعاءً بـ 4 أحرف على الأقل.", true);
+      return;
+    }
+    if (hasBlocked(message) || hasBlocked(author_name)) {
+      setStatus("لا يُسمح بإدراج روابط أو أرقام أو حسابات تواصل.", true);
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "جاري الإضافة...";
+    }
+
+    const payload = {
+      author_name,
+      category,
+      message,
+      project_slug: SLUG,
+      likes_count: 0,
+      reports_count: 0,
+      is_hidden: false
+    };
+
+    const client = getClient();
+
+    try {
+      if (client) {
+        const { error } = await client
+          .from("opinions")
+          .insert([payload]);
+        if (error) throw error;
+      } else {
+        const res = await fetch(`${SB_URL}/rest/v1/opinions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SB_KEY,
+            "Authorization": `Bearer ${SB_KEY}`,
+            "Prefer": "return=minimal"
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+      }
+
+      if (msgEl) msgEl.value = "";
+      setStatus("تمت إضافة كلمتك وظهرت فوراً.");
+      await window.pullInAppOpinions();
+    } catch (err) {
+      setStatus(`تعذر الإضافة: ${err?.message || "حاول مرة أخرى"}`, true);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "أضف الأثر";
       }
     }
-    throw lastError || new Error("فشل الإدراج");
-  }
-
-  window.submitInAppOpinion = async function (e) {
-  e.preventDefault();
-  const msgEl = document.getElementById("inAppOpinionText");
-  const nameEl = document.getElementById("inAppOpinionName");
-  const btn = document.getElementById("inAppOpinionBtn");
-
-  const message = (msgEl?.value || "").trim();
-  const author_name = (nameEl?.value || "").trim() || "مشارك";
-  const category = "dua";
-
-  if (message.length < 4) {
-    setStatus("اكتب كلمة أو دعاءً بـ 4 أحرف على الأقل.", true);
-    return;
-  }
-  if (hasBlocked(message) || hasBlocked(author_name)) {
-    setStatus("لا يُسمح بإدراج روابط أو أرقام أو حسابات تواصل.", true);
-    return;
-  }
-
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "جاري الإضافة...";
-  }
-
-  const client = getClient();
-
-  try {
-    if (client) {
-      const { error } = await client
-        .from("opinions")
-        .insert([{ author_name, category, message, project_slug: SLUG }]);
-      if (error) throw error;
-    } else {
-      const res = await fetch(`${SB_URL}/rest/v1/opinions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": SB_KEY,
-          "Authorization": `Bearer ${SB_KEY}`,
-          "Prefer": "return=minimal"
-        },
-        body: JSON.stringify({ author_name, category, message, project_slug: SLUG })
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
-    }
-
-    if (msgEl) msgEl.value = "";
-    setStatus("تمت إضافة كلمتك وظهرت فوراً.");
-    await window.pullInAppOpinions();
-  } catch (err) {
-    setStatus(`تعذر الإضافة: ${err?.message || "حاول مرة أخرى"}`, true);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "أضف الأثر";
-    }
-  }
-};
+  };
 })();
 </script>
 
