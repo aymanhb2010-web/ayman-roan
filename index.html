@@ -10137,14 +10137,14 @@ document.addEventListener('click', (e) => {
       if (client) {
         const { data, error } = await client
           .from("opinions")
-          .select("id, author_name, message, created_at, category, reply_text, reply, admin_reply")
+          .select("id, author_name, message, created_at, category")
           .order("created_at", { ascending: false })
           .limit(15);
         if (error) throw error;
         rows = Array.isArray(data) ? data : [];
       } else {
         const res = await fetch(
-          `${SB_URL}/rest/v1/opinions?select=id,author_name,message,created_at,category,reply_text,reply,admin_reply&order=created_at.desc&limit=15`,
+          `${SB_URL}/rest/v1/opinions?select=id,author_name,message,created_at,category&order=created_at.desc&limit=15`,
           {
             headers: {
               "apikey": SB_KEY,
@@ -10163,20 +10163,14 @@ document.addEventListener('click', (e) => {
       }
 
       feedEl.innerHTML = rows.slice(0, 10).map(r => {
-        const msgText = r.message || r.content || r.opinion || r.text || "";
-        const nameText = r.author_name || r.name || r.author || "مشارك";
-        const replyText = r.reply_text || r.reply || r.admin_reply || "";
+        const msgText = r.message || "";
+        const nameText = r.author_name || "مشارك";
         return `
           <div class="rounded-xl bg-slate-950/80 border border-slate-800/80 p-3 space-y-1.5">
             <p class="text-xs sm:text-sm text-slate-100 leading-relaxed" style="display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
               ${esc(msgText)}
             </p>
             <div class="text-[11px] text-slate-400">${esc(nameText)}</div>
-            ${replyText ? `
-              <div class="rounded-lg bg-emerald-500/10 border-r-2 border-emerald-400 px-2.5 py-1.5 text-xs text-emerald-200">
-                ${esc(replyText)}
-              </div>
-            ` : ""}
           </div>
         `;
       }).join("");
