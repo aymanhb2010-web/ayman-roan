@@ -10442,5 +10442,56 @@ ${window.location.href}`;
         })();
     </script>
 
+<style id="mobile-perf-guard">
+@media (max-width: 768px) {
+  .spectrum-glow-box,
+  .spectrum-glow-box::before,
+  .spectrum-card-wrap,
+  .surah-rainbow-wrap,
+  .mono-flow-emerald,
+  .mono-flow-cyan,
+  .mono-flow-red,
+  .mono-flow-amber,
+  .rainbow-pill-wrap,
+  .ext-flow-wrap,
+  .ext-flow-wrap::before,
+  .surah-ext-box,
+  .surah-ext-box::before,
+  .app-icon-glow,
+  .app-icon-glow::before,
+  .app-icon-img-box::after,
+  .reminder-shine-wrap::before,
+  .name-shine-wrap::before,
+  .achievement-pill-shine,
+  .achievement-pill-shine::after,
+  .shooting-star,
+  #starfieldBg::before,
+  #starfieldBg::after {
+    animation: none !important;
+    will-change: auto !important;
+  }
+  .spectrum-glow-box::before,
+  .ext-flow-wrap::before,
+  .surah-ext-box::before,
+  .app-icon-glow::before {
+    display: none !important;
+  }
+}
+
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  animation: none !important;
+  transition: none !important;
+  will-change: auto !important;
+}
+
+html.perf-lite .spectrum-glow-box::before,
+html.perf-lite .ext-flow-wrap::before,
+html.perf-lite .surah-ext-box::before,
+html.perf-lite .app-icon-glow::before {
+  display: none !important;
+}
+</style>
 </body>
 </html>
