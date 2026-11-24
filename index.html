@@ -9975,9 +9975,7 @@ document.addEventListener('click', (e) => {
     }
 
     // إظهار الإشعار بعد تحميل الصفحة بقليل لعدم مزاحمة البداية
-    window.addEventListener("DOMContentLoaded", () => {
-        setTimeout(showReleaseToastIfNew, 500);
-    });
+  // إيقاف الظهور التلقائي للتوست عند التحميل لتحسين LCP على الجوال
 })();
 </script>
 
