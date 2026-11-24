@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
@@ -2546,8 +2546,8 @@ html.perf-lite [style*="animation"] {
                     <span id="userTotalPoints" class="text-base sm:text-lg font-black text-emerald-400">0</span>
                 </div>
             </div>
-            <div class="rainbow-pill-wrap">
-                <button onclick="toggleLeaderboardModal()" class="rainbow-pill-inner inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs shadow-lg transition-all cursor-pointer">
+            <div class="rainbow-pill-wrap w-full sm:w-auto">
+                <button onclick="toggleLeaderboardModal()" class="rainbow-pill-inner flex w-full sm:w-auto sm:inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs shadow-lg transition-all cursor-pointer">
                     <span>🏆</span>
                     <span>العشرة الأوائل</span>
                 </button>
@@ -7739,7 +7739,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.updateCloudSalawat = function(amount) {
         runTransaction(totalSalawatRef, (currentVal) => {
             return Math.max(0, (currentVal || 0) + amount);
-        });
+        }).catch((err) => console.warn('Cloud sync skipped:', err));
     };
 
     // 4. 🌟 عداد إجمالي الآيات الشاملة (جماعي سحابي)
@@ -7753,7 +7753,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.updateCloudVerses = function(amount) {
         runTransaction(totalVersesRef, (currentVal) => {
             return Math.max(0, (currentVal || 0) + amount);
-        });
+        }).catch((err) => console.warn('Cloud sync skipped:', err));
     };
 
     // 5. 🌟 عداد سور المراجعة (جماعي سحابي)
@@ -7767,7 +7767,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.updateCloudReview = function(amount) {
         runTransaction(totalReviewRef, (currentVal) => {
             return Math.max(0, (currentVal || 0) + amount);
-        });
+        }).catch((err) => console.warn('Cloud sync skipped:', err));
     };
 
     // 6. 🌟 عداد ختم القرآن كاملاً (114 سورة كاملة الآيات)
@@ -7781,7 +7781,7 @@ document.addEventListener('DOMContentLoaded', () => {
     window.updateCloudKhatmat = function(amount) {
         runTransaction(totalKhatmatRef, (currentVal) => {
             return Math.max(0, (currentVal || 0) + amount);
-        });
+        }).catch((err) => console.warn('Cloud sync skipped:', err));
     };
 
     // 7. 🏆 نظام ترتيب المتنافسين ولوحة العشرة الأوائل (Leaderboard Top 10)
@@ -9804,3 +9804,4 @@ document.addEventListener('click', (e) => {
 
 </body>
 </html>
+
