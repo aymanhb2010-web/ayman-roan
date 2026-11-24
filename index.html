@@ -5765,7 +5765,16 @@ window.setSalawatChartRange = function setSalawatChartRange(range) {
     }
 };
 
-function renderCharts() {
+function renderCharts(...args) {
+  if (typeof Chart === "undefined") {
+    window.addEventListener("load", () => {
+      try { if (typeof Chart !== "undefined") renderCharts(...args); } catch (_) {}
+    }, { once: true });
+    return;
+  }
+  return __renderChartsImpl.apply(this, args);
+}
+function __renderChartsImpl() {
     const htmlEl = document.documentElement;
     const bodyEl = document.body;
     const isSepiaOrLight =
@@ -7244,6 +7253,7 @@ document.addEventListener('keydown', function(e) {
 
 (function syncChartsWithTheme() {
     function refreshChartsSafely() {
+    if (typeof Chart === "undefined") return;
         if (typeof renderCharts === 'function') {
             renderCharts();
             if (typeof window.refreshExpandedChartModalIfOpen === 'function') {
