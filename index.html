@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
@@ -2998,7 +2998,7 @@ html.perf-lite [style*="animation"] {
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.5.0</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.5.1</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -9544,7 +9544,7 @@ document.addEventListener('click', (e) => {
     }
 })();
 (() => {
-    const APP_VERSION = "v1.5.0";
+    const APP_VERSION = "v1.5.1";
     const STORAGE_KEY = "app_perf_mode";
     const VALID_MODES = ["auto", "full", "lite"];
 
@@ -9690,10 +9690,21 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v1.5.0";
+    const CURRENT_VERSION = window.APP_VERSION || "v1.5.1";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
+    {
+      version: "v1.5.1",
+      date: "2026-11-24",
+      title: "ضبط استجابة مبدّل الأداء وتقليل الحمل البصري في العرض الضيق",
+      summary: "تحسين وضوح أزرار الأداء في الشاشات الضيقة وتخفيف الحركات والتأثيرات البصرية حسب وضع التشغيل أو إعدادات الجهاز.",
+      changes: [
+        "تحسين عرض أزرار الأداء (تلقائي / كامل / خفيف) دون قص في المساحات الضيقة.",
+        "التحقق من دقة التبديل والحفظ وتطبيق وضع lite وfull وauto.",
+        "تعطيل وتقليص الحركات واللمعات الإضافية في الوضع الخفيف لتجربة أخف وأكثر سلاسة."
+      ]
+    },
         {
             version: "v1.5.0",
             date: "2026-11-21",
