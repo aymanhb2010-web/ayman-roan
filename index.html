@@ -1895,6 +1895,37 @@ html.perf-lite .app-icon-img-box *::after {
   animation-play-state: running !important;
 }
 
+/* تجربة تشغيل خلفية النجوم والشهب في وضع perf-lite */
+html.perf-lite #starfieldBg::before {
+  animation-name: starsFloatSlow !important;
+  animation-duration: 22s !important;
+  animation-timing-function: ease-in-out !important;
+  animation-direction: alternate !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+}
+
+html.perf-lite #starfieldBg::after {
+  animation-name: starsFloatTwinkle !important;
+  animation-duration: 14s !important;
+  animation-timing-function: ease-in-out !important;
+  animation-direction: alternate !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+}
+
+html.perf-lite #starfieldBg,
+html.perf-lite #starfieldBg *,
+html.perf-lite #starfieldBg *::before,
+html.perf-lite #starfieldBg *::after,
+html.perf-lite .shooting-star,
+html.perf-lite .shooting-star::before,
+html.perf-lite .shooting-star::after {
+  animation-play-state: running !important;
+  animation-duration: initial !important;
+  animation-name: initial !important;
+}
+
 /* ===== ضبط هيدر بطاقات الشارتات في الجوال لمنع خروج الأزرار ===== */
 @media (max-width: 640px) {
     .spectrum-card-wrap,
