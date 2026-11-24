@@ -12,6 +12,11 @@
     <meta property="og:url" content="https://ayman-roan.vercel.app">
     <meta property="og:type" content="website">
 
+    <!-- Chart.js & SheetJS & html2canvas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" defer></script>
+
 
     <!-- App Icon / Favicon -->
     <link rel="icon" type="image/png" href="preview.png">
@@ -2404,15 +2409,16 @@ html.perf-lite:not(.theme-light):not(.theme-sepia) #starfieldBg *::after {
 
 /* ===== راحة التمرير في الجوال: إيقاف اللمعات المتحركة الكثيرة أثناء التمرير ===== */
 /* ===== تنظيف وتخفيف الجوال: إبقاء اللمعة على العناصر الأساسية فقط ===== */
+/* ===== تنظيف وتخفيف الجوال: إبقاء اللمعة على العناصر الأساسية فقط وتخفيف blur ===== */
 @media (max-width: 768px) {
-    /* إلغاء اللمعة المتحركة على الشارات الصغيرة الكثيرة لتخفيف الضغط عن الجوال */
+    /* 1. إلغاء اللمعة المتحركة على الشارات الصغيرة الكثيرة لتخفيف الضغط عن الجوال */
     .achievement-pill-shine::after {
         display: none !important;
         animation: none !important;
         will-change: auto !important;
     }
 
-    /* لمعة خفيفة وهادئة على الشارات والأزرار الأساسية فقط */
+    /* 2. لمعة خفيفة وهادئة على الشارات والأزرار الأساسية فقط */
     #murWerdKhatmatBadge,
     #hifzKhatmatBadge,
     #totalKhatmatBadge,
@@ -2440,6 +2446,56 @@ html.perf-lite:not(.theme-light):not(.theme-sepia) #starfieldBg *::after {
         opacity: 0.25 !important;
         animation: badgeLightSweep 7s ease-in-out infinite !important;
         will-change: auto !important;
+    }
+
+    /* 3. إخفاء الطبقات الضبابية الخلفية الكبيرة لتقليل ضغط GPU أثناء التمرير */
+    .spectrum-glow-box::before,
+    .ext-flow-wrap::before,
+    .surah-ext-box::before,
+    .app-icon-glow::before {
+        filter: none !important;
+        opacity: 0 !important;
+        animation: none !important;
+    }
+
+    /* 4. تهدئة سرعة دوران الإطارات الزخرفية الكبيرة وإزالة الظلال الثقيلة على الجوال */
+    .spectrum-glow-box,
+    .spectrum-card-wrap,
+    .surah-rainbow-wrap,
+    .mono-flow-emerald,
+    .mono-flow-cyan,
+    .mono-flow-red,
+    .mono-flow-amber,
+    .ext-flow-emerald,
+    .ext-flow-cyan,
+    .ext-flow-red,
+    .ext-flow-amber,
+    .ext-flow-rainbow,
+    .ext-flow-reading,
+    .rainbow-pill-wrap {
+        animation-duration: 14s !important;
+        box-shadow: none !important;
+    }
+
+    /* 5. تخفيف حجز الذاكرة ونبض الأزرار الصغيرة */
+    .surah-ext-box,
+    .surah-ext-plain,
+    .surah-rainbow-wrap,
+    .smart-close-pulse,
+    .btn-review-now-pulse,
+    button[onclick*="openExpandedChartModal"] span {
+        will-change: auto !important;
+    }
+
+    .smart-close-pulse,
+    .btn-review-now-pulse {
+        animation-duration: 4s !important;
+    }
+
+    /* 6. إزالة backdrop-blur الثقيل عن زر العودة للأعلى في الجوال */
+    #backToTopBtn {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
     }
 }
 
