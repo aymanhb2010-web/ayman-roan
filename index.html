@@ -1834,6 +1834,67 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
   animation: logoGoldShinePulse 2.8s ease-in-out infinite !important;
 }
 
+/* إيقاف جميع الحركات والانتقالات في وضع perf-lite على جميع الثيمات */
+html.perf-lite *,
+html.perf-lite *::before,
+html.perf-lite *::after {
+  animation-name: none !important;
+  animation-duration: 0s !important;
+  animation-play-state: paused !important;
+  transition-property: none !important;
+  transition-duration: 0s !important;
+}
+
+/* استثناء بانر الحديث وإبقاء حركته شغالة في كل الثيمات */
+html.perf-lite .animate-marquee,
+html.perf-lite .animate-marquee *,
+html.perf-lite .animate-marquee *::before,
+html.perf-lite .animate-marquee *::after {
+  animation-name: marqueeArabic !important;
+  animation-duration: 28s !important;
+  animation-timing-function: linear !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+}
+
+/* إبقاء الشعار وإطاره وتوهجه واللمعة الذهبية شغالة تلقائياً بدون ماوس في كل الأوضاع والثيمات */
+html.perf-lite .glowing-logo-wrapper {
+  animation-name: glowBorderHeader !important;
+  animation-duration: 4s !important;
+  animation-timing-function: ease !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+}
+
+html.perf-lite .app-icon-glow::before {
+  animation-name: app-icon-blur-anim !important;
+  animation-duration: 3s !important;
+  animation-timing-function: ease-in-out !important;
+  animation-direction: alternate !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+}
+
+html.perf-lite .glowing-logo-wrapper .app-icon-img-box::after {
+  animation-name: logoGoldShinePulse !important;
+  animation-duration: 2.8s !important;
+  animation-timing-function: ease-in-out !important;
+  animation-iteration-count: infinite !important;
+  animation-play-state: running !important;
+}
+
+html.perf-lite .glowing-logo-wrapper *,
+html.perf-lite .glowing-logo-wrapper *::after,
+html.perf-lite .app-icon-glow,
+html.perf-lite .app-icon-glow *,
+html.perf-lite .app-icon-glow *::after,
+html.perf-lite .app-icon-img-box,
+html.perf-lite .app-icon-img-box *,
+html.perf-lite .app-icon-img-box *::before,
+html.perf-lite .app-icon-img-box *::after {
+  animation-play-state: running !important;
+}
+
 /* تشغيل النجوم والشهب في وضع perf-lite على الوضع الداكن فقط */
 html.perf-lite:not(.theme-light):not(.theme-sepia) #starfieldBg::before {
   animation-name: starsFloatSlow !important;
