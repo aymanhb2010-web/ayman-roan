@@ -1083,7 +1083,7 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
     padding: 2px;
     background: linear-gradient(45deg, #f59e0b, #10b981, #38bdf8, #f59e0b);
     background-size: 300% 300%;
-    animation: glowBorderHeader 4s ease infinite;
+    animation: none;
     box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
 }
 
@@ -1824,19 +1824,10 @@ body.theme-sepia .spectrum-card-wrap:has(#chartTitlePrayer) button {
     background-color: rgba(255, 255, 255, 0.85) !important;
 }
 
-@keyframes logoGoldShinePulse {
-  0%, 100% {
-    opacity: 0.15;
-    transform: scale(0.85);
-  }
-  50% {
-    opacity: 0.9;
-    transform: scale(1.12);
-  }
 }
 
 .glowing-logo-wrapper .app-icon-img-box::after {
-  animation: logoGoldShinePulse 2.8s ease-in-out infinite !important;
+  animation: none !important;
 }
 
 /* إيقاف جميع الحركات والانتقالات في وضع perf-lite على جميع الثيمات */
@@ -1864,7 +1855,7 @@ html.perf-lite .animate-marquee *::after {
 
 /* إبقاء الشعار وإطاره وتوهجه واللمعة الذهبية شغالة تلقائياً بدون ماوس في كل الأوضاع والثيمات */
 html.perf-lite .glowing-logo-wrapper {
-  animation-name: glowBorderHeader !important;
+  animation-name: none !important;
   animation-duration: 4s !important;
   animation-timing-function: ease !important;
   animation-iteration-count: infinite !important;
@@ -1881,7 +1872,7 @@ html.perf-lite .app-icon-glow::before {
 }
 
 html.perf-lite .glowing-logo-wrapper .app-icon-img-box::after {
-  animation-name: logoGoldShinePulse !important;
+  animation-name: none !important;
   animation-duration: 2.8s !important;
   animation-timing-function: ease-in-out !important;
   animation-iteration-count: infinite !important;
@@ -10266,6 +10257,8 @@ document.addEventListener('click', (e) => {
 <!-- OPINIONS_MODAL_SYSTEM_END -->
 </body>
 </html>
+
+
 
 
 
