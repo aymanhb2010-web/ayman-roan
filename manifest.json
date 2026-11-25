@@ -1,4 +1,4 @@
-{
+﻿{
     "name": "مُتَنَافِسُونَ - متابعة القرآن الكريم",
     "short_name": "مُتَنَافِسُونَ",
     "start_url": "/",
@@ -7,7 +7,7 @@
     "theme_color": "#0f172a",
     "icons": [
         {
-            "src": "/preview.png",
+            "src": "./preview.png",
             "sizes": "512x512",
             "type": "image/png"
         }
