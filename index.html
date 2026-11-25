@@ -10042,6 +10042,11 @@ document.addEventListener('click', (e) => {
         if (toast) toast.classList.remove("hidden");
     }
 
+      if (document.readyState === "complete") {
+        setTimeout(showReleaseToastIfNew, 1200);
+      } else {
+        window.addEventListener("load", () => setTimeout(showReleaseToastIfNew, 1200), { once: true });
+      }
     // إظهار الإشعار بعد تحميل الصفحة بقليل لعدم مزاحمة البداية
   // إيقاف الظهور التلقائي للتوست عند التحميل لتحسين LCP على الجوال
 })();
@@ -10252,6 +10257,7 @@ document.addEventListener('click', (e) => {
 <!-- OPINIONS_MODAL_SYSTEM_END -->
 </body>
 </html>
+
 
 
 
