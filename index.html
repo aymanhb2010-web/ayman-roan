@@ -2449,11 +2449,17 @@ html.perf-lite:not(.theme-light):not(.theme-sepia) #starfieldBg *::after {
     /* 3. إخفاء الطبقات الضبابية الخلفية الكبيرة لتقليل ضغط GPU أثناء التمرير */
     .spectrum-glow-box::before,
     .ext-flow-wrap::before,
-    .surah-ext-box::before,
-    .app-icon-glow::before {
+    .surah-ext-box::before {
         filter: none !important;
         opacity: 0 !important;
         animation: none !important;
+    }
+
+    .app-icon-glow::before {
+        filter: blur(10px) !important;
+        opacity: 0.95 !important;
+        z-index: 0 !important;
+        animation: app-icon-blur-anim 3s ease-in-out alternate infinite !important;
     }
 
     /* 4. تهدئة سرعة دوران الإطارات الزخرفية الكبيرة وإزالة الظلال الثقيلة على الجوال */
@@ -10257,6 +10263,7 @@ document.addEventListener('click', (e) => {
 <!-- OPINIONS_MODAL_SYSTEM_END -->
 </body>
 </html>
+
 
 
 
