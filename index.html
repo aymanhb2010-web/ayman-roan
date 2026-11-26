@@ -2948,6 +2948,49 @@ html.perf-lite:not(.theme-light):not(.theme-sepia) #starfieldBg *::after {
                     <span>✍️</span> تسجيل إنجاز متقدم
                 </h2>
             </div>
+            <form id="entryForm" onsubmit="addEntry(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-4 items-end transition-all duration-300">
+                <input type="hidden" id="editIndex" value="-1">
+                <div>
+                    <label id="labelDate" class="block text-xs text-slate-400 mb-1">التاريخ</label>
+                    <input type="date" id="entryDate" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="sm:col-span-2 lg:col-span-2">
+                    <label id="labelType" class="block text-xs text-slate-400 mb-1">نوع الإنجاز</label>
+                    <input type="hidden" id="entryType" value="مراجعة">
+                    <div id="entryTypePills" class="grid grid-cols-4 gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-700/80">
+                        <button type="button" data-type="حفظ" onclick="selectEntryTypePill('حفظ')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all border border-transparent text-slate-300 hover:bg-slate-800">
+                            <span>⭐</span><span id="optHifz">حفظ</span>
+                        </button>
+                        <button type="button" data-type="مراجعة" onclick="selectEntryTypePill('مراجعة')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all border border-amber-500/70 bg-amber-500/20 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.25)]">
+                            <span>🔄</span><span id="optReview">مراجعة</span>
+                        </button>
+                        <button type="button" data-type="قراءة" onclick="selectEntryTypePill('قراءة')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all border border-transparent text-slate-300 hover:bg-slate-800">
+                            <span>📖</span><span id="optReading">قراءة</span>
+                        </button>
+                        <button type="button" data-type="صلاة على النبي" onclick="selectEntryTypePill('صلاة على النبي')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold transition-all border border-transparent text-slate-300 hover:bg-slate-800">
+                            <span>✨</span><span id="optPrayer">صلاة ﷺ</span>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label id="labelSurah" class="block text-xs text-slate-400 mb-1">اسم السورة</label>
+                    <select id="entrySurah" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"></select>
+                </div>
+                <div>
+                    <label id="labelFrom" class="block text-xs text-slate-400 mb-1">من آية</label>
+                    <input type="number" id="entryFrom" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" placeholder="1">
+                </div>
+                <div>
+                    <label id="labelTo" class="block text-xs text-slate-400 mb-1">إلى آية</label>
+                    <input type="number" id="entryTo" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" placeholder="10">
+                </div>
+                <div>
+                    <button type="submit" id="btnAdd" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
+                        <span>➕</span> <span id="btnAddText">إضافة الإنجاز</span>
+                    </button>
+                </div>
+            </form>
+        </div>
 
         <!-- Charts Section -->
         <div id="chartsSection" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300 space-y-4">
