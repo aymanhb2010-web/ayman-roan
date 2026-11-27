@@ -4693,15 +4693,54 @@ window.dedupeLeaderboardPlayers = function(list) {
         }
 
         function saveUsername() {
-            username = document.getElementById('usernameInput')?.value || '';
-            localStorage.setItem('quran_username', username);
-            updateReaderBadgeUI(username);
-            renderKhatmahCards();
-            renderBadges();
-            if (typeof window.syncUserLeaderboard === 'function' && window.latestUserStats) {
-                window.syncUserLeaderboard(window.latestUserStats);
-            }
+    const inputEl = document.getElementById('usernameInput');
+    username = inputEl?.value || '';
+    localStorage.setItem('quran_username', username);
+    updateReaderBadgeUI(username);
+    renderKhatmahCards();
+    renderBadges();
+
+    const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const currentNorm = norm(username);
+    const state = window.latestLeaderboardState || { players: [], myId: '' };
+    const myId = state.myId || localStorage.getItem('mutanafisun_user_id') || '';
+
+    const ownNamesRaw = JSON.parse(localStorage.getItem('mutanafisun_own_names') || '[]');
+    const ownNamesNorm = new Set(ownNamesRaw.map(norm).filter(Boolean));
+    if (currentNorm) {
+        ownNamesNorm.add(currentNorm);
+        localStorage.setItem('mutanafisun_own_names', JSON.stringify([...ownNamesNorm]));
+    }
+
+    let hintEl = document.getElementById('usernameDuplicateHint');
+    const hostContainer = inputEl?.closest('.name-shine-wrap') || inputEl?.parentElement;
+    if (!hintEl && hostContainer) {
+        hintEl = document.createElement('div');
+        hintEl.id = 'usernameDuplicateHint';
+        hintEl.className = 'block w-full basis-full text-[11px] text-amber-300 bg-amber-950/60 border border-amber-500/30 rounded-lg px-2.5 py-1 mt-1.5 hidden';
+        hostContainer.insertAdjacentElement('afterend', hintEl);
+    }
+
+    if (hintEl) {
+        const isTakenByOther = Boolean(currentNorm)
+            && !ownNamesNorm.has(currentNorm)
+            && Array.isArray(state.players)
+            && state.players.some(
+                (p) => p && norm(p.name) === currentNorm && (!myId || p.id !== myId)
+            );
+        if (isTakenByOther) {
+            hintEl.textContent = 'تنبيه: هذا الاسم مستخدم حالياً في لوحة الشرف؛ يُفضّل إضافة اسم ثنائي أو لقب لتمييز حسابك.';
+            hintEl.classList.remove('hidden');
+        } else {
+            hintEl.textContent = '';
+            hintEl.classList.add('hidden');
         }
+    }
+
+    if (typeof window.syncUserLeaderboard === 'function' && window.latestUserStats) {
+        window.syncUserLeaderboard(window.latestUserStats);
+    }
+}
 
         function applyTheme() {
             document.documentElement.classList.add('dark');
