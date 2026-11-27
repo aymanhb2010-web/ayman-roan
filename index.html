@@ -8107,7 +8107,7 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
         const uniquePlayers = Array.from(mergedMap.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
-        const top10 = uniquePlayers.slice(0, 10);
+        const top10 = dedupeLeaderboardPlayers(uniquePlayers).slice(0, 10);
             if (top10.length === 0) {
                 listEl.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">لا توجد نقاط مسجلة بعد.. ابدأ الآن وتصدّر القائمة! 🚀</div>`;
                 return;
@@ -8413,7 +8413,38 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    window.shareLeaderboardAchievement = async function() {
+    function dedupeLeaderboardPlayers(list) {
+if (!Array.isArray(list)) return [];
+const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+const myIdVal = (typeof state !== "undefined" && state && state.myId) ? String(state.myId) : "";
+const map = new Map();
+for (const item of list) {
+if (!item || typeof item !== "object") continue;
+const rawName = String(item.name || "").trim();
+const key = norm(rawName);
+if (!key) continue;
+const prev = map.get(key);
+if (!prev) {
+  map.set(key, Object.assign({}, item, { name: rawName }));
+} else {
+  const pPts = Number(prev.points || 0);
+  const cPts = Number(item.points || 0);
+  const keepPrevId = (myIdVal && String(prev.id || "") === myIdVal) ? prev.id : null;
+  const keepCurId  = (myIdVal && String(item.id || "") === myIdVal) ? item.id : null;
+  const best = cPts >= pPts ? Object.assign({}, prev, item, { name: rawName || prev.name }) : Object.assign({}, item, prev, { name: prev.name || rawName });
+  best.id = keepPrevId || keepCurId || best.id;
+  best.points = Math.max(pPts, cPts);
+  best.verses = Math.max(Number(prev.verses || 0), Number(item.verses || 0));
+  best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(item.readingVerses || 0));
+  best.salawat = Math.max(Number(prev.salawat || 0), Number(item.salawat || 0));
+  best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(item.reviewSurahs || 0));
+  best.khatmat = Math.max(Number(prev.khatmat || 0), Number(item.khatmat || 0));
+  map.set(key, best);
+}
+}
+return Array.from(map.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+}
+window.shareLeaderboardAchievement = async function() {
         try {
             const btn = document.getElementById('btnShareLeaderboard');
             const origHtml = btn ? btn.innerHTML : '';
@@ -8473,7 +8504,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const rowsContainer = document.getElementById('tplLbRowsContainer');
             if (rowsContainer) {
-                const topList = players.slice(0, 10);
+                const topList = dedupeLeaderboardPlayers(players).slice(0, 10);
                 if (topList.length === 0) {
                     rowsContainer.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:20px; font-size:13px;">سباق الخير مفتوح للجميع.. بادر بتسجيل وردك اليوم! 🌟</div>`;
                 } else {
@@ -10349,4 +10380,3 @@ document.addEventListener('click', (e) => {
 <script src="./telegram-report-config.js"></script>
 </body>
 </html>
-
