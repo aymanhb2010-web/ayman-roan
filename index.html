@@ -5677,61 +5677,62 @@ window.dedupeLeaderboardPlayers = function(list) {
             }
 
             filteredEntries.slice().reverse().forEach((item) => {
-                const origIndex = entries.indexOf(item);
-                const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-800/50 transition';
+    const origIndex = entries.indexOf(item);
+    const tr = document.createElement('tr');
+    tr.className = 'hover:bg-slate-800/50 transition';
 
-                if (item.type === 'صلاة على النبي') {
-                    tr.innerHTML = `
-                        <td class="p-4 text-center">${item.date}</td>
-                        <td class="p-4 text-center"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold border bg-emerald-950 text-emerald-300 border-emerald-800">${item.type} ﷺ</span></td>
-                        <td class="p-4 text-center font-bold text-white" colspan="5">
-                            الصلاة على النبي <span class="text-emerald-400">ﷺ</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-emerald-400 font-extrabold">${formatLargeNumber(item.count)}</span> مرة
-                        </td>
-                        <td class="p-4 text-center space-x-2 space-x-reverse">
-                            <button onclick="editEntry(${origIndex})" class="text-cyan-400 hover:text-cyan-500 bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-900 text-xs transition">${t.btnEdit || 'تعديل'}</button>
-                            <button onclick="deleteEntry(${origIndex})" class="text-red-400 hover:text-red-500 bg-red-950/40 px-2.5 py-1 rounded-lg border border-red-900 text-xs transition">${t.btnDelete || 'حذف'}</button>
-                        </td>
-                    `;
-                } else {
-                    let rawF = item.from !== undefined ? parseInt(item.from) : 1;
-                    let rawT = item.to !== undefined ? parseInt(item.to) : 7;
-                    
-                    let displayFrom = Math.min(rawF, rawT);
-                    let displayTo = Math.max(rawF, rawT);
-                    if (displayFrom === displayTo && displayFrom > 1) displayFrom = 1;
+    if (item.type === 'صلاة على النبي') {
+        const cleanSalatLabel = String(item.type || '').replace(/ﷺ/g, '').trim();
+        tr.innerHTML = `
+            <td class="p-4 text-center whitespace-nowrap">${item.date}</td>
+            <td class="p-4 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold border bg-emerald-950 text-emerald-300 border-emerald-800">${cleanSalatLabel} <span class="text-emerald-400">ﷺ</span></span></td>
+            <td class="p-4 text-center font-bold text-white whitespace-nowrap" colspan="5">
+                ${cleanSalatLabel} <span class="text-emerald-400">ﷺ</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-emerald-400 font-extrabold">${formatLargeNumber(item.count)}</span> مرة
+            </td>
+            <td class="p-4 text-center whitespace-nowrap space-x-2 space-x-reverse">
+                <button onclick="editEntry(${origIndex})" class="text-cyan-400 hover:text-cyan-500 bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-900 text-xs transition">${t.btnEdit || 'تعديل'}</button>
+                <button onclick="deleteEntry(${origIndex})" class="text-red-400 hover:text-red-500 bg-red-950/40 px-2.5 py-1 rounded-lg border border-red-900 text-xs transition">${t.btnDelete || 'حذف'}</button>
+            </td>
+        `;
+    } else {
+        let rawF = item.from !== undefined ? parseInt(item.from) : 1;
+        let rawT = item.to !== undefined ? parseInt(item.to) : 7;
 
-                    let countDisplay = Math.abs((displayTo - displayFrom) + 1);
-                    const sObj = surahsData.find(s => s.name === item.surah);
-                    if (sObj && countDisplay > sObj.total) countDisplay = sObj.total;
+        let displayFrom = Math.min(rawF, rawT);
+        let displayTo = Math.max(rawF, rawT);
+        if (displayFrom === displayTo && displayFrom > 1) displayFrom = 1;
 
-                    const formattedPages = (countDisplay / 6).toFixed(1);
-                    
-                    let localizedType = item.type;
-                    if(item.type === 'مراجعة') localizedType = t.optReview;
-                    if(item.type === 'حفظ') localizedType = t.optHifz;
-                    if(item.type === 'قراءة') localizedType = '📖 قراءة';
+        let countDisplay = Math.abs((displayTo - displayFrom) + 1);
+        const sObj = surahsData.find(s => s.name === item.surah);
+        if (sObj && countDisplay > sObj.total) countDisplay = sObj.total;
 
-                    let badgeColor = 'bg-indigo-950 text-indigo-300 border-indigo-800';
-                    if(item.type === 'مراجعة') badgeColor = 'bg-amber-950 text-amber-300 border-amber-800';
-                    if(item.type === 'قراءة') badgeColor = 'bg-sky-950 text-sky-300 border-sky-700';
+        const formattedPages = (countDisplay / 6).toFixed(1);
 
-                    tr.innerHTML = `
-                        <td class="p-4 text-center">${item.date}</td>
-                        <td class="p-4 text-center"><span class="px-2.5 py-1 rounded-lg text-xs font-semibold border ${badgeColor}">${localizedType}</span></td>
-                        <td class="p-4 text-center font-bold text-white">${item.surah}</td>
-                        <td class="p-4 text-center">${displayFrom}</td>
-                        <td class="p-4 text-center">${displayTo}</td>
-                        <td class="p-4 text-center font-semibold text-emerald-400">${formatLargeNumber(countDisplay)}</td>
-                        <td class="p-4 text-center text-cyan-400">${formattedPages}</td>
-                        <td class="p-4 text-center space-x-2 space-x-reverse">
-                            <button onclick="editEntry(${origIndex})" class="text-cyan-400 hover:text-cyan-500 bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-900 text-xs transition">${t.btnEdit}</button>
-                            <button onclick="deleteEntry(${origIndex})" class="text-red-400 hover:text-red-500 bg-red-950/40 px-2.5 py-1 rounded-lg border border-red-900 text-xs transition">${t.btnDelete}</button>
-                        </td>
-                    `;
-                }
-                tbody.appendChild(tr);
-            });
+        let localizedType = item.type;
+        if (item.type === 'مراجعة') localizedType = t.optReview;
+        if (item.type === 'حفظ') localizedType = t.optHifz;
+        if (item.type === 'قراءة') localizedType = '📖 قراءة';
+
+        let badgeColor = 'bg-indigo-950 text-indigo-300 border-indigo-800';
+        if (item.type === 'مراجعة') badgeColor = 'bg-amber-950 text-amber-300 border-amber-800';
+        if (item.type === 'قراءة') badgeColor = 'bg-sky-950 text-sky-300 border-sky-700';
+
+        tr.innerHTML = `
+            <td class="p-4 text-center whitespace-nowrap">${item.date}</td>
+            <td class="p-4 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold border ${badgeColor}">${localizedType}</span></td>
+            <td class="p-4 text-center font-bold text-white whitespace-nowrap">${item.surah}</td>
+            <td class="p-4 text-center whitespace-nowrap">${displayFrom}</td>
+            <td class="p-4 text-center whitespace-nowrap">${displayTo}</td>
+            <td class="p-4 text-center font-semibold text-emerald-400 whitespace-nowrap">${formatLargeNumber(countDisplay)}</td>
+            <td class="p-4 text-center text-cyan-400 whitespace-nowrap">${formattedPages}</td>
+            <td class="p-4 text-center whitespace-nowrap space-x-2 space-x-reverse">
+                <button onclick="editEntry(${origIndex})" class="text-cyan-400 hover:text-cyan-500 bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-900 text-xs transition">${t.btnEdit}</button>
+                <button onclick="deleteEntry(${origIndex})" class="text-red-400 hover:text-red-500 bg-red-950/40 px-2.5 py-1 rounded-lg border border-red-900 text-xs transition">${t.btnDelete}</button>
+            </td>
+        `;
+    }
+    tbody.appendChild(tr);
+});
         }
 
         let hifzChartRange = 'all';
