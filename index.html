@@ -2280,26 +2280,6 @@ html.perf-lite #totalKhatmatBadge::after {
 }
 
 /* ===== لمعة داخلية وحركة إطار ناعمة للشارات الصغيرة وزر مشاركة اللوحة ===== */
-@keyframes achievementPillFlow {
-    0%, 100% {
-        outline: 1px solid rgba(255, 255, 255, 0.14);
-        outline-offset: 0px;
-    }
-    50% {
-        outline: 1px solid rgba(255, 255, 255, 0.36);
-        outline-offset: 1px;
-    }
-}
-
-.achievement-pill-shine,
-#btnShareLeaderboard {
-    position: relative !important;
-    overflow: hidden !important;
-    animation: achievementPillFlow 3.4s ease-in-out infinite !important;
-    will-change: outline-offset;
-}
-
-.achievement-pill-shine::after,
 #btnShareLeaderboard::after {
     content: "" !important;
     position: absolute !important;
@@ -2441,15 +2421,6 @@ html.perf-lite #totalKhatmatBadge::after {
     }
 }
 
-#backToTopBtn:not(.pointer-events-none) svg {
-    animation: arrowUpFloatOnly 1.5s ease-in-out infinite;
-    will-change: transform;
-}
-
-.perf-lite #backToTopBtn svg,
-body.perf-lite #backToTopBtn svg {
-    animation: none;
-}
 /* تغيير خلفية شارة القراءة داخل الجدول في الثيم الفاتح والورقي */
 html.theme-light #entriesTableBody .bg-sky-950,
 html.theme-light #entriesTableBody .bg-sky-900,
@@ -6230,7 +6201,7 @@ function shadeHexOrRgba(colorStr, percent) {
         const allDaysPoints = [];
 
         for (let d = new Date(startDate.getTime()); d <= endDate; d.setDate(d.getDate() + 1)) {
-            const dateStr = formatLocalDate(d);
+        const dateStr = formatLocalDate(d);
             const dayEntries = hifzRawEntries.filter(e => String(e.date).slice(0, 10) === dateStr);
 
             if (dayEntries.length > 0) {
@@ -6315,6 +6286,8 @@ function shadeHexOrRgba(colorStr, percent) {
         const maxHifzVal = Math.max(0, ...hValues);
         const isSinglePoint = hLabels.length === 1;
 
+        const existingHifz = Chart.getChart('hifzChart') || (typeof hifzCtx !== 'undefined' ? Chart.getChart(hifzCtx) : null);
+        if (existingHifz) existingHifz.destroy();
         hifzChartInstance = new Chart(ctxH.getContext('2d'), {
             type: 'line',
             data: {
@@ -6386,7 +6359,7 @@ function shadeHexOrRgba(colorStr, percent) {
                             maxRotation: 40,
                             minRotation: 35,
                             callback: function(value, index) {
-                                const dateStr = this.getLabelForValue(value);
+                const dateStr = (typeof hLabels !== 'undefined' && hLabels[index] !== undefined) ? hLabels[index] : value;
                                 const labelName = subLabels[index] || '';
                                 return labelName && !labelName.startsWith('(') ? `${dateStr} (${labelName.replace(' ⭐', '')})` : dateStr;
                             }
@@ -7240,28 +7213,30 @@ document.addEventListener('keydown', function(e) {
 });
 
 (function syncChartsWithTheme() {
+    let __chartsRefreshTimer = null;
     function refreshChartsSafely() {
-    if (typeof Chart === "undefined") return;
+      if (typeof Chart === "undefined") return;
+      if (__chartsRefreshTimer) clearTimeout(__chartsRefreshTimer);
+      __chartsRefreshTimer = setTimeout(() => {
+        __chartsRefreshTimer = null;
         if (typeof renderCharts === 'function') {
-            renderCharts();
-            if (typeof window.refreshExpandedChartModalIfOpen === 'function') {
-                window.refreshExpandedChartModalIfOpen();
-            }
+          renderCharts();
+          if (typeof window.refreshExpandedChartModalIfOpen === 'function') {
+            window.refreshExpandedChartModalIfOpen();
+          }
         }
+      }, 120);
     }
-
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-            setTimeout(refreshChartsSafely, 50);
-        });
-    } else {
+      document.addEventListener('DOMContentLoaded', () => {
         setTimeout(refreshChartsSafely, 50);
+      });
+    } else {
+      setTimeout(refreshChartsSafely, 50);
     }
-
     window.addEventListener('load', () => {
-        setTimeout(refreshChartsSafely, 100);
+      setTimeout(refreshChartsSafely, 100);
     });
-
     const observer = new MutationObserver(() => {
         refreshChartsSafely();
     });
@@ -7483,26 +7458,31 @@ function loadAthanOffset() {
     }
 }
 
-        function fetchPrayerTimes() {
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(position => {
-                    const lat = position.coords.latitude;
-                    const lon = position.coords.longitude;
-                    const today = new Date();
-                    const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
-
-                    fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=4`)
-                        .then(response => response.json())
-                        .then(data => {
-                            if (data && data.data) {
-                                window.currentPrayerTimes = data.data.timings;
-                                startCountdownTimer();
-                            }
-                        })
-                        .catch(err => console.log('خطأ في جلب المواقيت:', err));
-                });
-            }
-        }
+    function fetchPrayerTimes() {
+      const infoEl = document.getElementById('nextPrayerInfo');
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(position => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          const today = new Date();
+          const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
+          fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=4`)
+            .then(response => response.json())
+            .then(data => {
+              if (data && data.data) {
+                window.currentPrayerTimes = data.data.timings;
+                startCountdownTimer();
+              }
+            })
+            .catch(err => console.log('خطأ في جلب مواقيت الصلاة:', err));
+        }, err => {
+          if (infoEl) infoEl.textContent = 'تعذر تحديد الموقع الجغرافي لمواقيت الصلاة (يرجى السماح بالوصول للموقع)';
+          console.warn('تم رفض أو تعذر تحديد الموقع الجغرافي لمواقيت الصلاة:', err);
+        });
+      } else if (infoEl) {
+        infoEl.textContent = 'المتصفح لا يدعم تحديد الموقع الجغرافي لمواقيت الصلاة';
+      }
+    }
 
         function startCountdownTimer() {
             if (countdownInterval) clearInterval(countdownInterval);
@@ -7679,17 +7659,26 @@ function loadAthanOffset() {
         }
 
         function startListeningCompass() {
-            window.addEventListener('deviceorientation', (event) => {
-                let compass = event.alpha || (event.webkitCompassHeading ? 360 - event.webkitCompassHeading : 0);
-                let pointer = document.getElementById('qiblaCompassPointer');
-                if (pointer) {
-                    let rotation = qiblaHeading - compass;
-                    pointer.style.transform = `rotate(${rotation}deg)`;
-                }
-            }, true);
-            
-            document.getElementById('qiblaStatusText').innerText = `تم التفعيل بنجاح - اتجاه القبلة: ${qiblaHeading}°`;
+    if (window._compassOrientationHandler) {
+        window.removeEventListener('deviceorientation', window._compassOrientationHandler, true);
+    }
+
+    window._compassOrientationHandler = (event) => {
+        let compass = event.alpha || (event.webkitCompassHeading ? 360 - event.webkitCompassHeading : 0);
+        let pointer = document.getElementById('qiblaCompassPointer');
+        if (pointer) {
+            let rotation = qiblaHeading - compass;
+            pointer.style.transform = `rotate(${rotation}deg)`;
         }
+    };
+
+    window.addEventListener('deviceorientation', window._compassOrientationHandler, true);
+
+    const statusEl = document.getElementById('qiblaStatusText');
+    if (statusEl) {
+        statusEl.innerText = `تم تفعيل البوصلة - اتجاه القبلة: ${qiblaHeading}°`;
+    }
+}
 
         // نظام الثيمات الشامل للتطبيق
 // نظام الثيمات الشامل والتلقائي للبطاقات والنصوص
@@ -8998,7 +8987,8 @@ ${window.location.href}`;
     function openSurahFromSmartAddons(surahNum) {
         const smartModal = document.getElementById('smartAddonsModal');
         if (smartModal && !smartModal.classList.contains('hidden')) {
-            smartModal.classList.add('hidden');
+      if (typeof toggleSmartAddonsModal === 'function') { toggleSmartAddonsModal(); } else { smartModal.classList.add('hidden'); }
+      document.body.style.overflow = '';
         }
         const quranModal = document.getElementById('quranModal');
         if (quranModal && quranModal.classList.contains('hidden')) {
