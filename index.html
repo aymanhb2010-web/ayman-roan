@@ -3911,6 +3911,27 @@ if (document.readyState === 'loading') {
         }
     }
 }
+      document.addEventListener("fullscreenchange", function () {
+        const btnToggle = document.getElementById("btnFullscreenToggle");
+        if (btnToggle) {
+          btnToggle.innerHTML = document.fullscreenElement ? "&#9974; &#1573;&#1606;&#1607;&#1575;&#1569; &#1605;&#1604;&#1569; &#1575;&#1604;&#1588;&#1575;&#1588;&#1577;" : "&#9974; &#1605;&#1604;&#1569; &#1575;&#1604;&#1588;&#1575;&#1588;&#1577;";
+        }
+        if (!document.fullscreenElement) {
+          document.body.style.pointerEvents = "";
+          document.documentElement.style.pointerEvents = "";
+          document.body.style.overflow = "auto";
+          const qModal = document.getElementById("quranModal");
+          const actionBars = document.getElementById("mainActionButtonsBar");
+          if (qModal && !qModal.classList.contains("hidden")) {
+            if (typeof toggleQuranModal === "function") {
+              toggleQuranModal();
+            } else {
+              qModal.classList.add("hidden");
+              if (actionBars) actionBars.style.display = "";
+            }
+          }
+        }
+      });
 
         function toggleQuranModal() {
     const modal = document.getElementById('quranModal');
@@ -7981,7 +8002,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.syncUserLeaderboard = function(userStats) {
         if (!userStats) return;
-        const savedName = (localStorage.getItem("quran_username") || "").trim();
+        const rawSavedName = (localStorage.getItem("quran_username") || "").trim();
+        const savedName = /^\d+$/.test(rawSavedName) ? "" : rawSavedName;
         const verses = userStats.verses || 0;
         const readingVerses = userStats.readingVerses || 0;
         const salawat = userStats.salawat || 0;
@@ -8064,7 +8086,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // بناء قائمة العشرة الأوائل (Top 10)
         if (listEl) {
-            const top10 = players.slice(0, 10);
+        const normName = (n) => String(n || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        const mergedMap = new Map();
+        for (const p of (Array.isArray(players) ? players : [])) {
+          const key = normName(p && p.name) || String((p && p.id) || '');
+          if (!key) continue;
+          const isCurrent = p && p.id === myMutanafisId;
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, { ...p });
+          } else {
+            const prev = mergedMap.get(key);
+            const prevIsCurrent = prev && prev.id === myMutanafisId;
+            const best = isCurrent ? { ...prev, ...p, id: p.id } : (prevIsCurrent ? { ...p, ...prev, id: prev.id } : ((Number(p.points || 0) >= Number(prev.points || 0)) ? { ...prev, ...p } : { ...p, ...prev }));
+            best.points = Math.max(Number(prev.points || 0), Number(p.points || 0));
+            best.verses = Math.max(Number(prev.verses || 0), Number(p.verses || 0));
+            best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(p.readingVerses || 0));
+            best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(p.reviewSurahs || 0));
+            best.khatmat = Math.max(Number(prev.khatmat || 0), Number(p.khatmat || 0));
+            mergedMap.set(key, best);
+          }
+        }
+        const uniquePlayers = Array.from(mergedMap.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+        const top10 = uniquePlayers.slice(0, 10);
             if (top10.length === 0) {
                 listEl.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">لا توجد نقاط مسجلة بعد.. ابدأ الآن وتصدّر القائمة! 🚀</div>`;
                 return;
@@ -10306,3 +10349,4 @@ document.addEventListener('click', (e) => {
 <script src="./telegram-report-config.js"></script>
 </body>
 </html>
+
