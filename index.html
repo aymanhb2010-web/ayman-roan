@@ -64,7 +64,20 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+
+
+  #badgesContainer [class*="title"],
+  #badgesContainer h3,
+  #badgesContainer h4 {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    line-height: 1.4 !important;
+  }
+</style>
 <style>@keyframes opinionDiagonalSheen{0%{transform:translateX(-160%) skewX(-24deg)}55%,100%{transform:translateX(260%) skewX(-24deg)}}.opinion-gold-sheen::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(252,211,77,.36),transparent);animation:opinionDiagonalSheen 2.8s ease-in-out infinite;pointer-events:none}
+
 @keyframes arrowUpFloatOnly {
     0%, 100% {
         transform: translateY(1.5px);
@@ -73,6 +86,8 @@
         transform: translateY(-2.5px);
     }
 }
+
+
 
 #backToTopBtn:not(.pointer-events-none) svg {
     animation: arrowUpFloatOnly 1.5s ease-in-out infinite;
@@ -2790,16 +2805,17 @@ body.theme-sepia #entriesTableBody .bg-blue-900,
         </div>
 
         <!-- Gamification Badges -->
-<div id="badgesSection" class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300 space-y-4">
+<div id="badgesSection" class="bg-slate-900 border border-slate-800 p-3.5 sm:p-5 rounded-2xl shadow-xl scroll-mt-24 transition-colors duration-300 space-y-4">
     <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
             <button onclick="toggleSectionCollapse('badgesContainer', this)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار الأوسمة">➖</button>
-            <h3 class="font-bold text-white text-base flex items-center gap-2">
-                <span>🏅</span> أوسمة التميز والهمة القرآنية
+            <h3 class="font-bold text-white text-sm sm:text-base flex items-center gap-2 leading-snug">
+                <span class="shrink-0">🏅</span>
+                <span>أوسمة التميز والهمة القرآنية</span>
             </h3>
         </div>
     </div>
-    <div id="badgesContainer" class="grid grid-cols-2 sm:grid-cols-4 gap-4 transition-all duration-300"></div>
+    <div id="badgesContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 transition-all duration-300"></div>
 </div>
 
         
@@ -5191,26 +5207,24 @@ window.dedupeLeaderboardPlayers = function(list) {
                 { title: "حافظ السور", desc: `${uniqueCompletedHifz} سورة حفظ مكتملة`, icon: '🏆' },
                 { title: "حافظ الأجزاء", desc: `${completedJuz} من 30 جزءاً`, icon: '📖' },
                 { title: "مكثر التلاوة", desc: `مستوى ${recitationLevel} (${formatLargeNumber(totalVersesAll)} آية)`, icon: '🌟' },
-                { title: "الصلاة على النبي", desc: `${formatLargeNumber(totalSalat)} صلاة مسجلة 💖`, icon: '<span class="text-emerald-400 text-5xl font-extrabold leading-none">ﷺ</span>' },
+                { title: "الصلاة على النبي", desc: `${formatLargeNumber(totalSalat)} صلاة مسجلة 💖`, icon: '<span class="text-emerald-400 text-3xl sm:text-4xl font-extrabold leading-none">ﷺ</span>' },
                 { title: "همة الطاعات", desc: `${activeDays} يوم استمرارية`, icon: '🔥' },
                 { title: "سفير الخير", desc: "تطبيق مُتَنَافِسُونَ المعتمد", icon: '👑' }
             ];
 
-            const isOddLast = badges.length % 2 === 1;
-            container.innerHTML = badges.map((b, idx) => {
-                const spanClass = (isOddLast && idx === badges.length - 1) ? ' col-span-2' : '';
-                return `
-                <div class="spectrum-card-wrap h-full${spanClass}">
+            container.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 transition-all duration-300';
+
+            container.innerHTML = badges.map((b) => `
+                <div class="spectrum-card-wrap h-full">
                     <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 h-full flex items-center gap-3 transition">
-                        <div class="w-12 h-12 sm:w-14 sm:h-14 shrink-0 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-2xl sm:text-3xl overflow-hidden">${b.icon}</div>
+                        <div class="w-11 h-11 sm:w-14 sm:h-14 shrink-0 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-xl sm:text-3xl overflow-hidden">${b.icon}</div>
                         <div class="min-w-0 flex-1">
-                            <h4 class="stat-unified-title font-bold text-emerald-400 text-xs sm:text-sm leading-snug">${b.title}</h4>
-                            <p class="stat-unified-number text-[11px] sm:text-xs font-bold text-amber-400 mt-1 leading-snug break-words">${b.desc}</p>
+                            <h4 class="stat-unified-title font-bold text-emerald-400 text-sm leading-snug break-words">${b.title}</h4>
+                            <p class="stat-unified-number text-xs font-bold text-amber-400 mt-1 leading-snug break-words">${b.desc}</p>
                         </div>
                     </div>
                 </div>
-            `;
-            }).join('');
+            `).join('');
         }
 
         function toggleCardExpansion(cardEl) {
