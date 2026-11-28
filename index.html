@@ -10695,3 +10695,74 @@ System.Text.RegularExpressions.MatchEvaluator
   }, 250);
 })();
 </script>
+
+
+<script id="giftClearBtnInjector">
+(function(){
+  function hasActiveGift(){
+    const params = new URLSearchParams(window.location.search);
+    if(params.get('gift')) return true;
+    try {
+      return Object.keys(localStorage).some(k => k.toLowerCase().includes('gift') && localStorage.getItem(k));
+    } catch(_) {
+      return false;
+    }
+  }
+
+  function clearGiftAndReload(){
+    try {
+      Object.keys(localStorage).forEach(k => {
+        if(k.toLowerCase().includes('gift')) localStorage.removeItem(k);
+      });
+    } catch(_) {}
+    const url = new URL(window.location.href);
+    url.searchParams.delete('gift');
+    window.location.replace(url.toString());
+  }
+
+  function removeOldBadgeClearBtn(){
+    const oldBadgeBtn = document.getElementById('clearGiftBadgeBtn');
+    if(oldBadgeBtn) oldBadgeBtn.remove();
+  }
+
+  function findLowerButtonsContainer(){
+    const buttons = Array.from(document.querySelectorAll('button'));
+    const resetBtn = buttons.find(b => {
+      const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
+      return t.includes('\u0625\u0639\u0627\u062f\u0629 \u0636\u0628\u0637') || t.includes('\u062a\u0635\u062f\u064a\u0631') || t.includes('\u0627\u0633\u062a\u064a\u0631\u0627\u062f');
+    });
+    return resetBtn ? resetBtn.parentElement : null;
+  }
+
+  function placeClearInLowerBar(){
+    removeOldBadgeClearBtn();
+    if(!hasActiveGift()) return false;
+    if(document.getElementById('clearGiftLowerBtn')) return true;
+
+    const container = findLowerButtonsContainer();
+    if(!container) return false;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'clearGiftLowerBtn';
+    btn.className = 'inline-flex items-center justify-center gap-1 rounded-xl border border-red-400/35 bg-red-950/60 hover:bg-red-900/75 px-3 py-1.5 text-xs font-medium text-red-200 transition cursor-pointer whitespace-nowrap';
+    btn.textContent = '\u00d7 \u0645\u0633\u062d \u0627\u0644\u0625\u0647\u062f\u0627\u0621';
+    btn.addEventListener('click', function(e){
+      e.preventDefault();
+      e.stopPropagation();
+      clearGiftAndReload();
+    });
+
+    container.appendChild(btn);
+    return true;
+  }
+
+  let tries = 0;
+  const iv = setInterval(function(){
+    tries++;
+    const done = placeClearInLowerBar();
+    if(done && tries >= 5) clearInterval(iv);
+    if(tries >= 35) clearInterval(iv);
+  }, 250);
+})();
+</script>
