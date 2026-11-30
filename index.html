@@ -2554,6 +2554,7 @@ body.theme-sepia #entriesTableBody .bg-blue-900,
     <button type="button" onclick="jumpToAppSection('chartsSection', 'chartsGridContent')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-amber-500/20 text-amber-300 border border-slate-700 hover:border-amber-400/40 transition cursor-pointer">📈 الرسوم البيانية</button>
     <button type="button" onclick="jumpToAppSection('surahCardsSection', 'khatmahCardsContainer')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-emerald-500/20 text-emerald-300 border border-slate-700 hover:border-emerald-400/40 transition cursor-pointer">📖 بطاقات السور</button>
     <button type="button" onclick="jumpToAppSection('dailyLogSection', 'tableSectionBody')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-sky-500/20 text-sky-300 border border-slate-700 hover:border-sky-400/40 transition cursor-pointer">📋 السجل اليومي</button>
+    <button type="button" onclick="jumpToAppSection('futurTimelinePanel', 'futurTimelineBody')" class="px-2.5 py-1 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-rose-500/20 text-rose-300 border border-slate-700 hover:border-rose-400/40 transition cursor-pointer">📉 سجل الفتور</button>
 </div>
 </header>
 
@@ -3254,7 +3255,7 @@ body.theme-sepia #entriesTableBody .bg-blue-900,
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.5.3</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.5.4</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -11204,10 +11205,22 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v1.5.3";
+    const CURRENT_VERSION = window.APP_VERSION || "v1.5.4";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
+        {
+            version: "v1.5.4",
+            date: "2026-11-30",
+            title: "المتشابهات في صفحة المصحف، حصن المسلم في الرئيسية، والفتور مع الرسم البياني والانتقال السريع",
+            summary: "إضافة ميزة المتشابهات داخل صفحة المصحف، وإتاحة حصن المسلم في الشاشة الرئيسية، وتطوير الفتور مع الرسم البياني وإضافة زر الانتقال السريع.",
+            changes: [
+                "إضافة المتشابهات في صفحة المصحف لتسهيل مراجعة الآيات المتشابهة وضبطها أثناء التصفح.",
+                "إتاحة حصن المسلم مباشرة في الشاشة الرئيسية لسهولة الوصول اليومي.",
+                "تطوير متابعة الفتور وتكاملها مع الرسم البياني بشكل واضح ومستقر.",
+                "إضافة زر الانتقال السريع لسجل الفتور للوصول المباشر إلى اللوحة وتوسيع محتواها."
+            ]
+        },
         {
           version: "v1.5.3",
             date: "2026-11-28",
