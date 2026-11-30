@@ -3043,27 +3043,33 @@ body.theme-sepia #entriesTableBody .bg-blue-900,
                 </div>
 
                 <!-- 2. الحفظ عبر الأيام -->
-                <div class="spectrum-card-wrap flex min-w-0">
-                    <div class="spectrum-card-inner bg-slate-950/95 p-5 flex-1 flex flex-col justify-between min-w-0 transition-colors duration-300">
-                        <div class="flex items-center justify-between gap-2 mb-4 h-9">
-                            <h3 id="chartTitleHifz" class="font-bold text-amber-400 text-lg whitespace-nowrap">الحفظ عبر الأيام</h3>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <div id="hifzRangeControls" class="flex items-center gap-0.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
-                                    <button type="button" data-range="daily" onclick="setHifzChartRange('daily')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">يومي</button>
-                                    <button type="button" data-range="weekly" onclick="setHifzChartRange('weekly')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">أسبوعي</button>
-                                    <button type="button" data-range="monthly" onclick="setHifzChartRange('monthly')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">شهري</button>
-                                    <button type="button" data-range="yearly" onclick="setHifzChartRange('yearly')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">سنوي</button>
-                                    <button type="button" data-range="all" onclick="setHifzChartRange('all')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-cyan-600 text-white shadow transition">الكل</button>
-                                </div>
-                                <button type="button" onclick="window.openExpandedChartModal && window.openExpandedChartModal('hifzChart', document.getElementById('chartTitleHifz')?.textContent || 'الحفظ عبر الأيام')" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800/90 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 transition cursor-pointer shrink-0" title="تكبير الشارت">
-                                    <span>⛶</span>
-                                    <span>تكبير</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="relative h-80 w-full"><canvas id="hifzChart"></canvas></div>
-                    </div>
+<div class="spectrum-card-wrap flex min-w-0">
+    <div class="spectrum-card-inner bg-slate-950/95 p-4 sm:p-5 flex-1 flex flex-col justify-between min-w-0 transition-colors duration-300">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-4">
+            <div class="flex items-center justify-between gap-2 min-w-0">
+                <h3 id="chartTitleHifz" class="font-bold text-amber-400 text-base sm:text-lg whitespace-nowrap">الحفظ عبر الأيام</h3>
+                <button type="button" onclick="window.openExpandedChartModal && window.openExpandedChartModal('hifzChart', document.getElementById('chartTitleHifz')?.textContent || 'الحفظ عبر الأيام')" class="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800/90 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 transition cursor-pointer shrink-0" title="تكبير الشارت">
+                    <span>⛶</span>
+                    <span>تكبير</span>
+                </button>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-1.5 min-w-0">
+                <div id="hifzRangeControls" class="flex items-center gap-0.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full">
+                    <button type="button" data-range="daily" onclick="setHifzChartRange('daily')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">يومي</button>
+                    <button type="button" data-range="weekly" onclick="setHifzChartRange('weekly')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">أسبوعي</button>
+                    <button type="button" data-range="monthly" onclick="setHifzChartRange('monthly')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">شهري</button>
+                    <button type="button" data-range="yearly" onclick="setHifzChartRange('yearly')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap text-slate-300 hover:bg-slate-800 transition">سنوي</button>
+                    <button type="button" data-range="all" onclick="setHifzChartRange('all')" class="hifz-range-btn px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap bg-cyan-600 text-white shadow transition">الكل</button>
                 </div>
+                <button type="button" onclick="window.openExpandedChartModal && window.openExpandedChartModal('hifzChart', document.getElementById('chartTitleHifz')?.textContent || 'الحفظ عبر الأيام')" class="hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800/90 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 transition cursor-pointer shrink-0" title="تكبير الشارت">
+                    <span>⛶</span>
+                    <span>تكبير</span>
+                </button>
+            </div>
+        </div>
+        <div class="relative h-72 sm:h-80 w-full"><canvas id="hifzChart"></canvas></div>
+    </div>
+</div>
 
                 <!-- 3. القراءة -->
                 <div class="spectrum-card-wrap flex min-w-0">
