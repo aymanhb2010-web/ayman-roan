@@ -2558,6 +2558,7 @@ body.theme-sepia #entriesTableBody .bg-blue-900,
 </header>
 
         <!-- Mutanafisun Active Glowing Badge / Counter (Dual Real-Time & Salawat) -->
+
 <section class="bg-gradient-to-r from-emerald-900/40 via-emerald-800/20 to-teal-900/40 border border-emerald-500/40 rounded-2xl p-4 md:p-6 shadow-2xl glowing-card flex flex-col lg:flex-row items-center justify-between gap-4 backdrop-blur-sm mb-6">
     <div class="flex items-center gap-3 text-right w-full lg:w-auto justify-between lg:justify-start">
         <div class="flex items-center gap-3">
@@ -2719,7 +2720,37 @@ body.theme-sepia #entriesTableBody .bg-blue-900,
         </div>
     </div>
 </div>
-        <!-- Multi-Track Khatmah Dashboard -->
+        <!-- FUTUR_PANEL_START -->
+<section id="futurTimelinePanel" class="mt-6 rounded-2xl bg-slate-900/90 border border-rose-500/30 p-4 sm:p-5 shadow-lg" dir="rtl">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+            <button type="button" id="futurCollapseBtn" onclick="if(typeof window.applySectionCollapseState==='function'){var isCollapsed=document.getElementById('futurTimelineBody')&&document.getElementById('futurTimelineBody').style.display==='none';window.applySectionCollapseState('futurTimelineBody',this,!isCollapsed);}else{var b=document.getElementById('futurTimelineBody');if(b){var h=b.classList.toggle('hidden');this.textContent=h?'➕':'➖';}}" title="طي المحتوى" aria-expanded="true" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-rose-400 font-bold flex items-center justify-center text-sm leading-none transition cursor-pointer shrink-0">➖</button>
+            <div class="flex items-center gap-2">
+                <span class="text-lg">📉</span>
+                <h3 class="text-sm sm:text-base font-bold text-rose-300">سجل ولوحة الفتور الزمنية (من واقع السجلات)</h3>
+            </div>
+        </div>
+        <span id="futurPanelStatus" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700/80">جاري الحساب...</span>
+    </div>
+    <div id="futurTimelineBody" class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mt-4">
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+            <div class="text-xs text-slate-400 font-bold mb-1">فتور الأسبوع (آخر 7 أيام)</div>
+            <div id="futurWeekDays" class="text-xl font-extrabold text-rose-400">0 يوم</div>
+            <div id="futurWeekDetail" class="text-[11px] text-slate-400 mt-1">أيام بلا سجل خلال 7 أيام</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+            <div class="text-xs text-slate-400 font-bold mb-1">فتور الشهر (آخر 30 يوماً)</div>
+            <div id="futurMonthDays" class="text-xl font-extrabold text-rose-400">0 يوم</div>
+            <div id="futurMonthDetail" class="text-[11px] text-slate-400 mt-1">أيام بلا سجل خلال 30 يوماً</div>
+        </div>
+        <div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5">
+            <div class="text-xs text-slate-400 font-bold mb-1">فتور السنة (من بداية السنة)</div>
+            <div id="futurYearDays" class="text-xl font-extrabold text-rose-400">0 يوم</div>
+            <div id="futurYearDetail" class="text-[11px] text-slate-400 mt-1">أيام بلا سجل منذ بداية العام</div>
+        </div>
+    </div>
+</section>
+<!-- FUTUR_PANEL_END --><!-- Multi-Track Khatmah Dashboard -->
 <div id="khatmatSection" class="bg-slate-900 border border-slate-800 p-6 rounded-2xl shadow-xl scroll-mt-24 space-y-6 transition-colors duration-300">
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b pb-4 border-slate-800">
         
@@ -5287,6 +5318,79 @@ window.dedupeLeaderboardPlayers = function(list) {
                     : 'bg-emerald-950/50 border border-emerald-800/80 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-300 flex items-center gap-1.5 shrink-0';
             }
 /* FUTUR_BADGE_END */
+/* FUTUR_PANEL_JS_START */
+            (function renderFuturTimelinePanel() {
+                var dateSet = {};
+                if (Array.isArray(entries)) {
+                    for (var i = 0; i < entries.length; i++) {
+                        var raw = entries[i] && entries[i].date ? String(entries[i].date).trim() : '';
+                        var m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+                        var dObj = m
+                            ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+                            : (raw ? new Date(raw) : null);
+                        if (dObj && !isNaN(dObj.getTime())) {
+                            var key = dObj.getFullYear() + '-' + String(dObj.getMonth() + 1).padStart(2, '0') + '-' + String(dObj.getDate()).padStart(2, '0');
+                            dateSet[key] = true;
+                        }
+                    }
+                }
+                var nowD = new Date();
+                var endD = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate());
+                var countGap = function(startD, inclusiveEndD) {
+                    var gap = 0;
+                    var total = 0;
+                    var cur = new Date(startD.getFullYear(), startD.getMonth(), startD.getDate());
+                    while (cur <= inclusiveEndD) {
+                        total++;
+                        var k = cur.getFullYear() + '-' + String(cur.getMonth() + 1).padStart(2, '0') + '-' + String(cur.getDate()).padStart(2, '0');
+                        if (!dateSet[k]) gap++;
+                        cur.setDate(cur.getDate() + 1);
+                    }
+                    return { gap: gap, total: total, active: total - gap };
+                };
+
+                var wStart = new Date(endD.getFullYear(), endD.getMonth(), endD.getDate() - 6);
+                var mStart = new Date(endD.getFullYear(), endD.getMonth(), endD.getDate() - 29);
+                var yStart = new Date(endD.getFullYear(), 0, 1);
+
+                var wRes = countGap(wStart, endD);
+                var mRes = countGap(mStart, endD);
+                var yRes = countGap(yStart, endD);
+
+                var setText = function(id, txt, isAlert) {
+                    var el = document.getElementById(id);
+                    if (!el) return;
+                    el.textContent = txt;
+                    if (typeof isAlert === 'boolean') {
+                        el.className = isAlert
+                            ? 'text-xl font-extrabold text-rose-400'
+                            : 'text-xl font-extrabold text-emerald-400';
+                    }
+                };
+
+                setText('futurWeekDays', wRes.gap + ' يوم', wRes.gap > 0);
+                setText('futurMonthDays', mRes.gap + ' يوم', mRes.gap > 0);
+                setText('futurYearDays', yRes.gap + ' يوم', yRes.gap > 0);
+
+                var setSub = function(id, txt) {
+                    var el = document.getElementById(id);
+                    if (el) el.textContent = txt;
+                };
+                setSub('futurWeekDetail', 'نشط ' + wRes.active + ' من ' + wRes.total + ' أيام');
+                setSub('futurMonthDetail', 'نشط ' + mRes.active + ' من ' + mRes.total + ' يوماً');
+                setSub('futurYearDetail', 'نشط ' + yRes.active + ' من ' + yRes.total + ' يوماً');
+
+                var stEl = document.getElementById('futurPanelStatus');
+                if (stEl) {
+                    stEl.textContent = (typeof futurGapDays !== 'undefined' && futurGapDays > 0)
+                        ? ('فتور حالي: ' + futurGapDays + ' يوم')
+                        : 'نشط اليوم (0 يوم فتور حالي)';
+                    stEl.className = (typeof futurGapDays !== 'undefined' && futurGapDays > 0)
+                        ? 'text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-950/70 text-rose-300 border border-rose-500/50'
+                        : 'text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-950/60 text-emerald-300 border border-emerald-700/60';
+                }
+            })();
+/* FUTUR_PANEL_JS_END */
 
             const badges = [
                 { title: "قاريء الهمة", desc: `إنجاز ${totalPctAll}% من القرآن`, icon: '⭐' },
@@ -5316,28 +5420,6 @@ window.dedupeLeaderboardPlayers = function(list) {
                     </div>
                 </div>
             `).join('');
-/* FUTUR_BADGE_CARD_START */
-            (function paintFuturAlertCard() {
-                if (typeof futurGapDays === 'undefined' || futurGapDays <= 0) return;
-                var cards = container.querySelectorAll('.spectrum-card-wrap');
-                for (var i = 0; i < cards.length; i++) {
-                    var h4 = cards[i].querySelector('h4');
-                    var p = cards[i].querySelector('p');
-                    if (h4 && h4.textContent.trim() === 'الفتور') {
-                        h4.style.setProperty('color', '#f87171', 'important');
-                        if (p) {
-                            p.style.setProperty('color', '#f87171', 'important');
-                            p.style.setProperty('text-decoration', 'underline', 'important');
-                            p.style.setProperty('text-decoration-color', 'rgba(244,63,94,0.75)', 'important');
-                        }
-                        var inner = cards[i].querySelector('.spectrum-card-inner');
-                        if (inner) {
-                            inner.style.setProperty('border-color', 'rgba(244,63,94,0.55)', 'important');
-                        }
-                    }
-                }
-            })();
-/* FUTUR_BADGE_CARD_END */
         }
 
         function toggleCardExpansion(cardEl) {
