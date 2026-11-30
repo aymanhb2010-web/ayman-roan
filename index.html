@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
@@ -5714,6 +5714,7 @@ window.dedupeLeaderboardPlayers = function(list) {
         let countDisplay = Math.abs((displayTo - displayFrom) + 1);
         const sObj = surahsData.find(s => s.name === item.surah);
         if (sObj && countDisplay > sObj.total) countDisplay = sObj.total;
+            const isIncomplete = !!(sObj && (displayFrom > 1 || displayTo < sObj.total || countDisplay < sObj.total));
 
         const formattedPages = (countDisplay / 6).toFixed(1);
 
@@ -5730,9 +5731,9 @@ window.dedupeLeaderboardPlayers = function(list) {
             <td class="p-4 text-center whitespace-nowrap">${item.date}</td>
             <td class="p-4 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold border ${badgeColor}">${localizedType}</span></td>
             <td class="p-4 text-center font-bold text-white whitespace-nowrap">${item.surah}</td>
-            <td class="p-4 text-center whitespace-nowrap">${displayFrom}</td>
-            <td class="p-4 text-center whitespace-nowrap">${displayTo}</td>
-            <td class="p-4 text-center font-semibold text-emerald-400 whitespace-nowrap">${formatLargeNumber(countDisplay)}</td>
+            <td class="p-4 text-center whitespace-nowrap ${isIncomplete ? 'text-amber-400 font-bold' : 'text-emerald-400 font-semibold'}">${displayFrom}</td>
+            <td class="p-4 text-center whitespace-nowrap ${isIncomplete ? 'text-amber-400 font-bold' : 'text-emerald-400 font-semibold'}">${displayTo}</td>
+            <td class="p-4 text-center whitespace-nowrap ${isIncomplete ? 'text-rose-400 font-bold' : 'font-semibold text-emerald-400'}">${formatLargeNumber(countDisplay)}</td>
             <td class="p-4 text-center text-cyan-400 whitespace-nowrap">${formattedPages}</td>
             <td class="p-4 text-center whitespace-nowrap space-x-2 space-x-reverse">
                 <button onclick="editEntry(${origIndex})" class="text-cyan-400 hover:text-cyan-500 bg-cyan-950/40 px-2.5 py-1 rounded-lg border border-cyan-900 text-xs transition">${t.btnEdit}</button>
