@@ -1,0 +1,95 @@
+[33mcommit a28ec7fb577df079b5d0127d18677fac15156c15[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m)[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sun Nov 29 22:16:04 2026 +0300
+
+    Update ayman-roan
+
+ ...0\247\331\204\330\255\330\265\331\206.bak.html" | 18689 [32m++++++++++++++++++[m
+ index.bak.html                                     | 18682 [32m++++++++++++++++++[m
+ index.html                                         |  9318 [32m+++++++[m[31m--[m
+ index_backup_20261129_2212.html                    | 18702 [32m+++++++++++++++++++[m
+ 4 files changed, 63980 insertions(+), 1411 deletions(-)
+
+[33mcommit be8411ec170da69544a13df10ebcffefa2b3b03c[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sun Nov 29 06:01:24 2026 +0300
+
+    Update ayman-roan
+
+ index.html | 2308 [32m++++++++++++++++++[m[31m------------------------------------------[m
+ 1 file changed, 692 insertions(+), 1616 deletions(-)
+
+[33mcommit 64140c1ce69c0c68b17291df696c4738fc64a94a[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sun Nov 29 03:54:09 2026 +0300
+
+    Update ayman-roan
+
+ index.html | 26 [32m++++++++++++++++++++++[m[31m----[m
+ 1 file changed, 22 insertions(+), 4 deletions(-)
+
+[33mcommit a0604b26d41a905b2b9b51c518e54a600a4cbc30[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sun Nov 29 03:36:57 2026 +0300
+
+    Update ayman-roan
+
+ index.html | 2336 [32m+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++[m[31m-[m
+ 1 file changed, 2335 insertions(+), 1 deletion(-)
+
+[33mcommit 3da3aa5eb5ae0b7e849ad94048cc781bfdf55336[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sun Nov 29 00:50:14 2026 +0300
+
+    Update ayman-roan
+
+ index.html    | 7 [32m+[m[31m------[m
+ manifest.json | 3 [32m++[m[31m-[m
+ 2 files changed, 3 insertions(+), 7 deletions(-)
+
+[33mcommit 8f3d1ca840639fd1edd4dcfb106854ff0aeba3db[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sat Nov 28 22:55:50 2026 +0300
+
+    Update ayman-roan
+
+ index.html     |    32 [32m+[m[31m-[m
+ index.html.bak | 10783 [32m+++++++++++++++++++++++++++++++++++++++++++++++++++++++[m
+ sw.js          |     3 [32m+[m[31m-[m
+ 3 files changed, 10802 insertions(+), 16 deletions(-)
+
+[33mcommit 34d56e8aa5407bf45d4f00fa628620f677f15d5e[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sat Nov 28 10:09:36 2026 +0300
+
+    Update ayman-roan
+
+ index.html | 71 [32m++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++[m
+ 1 file changed, 71 insertions(+)
+
+[33mcommit 8fd77c49d47d561fea4d9b34be2293adc2aff0b4[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Sat Nov 28 10:02:14 2026 +0300
+
+    Update ayman-roan
+
+ index.html | 213 [32m++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++[m[31m-[m
+ 1 file changed, 210 insertions(+), 3 deletions(-)
+
+[33mcommit f27a71dcc94c537cd8f37469700be26848dc9b7a[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Fri Nov 27 22:35:00 2026 +0300
+
+    Update ayman-roan
+
+ index.html | 111 [32m+++++++++++++++++++++++++++++++[m[31m------------------------------[m
+ 1 file changed, 56 insertions(+), 55 deletions(-)
+
+[33mcommit eb48ea922423483e1baa9582e325b77c7a1c5093[m
+Author: Ayman Hamed <aymanhb2010@hotmail.com>
+Date:   Fri Nov 27 22:21:47 2026 +0300
+
+    Update ayman-roan
+
+ index.html | 55 [32m+++++++++++++++++++++++++++++++++++++++++++++++[m[31m--------[m
+ 1 file changed, 47 insertions(+), 8 deletions(-)
