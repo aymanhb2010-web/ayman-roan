@@ -8862,42 +8862,46 @@ function loadAthanOffset() {
     }
 }
 
-        // تنفيذ المزامنة فوراً عند تحميل الصفحة أو تبديل الثيمات
-(function() {
-    const isEnabled = localStorage.getItem('autoAthanEnabled') === 'true';
-    const toggleBg = document.getElementById('toggleBg');
-    const checkbox = document.getElementById('autoAthanToggle');
-    
-    if (checkbox && toggleBg) {
-        checkbox.checked = isEnabled;
-        if (isEnabled) {
-            toggleBg.classList.remove('bg-slate-400', 'bg-slate-700');
-            toggleBg.classList.add('!bg-emerald-600');
+        let qiblaHeading = 115.1;
+let isCompassListening = false;
+
+function syncQiblaUiState(active) {
+    // ابحث عن زر القبلة سواء كان له id محدد أو كان الزر الوحيد الذي يستدعي initQiblaSensor
+    const btn =
+        document.getElementById('qiblaToggleBtn') ||
+        document.getElementById('enableQiblaBtn') ||
+        document.querySelector('[onclick*="initQiblaSensor"]');
+
+    if (btn) {
+        if (active) {
+            btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500', 'bg-emerald-500');
+            btn.classList.add('bg-amber-600', 'hover:bg-amber-500');
+            btn.dataset.qiblaActive = 'true';
         } else {
-            toggleBg.classList.remove('!bg-emerald-600');
-            toggleBg.classList.add('bg-slate-400');
+            btn.classList.remove('bg-amber-600', 'hover:bg-amber-500');
+            btn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
+            btn.dataset.qiblaActive = 'false';
         }
     }
-})();
 
-function dismissAdhanToast() {
-    if (typeof currentAthanAudio !== 'undefined' && currentAthanAudio) {
-        currentAthanAudio.pause();
-        currentAthanAudio.currentTime = 0;
+    const pointer = document.getElementById('qiblaCompassPointer');
+    if (pointer && !active) {
+        pointer.style.transform = 'rotate(0deg)';
     }
-    const toast = document.getElementById('adhanToast');
-    if (toast) {
-        toast.classList.remove('translate-y-0', 'opacity-100');
-        toast.classList.add('-translate-y-20', 'opacity-0');
+
+    const compassBox = document.getElementById('qiblaCompassBox') || document.getElementById('qiblaCompassWrapper');
+    if (compassBox) {
+        compassBox.classList.toggle('ring-2', active);
+        compassBox.classList.toggle('ring-emerald-400/60', active);
+        compassBox.classList.toggle('opacity-60', !active);
     }
 }
-
-let qiblaHeading = 115.1;
-let isCompassListening = false;
 
 function stopListeningCompass() {
     if (window._compassOrientationHandler) {
         window.removeEventListener('deviceorientation', window._compassOrientationHandler, true);
+        window.removeEventListener('deviceorientation', window._compassOrientationHandler, false);
+        window._compassOrientationHandler = null;
     }
 
     isCompassListening = false;
@@ -8906,10 +8910,19 @@ function stopListeningCompass() {
     if (statusEl) {
         statusEl.innerText = 'البوصلة متوقفة - اضغط للتفعيل';
     }
+
+    syncQiblaUiState(false);
 }
 
 function startListeningCompass() {
+    if (window._compassOrientationHandler) {
+        window.removeEventListener('deviceorientation', window._compassOrientationHandler, true);
+        window.removeEventListener('deviceorientation', window._compassOrientationHandler, false);
+    }
+
     window._compassOrientationHandler = (event) => {
+        if (!isCompassListening) return;
+
         let compass = 0;
 
         if (typeof event.webkitCompassHeading === 'number') {
@@ -8925,7 +8938,6 @@ function startListeningCompass() {
         }
     };
 
-    window.removeEventListener('deviceorientation', window._compassOrientationHandler, true);
     window.addEventListener('deviceorientation', window._compassOrientationHandler, true);
     isCompassListening = true;
 
@@ -8933,6 +8945,8 @@ function startListeningCompass() {
     if (statusEl) {
         statusEl.innerText = `تم تفعيل البوصلة - اتجاه القبلة: ${qiblaHeading}°`;
     }
+
+    syncQiblaUiState(true);
 }
 
 function initQiblaSensor() {
@@ -8948,33 +8962,24 @@ function initQiblaSensor() {
                     if (response === 'granted') {
                         startListeningCompass();
                     } else {
+                        syncQiblaUiState(false);
                         alert('تم رفض إذن الوصول لمستشعر الحركة.');
                     }
                 })
-                .catch(console.error);
+                .catch(err => {
+                    console.error(err);
+                    syncQiblaUiState(false);
+                });
         } else {
             startListeningCompass();
         }
     } else {
+        syncQiblaUiState(false);
         alert('متصفحك لا يدعم مستشعر البوصلة.');
     }
 }
 
-const htmlElement = document.documentElement;
-
-const themeName = localStorage.getItem('mutanafisun_app_theme') || 'dark';
-htmlElement.classList.add('theme-' + themeName);
-
-if (themeName === 'dark') {
-    document.body.style.backgroundColor = '#020617';
-    document.body.style.color = '#f8fafc';
-} else if (themeName === 'light') {
-    document.body.style.backgroundColor = '#f8fafc';
-    document.body.style.color = '#0f172a';
-} else if (themeName === 'sepia') {
-    document.body.style.backgroundColor = '#f4ecd8';
-    document.body.style.color = '#3f2e1e';
-}
+syncQiblaUiState(false);
 
         // نظام الثيمات الشامل للتطبيق
 // نظام الثيمات الشامل والتلقائي للبطاقات والنصوص
