@@ -20347,10 +20347,11 @@ document.addEventListener('click', (e) => {
 
     modal.innerHTML = `
       <div id="quranDuaTaawudhCard" style="width:100%;max-width:960px;max-height:92vh;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(148,163,184,0.25);background:#0f172a;color:#f8fafc;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.65);">
-        <div id="jdtHeader" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #1e293b;background:#020617;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span id="jdtHeaderIcon" style="font-size:20px;">🌿</span>
-            <div>
+        <div id="jdtHeader" style="position:relative;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;padding-left:52px;border-bottom:1px solid #1e293b;background:#020617;">
+          <button type="button" id="jdtCloseBtn" title="إغلاق" aria-label="إغلاق" style="position:absolute;top:12px;left:12px;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;font-size:15px;font-weight:900;line-height:1;cursor:pointer;border:1px solid rgba(239,68,68,0.75);background:rgba(153,27,27,0.35);color:#fca5a5;">✕</button>
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 220px;">
+            <span id="jdtHeaderIcon" style="font-size:20px;flex-shrink:0;">🌿</span>
+            <div style="min-width:0;">
               <h3 id="jdtHeaderTitle" style="margin:0;font-size:16px;font-weight:800;color:#fcd34d;">دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</h3>
               <p id="jdtHeaderSub" style="margin:2px 0 0;font-size:11px;color:#94a3b8;">فهرس الأدعية القرآنية المرتبة مع الانتقال المباشر إلى الآية في المصحف</p>
             </div>
@@ -20358,7 +20359,6 @@ document.addEventListener('click', (e) => {
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
             <button type="button" id="jdtSwitchDua" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(16,185,129,0.6);background:rgba(6,78,59,0.45);color:#fcd34d;">🌿 دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</button>
             <button type="button" id="jdtSwitchTaawudh" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(244,63,94,0.6);background:rgba(136,19,55,0.45);color:#fda4af;">🛡️ فَاسْتَعِذْ بِاللَّهِ</button>
-            <button type="button" id="jdtCloseBtn" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #334155;background:#1e293b;color:#e2e8f0;">إغلاق ✕</button>
           </div>
         </div>
         <div style="padding:10px 16px;border-bottom:1px solid #1e293b;background:#0b1220;display:flex;flex-direction:column;gap:8px;">
