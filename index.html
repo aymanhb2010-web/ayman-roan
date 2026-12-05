@@ -20413,6 +20413,16 @@ document.addEventListener('click', (e) => {
       render();
     });
 
+    if (!window._jdtResizeBound) {
+      window._jdtResizeBound = true;
+      window.addEventListener("resize", function () {
+        const m = document.getElementById("quranDuaTaawudhModal");
+        if (m && m.style.display !== "none" && typeof render === "function") {
+          render();
+        }
+      });
+    }
+
     return modal;
   }
 
@@ -20602,24 +20612,48 @@ document.addEventListener('click', (e) => {
     if (state.category === "prophets" || state.category === "all") {
       prophetsBar.style.display = "flex";
       prophetsBar.innerHTML = "";
-      const lbl = document.createElement("span");
-      lbl.textContent = "الأنبياء:";
-      lbl.style.cssText = "font-size:11px;font-weight:700;color:#94a3b8;margin-left:4px;";
-      prophetsBar.appendChild(lbl);
 
-      prophets.forEach(pName => {
-        const pBtn = document.createElement("button");
-        pBtn.type = "button";
-        pBtn.textContent = pName;
-        const active = state.prophet === pName;
-        pBtn.style.cssText = `padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ${active ? (isTaawudh ? "rgba(244,63,94,0.7)" : "rgba(16,185,129,0.7)") : "#1e293b"};background:${active ? (isTaawudh ? "rgba(136,19,55,0.4)" : "rgba(6,78,59,0.4)") : "#020617"};color:${active ? (isTaawudh ? "#fda4af" : "#fcd34d") : "#94a3b8"};`;
-        pBtn.addEventListener("click", function () {
-          state.prophet = pName;
-          if (pName !== "الكل") state.category = "prophets";
+      if (window.innerWidth < 640) {
+        const select = document.createElement("select");
+        select.id = "jdtProphetSelectMobile";
+        select.setAttribute("aria-label", "اختر النبي");
+        select.style.cssText = `width:100%;padding:7px 10px;border-radius:10px;font-size:12px;font-weight:700;background:#020617;color:${isTaawudh ? "#fda4af" : "#fcd34d"};border:1px solid ${isTaawudh ? "rgba(244,63,94,0.65)" : "rgba(16,185,129,0.65)"};outline:none;`;
+
+        prophets.forEach(pName => {
+          const opt = document.createElement("option");
+          opt.value = pName;
+          opt.textContent = pName === "الكل" ? "الأنبياء: الكل" : pName;
+          if (state.prophet === pName) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        select.addEventListener("change", function () {
+          state.prophet = this.value || "الكل";
+          if (state.prophet !== "الكل") state.category = "prophets";
           render();
         });
-        prophetsBar.appendChild(pBtn);
-      });
+
+        prophetsBar.appendChild(select);
+      } else {
+        const lbl = document.createElement("span");
+        lbl.textContent = "الأنبياء:";
+        lbl.style.cssText = "font-size:11px;font-weight:700;color:#94a3b8;margin-left:4px;";
+        prophetsBar.appendChild(lbl);
+
+        prophets.forEach(pName => {
+          const pBtn = document.createElement("button");
+          pBtn.type = "button";
+          pBtn.textContent = pName;
+          const active = state.prophet === pName;
+          pBtn.style.cssText = `padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ${active ? (isTaawudh ? "rgba(244,63,94,0.7)" : "rgba(16,185,129,0.7)") : "#1e293b"};background:${active ? (isTaawudh ? "rgba(136,19,55,0.4)" : "rgba(6,78,59,0.4)") : "#020617"};color:${active ? (isTaawudh ? "#fda4af" : "#fcd34d") : "#94a3b8"};`;
+          pBtn.addEventListener("click", function () {
+            state.prophet = pName;
+            if (pName !== "الكل") state.category = "prophets";
+            render();
+          });
+          prophetsBar.appendChild(pBtn);
+        });
+      }
     } else {
       prophetsBar.style.display = "none";
     }
