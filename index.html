@@ -2498,6 +2498,14 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   display: none !important;
 }
 
+.jdt-verse-box {
+    font-family: 'Amiri Quran', 'Amiri', serif !important;
+    font-weight: 400 !important;
+    font-size: 21px !important;
+    line-height: 2.3 !important;
+    word-spacing: 0.05em;
+}
+
 </style>
 
     <div class="max-w-7xl mx-auto space-y-8">
@@ -2568,6 +2576,16 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <button onclick="resetDataDrawer()" id="btnReset" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
         <button type="button" id="btnHisnMuslim" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openHisnModal==='function') window.openHisnModal();" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-300 bg-slate-950 border border-cyan-400/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors gap-1.5">
             <span>🕌</span><span>حصن المسلم</span>
+        </button>
+    </div>
+
+    <!-- قسم الأدعية والتعاويذ القرآنية -->
+    <div id="quranDuaTaawudhBar" class="w-full flex flex-wrap items-center justify-center gap-2.5 pt-1">
+        <button type="button" id="btnQuranDua" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openQuranDuaModal==='function') window.openQuranDuaModal('dua');" class="inline-flex items-center justify-center px-4 py-1.5 text-xs font-extrabold text-amber-300 bg-emerald-950/45 border border-emerald-500/60 rounded-xl hover:bg-emerald-900/50 transition-colors gap-1.5">
+            <span>🌿</span><span>دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</span>
+        </button>
+        <button type="button" id="btnQuranTaawudh" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openQuranDuaModal==='function') window.openQuranDuaModal('taawudh');" class="inline-flex items-center justify-center px-4 py-1.5 text-xs font-extrabold text-rose-300 bg-rose-950/45 border border-rose-500/60 rounded-xl hover:bg-rose-900/50 transition-colors gap-1.5">
+            <span>🛡️</span><span>فَاسْتَعِذْ بِاللَّهِ</span>
         </button>
     </div>
 
@@ -20192,7 +20210,7 @@ document.addEventListener('click', (e) => {
         card.appendChild(rule);
         listEl.appendChild(card);
       });
-    }
+}
 
     if (keepFocus) {
       const input = document.getElementById("mutashabihatSearchInput");
@@ -20219,6 +20237,553 @@ document.addEventListener('click', (e) => {
       window.openQuranMutashabihatModal();
     }
   }, true);
+})();
+</script>
+
+<script>
+(function () {
+  if (window.QuranDuaTaawudhModule) return;
+
+  const DATA = [
+    // ==================== الأدعية: الأنبياء ====================
+    { id: "dua-adam-1", mode: "dua", category: "prophets", prophet: "آدم عليه السلام", surah: 7, ayah: 23, ref: "الأعراف: 23", title: "دعاء آدم وحواء بالمغفرة والرحمة" },
+    { id: "dua-nuh-1", mode: "dua", category: "prophets", prophet: "نوح عليه السلام", surah: 11, ayah: 47, ref: "هود: 47", title: "دعاء نوح بالاستعاذة من سؤال ما ليس به علم وطلب المغفرة" },
+    { id: "dua-nuh-2", mode: "dua", category: "prophets", prophet: "نوح عليه السلام", surah: 71, ayah: 28, ref: "نوح: 28", title: "دعاء نوح له ولوالديه وللمؤمنين والمؤمنات" },
+    { id: "dua-ibrahim-1", mode: "dua", category: "prophets", prophet: "إبراهيم عليه السلام", surah: 2, ayah: 127, ref: "البقرة: 127", title: "دعاء إبراهيم وإسماعيل بقبول العمل" },
+    { id: "dua-ibrahim-2", mode: "dua", category: "prophets", prophet: "إبراهيم عليه السلام", surah: 14, ayah: 40, ref: "إبراهيم: 40 - 41", title: "دعاء إبراهيم بإقامة الصلاة والمغفرة" },
+    { id: "dua-ibrahim-3", mode: "dua", category: "prophets", prophet: "إبراهيم عليه السلام", surah: 26, ayah: 83, ref: "الشعراء: 83 - 85", title: "دعاء إبراهيم بالحكمة ولسان الصدق وجنة النعيم" },
+    { id: "dua-yusuf-1", mode: "dua", category: "prophets", prophet: "يوسف عليه السلام", surah: 12, ayah: 101, ref: "يوسف: 101", title: "دعاء يوسف بالوفاة على الإسلام واللحاق بالصالحين" },
+    { id: "dua-ayyub-1", mode: "dua", category: "prophets", prophet: "أيوب عليه السلام", surah: 21, ayah: 83, ref: "الأنبياء: 83", title: "دعاء أيوب عند مسّ الضر" },
+    { id: "dua-musa-1", mode: "dua", category: "prophets", prophet: "موسى عليه السلام", surah: 20, ayah: 25, ref: "طه: 25 - 28", title: "دعاء موسى بشرح الصدر وتيسير الأمر وحل عقدة اللسان" },
+    { id: "dua-musa-2", mode: "dua", category: "prophets", prophet: "موسى عليه السلام", surah: 28, ayah: 24, ref: "القصص: 24", title: "دعاء موسى بالافتقار إلى خير الله" },
+    { id: "dua-yunus-1", mode: "dua", category: "prophets", prophet: "يونس عليه السلام", surah: 21, ayah: 87, ref: "الأنبياء: 87", title: "دعاء يونس في الظلمات بالتسبيح والاعتراف" },
+    { id: "dua-sulayman-1", mode: "dua", category: "prophets", prophet: "سليمان عليه السلام", surah: 27, ayah: 19, ref: "النمل: 19", title: "دعاء سليمان بشكر النعمة والعمل الصالح" },
+    { id: "dua-zakariya-1", mode: "dua", category: "prophets", prophet: "زكريا عليه السلام", surah: 3, ayah: 38, ref: "آل عمران: 38", title: "دعاء زكريا بالذرية الطيبة" },
+    { id: "dua-zakariya-2", mode: "dua", category: "prophets", prophet: "زكريا عليه السلام", surah: 21, ayah: 89, ref: "الأنبياء: 89", title: "دعاء زكريا بألا يذره الله فرداً" },
+    { id: "dua-isa-1", mode: "dua", category: "prophets", prophet: "عيسى عليه السلام", surah: 5, ayah: 114, ref: "المائدة: 114", title: "دعاء عيسى ابن مريم بإنزال المائدة والرزق" },
+    { id: "dua-muhammad-1", mode: "dua", category: "prophets", prophet: "محمد ﷺ", surah: 20, ayah: 114, ref: "طه: 114", title: "دعاء النبي ﷺ بالزيادة في العلم" },
+    { id: "dua-muhammad-2", mode: "dua", category: "prophets", prophet: "محمد ﷺ", surah: 23, ayah: 118, ref: "المؤمنون: 118", title: "دعاء النبي ﷺ بالمغفرة والرحمة" },
+
+    // ==================== الأدعية: المؤمنون ====================
+    { id: "dua-believers-1", mode: "dua", category: "believers", prophet: "", surah: 2, ayah: 201, ref: "البقرة: 201", title: "دعاء المؤمنين بحسنة الدنيا وحسنة الآخرة والوقاية من النار" },
+    { id: "dua-believers-2", mode: "dua", category: "believers", prophet: "", surah: 2, ayah: 250, ref: "البقرة: 250", title: "دعاء المؤمنين بإفراغ الصبر وتثبيت الأقدام" },
+    { id: "dua-believers-3", mode: "dua", category: "believers", prophet: "", surah: 2, ayah: 286, ref: "البقرة: 286", title: "دعاء المؤمنين في خواتيم سورة البقرة" },
+    { id: "dua-believers-4", mode: "dua", category: "believers", prophet: "", surah: 3, ayah: 8, ref: "آل عمران: 8", title: "دعاء الراسخين في العلم بثبات القلوب بعد الهداية" },
+    { id: "dua-believers-5", mode: "dua", category: "believers", prophet: "", surah: 18, ayah: 10, ref: "الكهف: 10", title: "دعاء أصحاب الكهف بالرحمة والرشد" },
+    { id: "dua-believers-6", mode: "dua", category: "believers", prophet: "", surah: 25, ayah: 74, ref: "الفرقان: 74", title: "دعاء عباد الرحمن بقرة الأعين في الأزواج والذريات" },
+    { id: "dua-believers-7", mode: "dua", category: "believers", prophet: "", surah: 59, ayah: 10, ref: "الحشر: 10", title: "دعاء المؤمنين بالمغفرة وسلامة الصدور لإخوانهم" },
+
+    // ==================== الأدعية: ما أمر الله به أو أرشد إليه ====================
+    { id: "dua-guided-1", mode: "dua", category: "guided", prophet: "", surah: 1, ayah: 6, ref: "الفاتحة: 6 - 7", title: "طلب الهداية إلى الصراط المستقيم" },
+    { id: "dua-guided-2", mode: "dua", category: "guided", prophet: "", surah: 17, ayah: 24, ref: "الإسراء: 24", title: "الدعاء للوالدين بالرحمة" },
+    { id: "dua-guided-3", mode: "dua", category: "guided", prophet: "", surah: 17, ayah: 80, ref: "الإسراء: 80", title: "الدعاء بمدخل الصدق ومخرج الصدق والسلطان النصير" },
+    { id: "dua-guided-4", mode: "dua", category: "guided", prophet: "", surah: 23, ayah: 29, ref: "المؤمنون: 29", title: "الدعاء بالمنزل المبارك" },
+
+    // ==================== التعاويذ والاستعاذات: الأنبياء ====================
+    { id: "taawudh-nuh-1", mode: "taawudh", category: "prophets", prophet: "نوح عليه السلام", surah: 11, ayah: 47, ref: "هود: 47", title: "استعاذة نوح بالله من سؤال ما ليس به علم" },
+    { id: "taawudh-yusuf-1", mode: "taawudh", category: "prophets", prophet: "يوسف عليه السلام", surah: 12, ayah: 23, ref: "يوسف: 23", title: "استعاذة يوسف بالله عند الفتنة والمعصية" },
+    { id: "taawudh-yusuf-2", mode: "taawudh", category: "prophets", prophet: "يوسف عليه السلام", surah: 12, ayah: 79, ref: "يوسف: 79", title: "استعاذة يوسف بالله من الظلم وأخذ البريء" },
+    { id: "taawudh-musa-1", mode: "taawudh", category: "prophets", prophet: "موسى عليه السلام", surah: 2, ayah: 67, ref: "البقرة: 67", title: "استعاذة موسى بالله من أن يكون من الجاهلين" },
+    { id: "taawudh-musa-2", mode: "taawudh", category: "prophets", prophet: "موسى عليه السلام", surah: 40, ayah: 27, ref: "غافر: 27", title: "استعاذة موسى بربه من كل متكبر لا يؤمن بيوم الحساب" },
+    { id: "taawudh-musa-3", mode: "taawudh", category: "prophets", prophet: "موسى عليه السلام", surah: 44, ayah: 20, ref: "الدخان: 20", title: "استعاذة موسى بربه من أذى قومه ورجمهم" },
+    { id: "taawudh-maryam-1", mode: "taawudh", category: "prophets", prophet: "مريم عليها السلام", surah: 19, ayah: 18, ref: "مريم: 18", title: "استعاذة مريم بالرحمن عند تمثّل الملك لها" },
+    { id: "taawudh-muhammad-1", mode: "taawudh", category: "prophets", prophet: "محمد ﷺ", surah: 23, ayah: 97, ref: "المؤمنون: 97 - 98", title: "استعاذة النبي ﷺ من همزات الشياطين وحضورهم" },
+
+    // ==================== التعاويذ والاستعاذات: المؤمنون ====================
+    { id: "taawudh-believers-1", mode: "taawudh", category: "believers", prophet: "", surah: 3, ayah: 36, ref: "آل عمران: 36", title: "إعاذة امرأة عمران لمريم وذريتها بالله من الشيطان الرجيم" },
+    { id: "taawudh-believers-2", mode: "taawudh", category: "believers", prophet: "", surah: 2, ayah: 286, ref: "البقرة: 286", title: "استعاذة المؤمنين من المؤاخذة على النسيان أو الخطأ وتحميل ما لا طاقة به" },
+
+    // ==================== التعاويذ والاستعاذات: ما أمر الله به أو أرشد إليه ====================
+    { id: "taawudh-guided-1", mode: "taawudh", category: "guided", prophet: "", surah: 7, ayah: 200, ref: "الأعراف: 200", title: "الأمر بالاستعاذة بالله عند نزغ الشيطان" },
+    { id: "taawudh-guided-2", mode: "taawudh", category: "guided", prophet: "", surah: 16, ayah: 98, ref: "النحل: 98", title: "الأمر بالاستعاذة بالله من الشيطان الرجيم عند قراءة القرآن" },
+    { id: "taawudh-guided-3", mode: "taawudh", category: "guided", prophet: "", surah: 40, ayah: 56, ref: "غافر: 56", title: "الأمر بالاستعاذة بالله من أهل الكبر والجدال في آيات الله" },
+    { id: "taawudh-guided-4", mode: "taawudh", category: "guided", prophet: "", surah: 41, ayah: 36, ref: "فصلت: 36", title: "الأمر بالاستعاذة بالله عند نزغ الشيطان في الدعوة والمعاملة" },
+    { id: "taawudh-guided-5", mode: "taawudh", category: "guided", prophet: "", surah: 113, ayah: 1, ref: "الفلق: 1 - 5", title: "المعوذة الأولى: الاستعاذة برب الفلق من شرور المخلوقات والغاسق والنفاثات والحاسد" },
+    { id: "taawudh-guided-6", mode: "taawudh", category: "guided", prophet: "", surah: 114, ayah: 1, ref: "الناس: 1 - 6", title: "المعوذة الثانية: الاستعاذة برب الناس من شر الوسواس الخناس" }
+  ];
+
+  const state = {
+    mode: "dua",
+    category: "all",
+    prophet: "الكل",
+    search: "",
+    lastReturnContext: null
+  };
+
+  const verseCache = new Map();
+
+  function fetchQuranVerseFromApi(surah, ayah) {
+    const key = `${Number(surah)}:${Number(ayah)}`;
+    if (verseCache.has(key)) {
+      return Promise.resolve(verseCache.get(key));
+    }
+
+    const url = `https://api.alquran.cloud/v1/ayah/${key}/quran-uthmani`;
+    return fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        const text = data && data.code === 200 && data.data && data.data.text ? String(data.data.text).trim() : "";
+        if (text) {
+          verseCache.set(key, text);
+        }
+        return text;
+      })
+      .catch(() => "");
+  }
+
+  function getQuranVerseText(surah, ayah) {
+    const key = `${Number(surah)}:${Number(ayah)}`;
+    return verseCache.get(key) || "";
+  }
+
+  function ensureModal() {
+    let modal = document.getElementById("quranDuaTaawudhModal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "quranDuaTaawudhModal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:100005;display:none;align-items:center;justify-content:center;background:rgba(2,6,23,0.86);backdrop-filter:blur(6px);padding:12px;";
+    modal.dir = "rtl";
+
+    modal.innerHTML = `
+      <div id="quranDuaTaawudhCard" style="width:100%;max-width:960px;max-height:92vh;display:flex;flex-direction:column;border-radius:18px;border:1px solid rgba(148,163,184,0.25);background:#0f172a;color:#f8fafc;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.65);">
+        <div id="jdtHeader" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid #1e293b;background:#020617;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span id="jdtHeaderIcon" style="font-size:20px;">🌿</span>
+            <div>
+              <h3 id="jdtHeaderTitle" style="margin:0;font-size:16px;font-weight:800;color:#fcd34d;">دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</h3>
+              <p id="jdtHeaderSub" style="margin:2px 0 0;font-size:11px;color:#94a3b8;">فهرس الأدعية القرآنية المرتبة مع الانتقال المباشر إلى الآية في المصحف</p>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
+            <button type="button" id="jdtSwitchDua" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(16,185,129,0.6);background:rgba(6,78,59,0.45);color:#fcd34d;">🌿 دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</button>
+            <button type="button" id="jdtSwitchTaawudh" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(244,63,94,0.6);background:rgba(136,19,55,0.45);color:#fda4af;">🛡️ فَاسْتَعِذْ بِاللَّهِ</button>
+            <button type="button" id="jdtCloseBtn" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #334155;background:#1e293b;color:#e2e8f0;">إغلاق ✕</button>
+          </div>
+        </div>
+        <div style="padding:10px 16px;border-bottom:1px solid #1e293b;background:#0b1220;display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <div id="jdtCategoryTabs" style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" data-cat="all" class="jdt-cat-btn" style="padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">الكل</button>
+              <button type="button" data-cat="prophets" class="jdt-cat-btn" style="padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">الأنبياء</button>
+              <button type="button" data-cat="believers" class="jdt-cat-btn" style="padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">المؤمنون</button>
+              <button type="button" data-cat="guided" class="jdt-cat-btn" style="padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">ما أمر الله به أو أرشد إليه</button>
+            </div>
+            <input type="text" id="jdtSearchInput" placeholder="ابحث باسم النبي أو الموضوع أو السورة..." style="flex:1;min-width:200px;max-width:300px;background:#020617;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;color:#f8fafc;outline:none;">
+          </div>
+          <div id="jdtProphetsBar" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;"></div>
+          <div id="jdtCountLine" style="font-size:11px;color:#94a3b8;"></div>
+        </div>
+        <div id="jdtList" style="flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    modal.addEventListener("click", function (e) {
+      if (e.target === modal) closeModal();
+    });
+
+    document.getElementById("jdtCloseBtn").addEventListener("click", closeModal);
+    document.getElementById("jdtSwitchDua").addEventListener("click", function () {
+      state.mode = "dua";
+      state.category = "all";
+      state.prophet = "الكل";
+      render();
+    });
+    document.getElementById("jdtSwitchTaawudh").addEventListener("click", function () {
+      state.mode = "taawudh";
+      state.category = "all";
+      state.prophet = "الكل";
+      render();
+    });
+
+    modal.querySelectorAll(".jdt-cat-btn").forEach(btn => {
+      btn.addEventListener("click", function () {
+        state.category = this.getAttribute("data-cat") || "all";
+        if (state.category !== "prophets" && state.category !== "all") {
+          state.prophet = "الكل";
+        }
+        render();
+      });
+    });
+
+    document.getElementById("jdtSearchInput").addEventListener("input", function () {
+      state.search = this.value || "";
+      render();
+    });
+
+    return modal;
+  }
+
+  function findSearchRowTarget() {
+    const quranModal = document.getElementById("quranModal");
+    if (!quranModal) return null;
+
+    const searchInput =
+      quranModal.querySelector('input[placeholder*="ابحث"]') ||
+      quranModal.querySelector('input[type="search"]') ||
+      quranModal.querySelector('input[type="text"]');
+
+    if (searchInput && searchInput.parentElement) {
+      const parent = searchInput.parentElement;
+      const computed = window.getComputedStyle(parent);
+      if (computed.display !== "flex") {
+        parent.style.display = "flex";
+        parent.style.flexWrap = "wrap";
+        parent.style.alignItems = "center";
+        parent.style.gap = "8px";
+      }
+      return { parent: parent, anchor: searchInput };
+    }
+
+    const allBtns = Array.from(quranModal.querySelectorAll("button"));
+    const searchBtn = allBtns.find(b => (b.textContent || "").trim() === "ابحث");
+    if (searchBtn && searchBtn.parentElement) {
+      return { parent: searchBtn.parentElement, anchor: searchBtn };
+    }
+
+    return null;
+  }
+
+  function updateReturnButtonInMushaf() {
+    let btn = document.getElementById("btnReturnFromDuaTaawudh");
+    const ctx = state.lastReturnContext;
+
+    // إزالة أي صف قديم أضفناه سابقاً تحت شريط الصوت ليعود الشريط لحالته الكاملة
+    const oldRow = document.getElementById("jdtReturnActionRow");
+    if (oldRow && oldRow.parentElement) {
+      oldRow.parentElement.removeChild(oldRow);
+    }
+
+    if (!ctx) {
+      if (btn) btn.style.display = "none";
+      return;
+    }
+
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "btnReturnFromDuaTaawudh";
+      btn.innerHTML = `<span id="returnFromDuaTaawudhIcon"></span><span id="returnFromDuaTaawudhLabel"></span>`;
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        returnFromQuran();
+      });
+    }
+
+    const target = findSearchRowTarget();
+    if (target) {
+      if (btn.parentElement !== target.parent) {
+        target.parent.appendChild(btn);
+      }
+    } else if (!btn.parentElement) {
+      document.body.appendChild(btn);
+    }
+
+    btn.classList.remove("hidden");
+    const iconEl = document.getElementById("returnFromDuaTaawudhIcon");
+    const labelEl = document.getElementById("returnFromDuaTaawudhLabel");
+
+    if (ctx.mode === "taawudh") {
+      if (iconEl) iconEl.textContent = "🛡️";
+      if (labelEl) labelEl.textContent = "فَاسْتَعِذْ بِاللَّهِ";
+      btn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;gap:6px;white-space:nowrap;cursor:pointer;flex-shrink:0;z-index:50;border:1px solid rgba(244,63,94,0.75);background:rgba(136,19,55,0.85);color:#fda4af;";
+    } else {
+      if (iconEl) iconEl.textContent = "🌿";
+      if (labelEl) labelEl.textContent = "دَعْوَةَ الدَّاعِ إِذَا دَعَانِ";
+      btn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;gap:6px;white-space:nowrap;cursor:pointer;flex-shrink:0;z-index:50;border:1px solid rgba(16,185,129,0.75);background:rgba(6,78,59,0.85);color:#fcd34d;";
+    }
+  }
+
+  function jumpToMushaf(item) {
+    const listEl = document.getElementById("jdtList");
+    state.lastReturnContext = {
+      mode: state.mode,
+      category: state.category,
+      prophet: state.prophet,
+      search: state.search,
+      scrollTop: listEl ? listEl.scrollTop : 0,
+      itemId: item.id
+    };
+
+    closeModal();
+    updateReturnButtonInMushaf();
+
+    const quranModal = document.getElementById("quranModal");
+    if (quranModal && quranModal.classList.contains("hidden") && typeof toggleQuranModal === "function") {
+      toggleQuranModal();
+    }
+
+    setTimeout(function () {
+      if (typeof goToSearchResult === "function") {
+        goToSearchResult(item.surah, item.ayah);
+      }
+    }, 80);
+  }
+
+  function returnFromQuran() {
+    const ctx = state.lastReturnContext;
+    const quranModal = document.getElementById("quranModal");
+    if (quranModal && !quranModal.classList.contains("hidden") && typeof toggleQuranModal === "function") {
+      toggleQuranModal();
+    }
+
+    state.lastReturnContext = null;
+    updateReturnButtonInMushaf();
+
+    if (ctx) {
+      state.mode = ctx.mode;
+      state.category = ctx.category;
+      state.prophet = ctx.prophet;
+      state.search = ctx.search;
+      openModal(ctx.mode, ctx);
+    } else {
+      openModal(state.mode);
+    }
+  }
+
+  function getCategoryLabel(cat) {
+    if (cat === "prophets") return "الأنبياء";
+    if (cat === "believers") return "المؤمنون";
+    if (cat === "guided") return "ما أمر الله به أو أرشد إليه";
+    return "الكل";
+  }
+
+  function render() {
+    const modal = ensureModal();
+    const isTaawudh = state.mode === "taawudh";
+
+    const headerIcon = document.getElementById("jdtHeaderIcon");
+    const headerTitle = document.getElementById("jdtHeaderTitle");
+    const headerSub = document.getElementById("jdtHeaderSub");
+    const swDua = document.getElementById("jdtSwitchDua");
+    const swTaawudh = document.getElementById("jdtSwitchTaawudh");
+
+    if (isTaawudh) {
+      headerIcon.textContent = "🛡️";
+      headerTitle.textContent = "فَاسْتَعِذْ بِاللَّهِ";
+      headerTitle.style.color = "#fda4af";
+      headerSub.textContent = "فهرس التعاويذ والاستعاذات القرآنية مع الانتقال المباشر إلى الآية في المصحف";
+      swTaawudh.style.opacity = "1";
+      swTaawudh.style.boxShadow = "0 0 0 2px rgba(244,63,94,0.45)";
+      swDua.style.opacity = "0.65";
+      swDua.style.boxShadow = "none";
+    } else {
+      headerIcon.textContent = "🌿";
+      headerTitle.textContent = "دَعْوَةَ الدَّاعِ إِذَا دَعَانِ";
+      headerTitle.style.color = "#fcd34d";
+      headerSub.textContent = "فهرس الأدعية القرآنية المرتبة مع الانتقال المباشر إلى الآية في المصحف";
+      swDua.style.opacity = "1";
+      swDua.style.boxShadow = "0 0 0 2px rgba(16,185,129,0.45)";
+      swTaawudh.style.opacity = "0.65";
+      swTaawudh.style.boxShadow = "none";
+    }
+
+    modal.querySelectorAll(".jdt-cat-btn").forEach(btn => {
+      const cat = btn.getAttribute("data-cat");
+      const active = cat === state.category;
+      btn.style.border = active
+        ? (isTaawudh ? "1px solid rgba(244,63,94,0.75)" : "1px solid rgba(16,185,129,0.75)")
+        : "1px solid #334155";
+      btn.style.background = active
+        ? (isTaawudh ? "rgba(136,19,55,0.45)" : "rgba(6,78,59,0.45)")
+        : "#020617";
+      btn.style.color = active
+        ? (isTaawudh ? "#fda4af" : "#fcd34d")
+        : "#cbd5e1";
+    });
+
+    const modeItems = DATA.filter(x => x.mode === state.mode);
+    const prophets = ["الكل", ...Array.from(new Set(modeItems.filter(x => x.category === "prophets" && x.prophet).map(x => x.prophet)))];
+    const prophetsBar = document.getElementById("jdtProphetsBar");
+
+    if (state.category === "prophets" || state.category === "all") {
+      prophetsBar.style.display = "flex";
+      prophetsBar.innerHTML = "";
+      const lbl = document.createElement("span");
+      lbl.textContent = "الأنبياء:";
+      lbl.style.cssText = "font-size:11px;font-weight:700;color:#94a3b8;margin-left:4px;";
+      prophetsBar.appendChild(lbl);
+
+      prophets.forEach(pName => {
+        const pBtn = document.createElement("button");
+        pBtn.type = "button";
+        pBtn.textContent = pName;
+        const active = state.prophet === pName;
+        pBtn.style.cssText = `padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ${active ? (isTaawudh ? "rgba(244,63,94,0.7)" : "rgba(16,185,129,0.7)") : "#1e293b"};background:${active ? (isTaawudh ? "rgba(136,19,55,0.4)" : "rgba(6,78,59,0.4)") : "#020617"};color:${active ? (isTaawudh ? "#fda4af" : "#fcd34d") : "#94a3b8"};`;
+        pBtn.addEventListener("click", function () {
+          state.prophet = pName;
+          if (pName !== "الكل") state.category = "prophets";
+          render();
+        });
+        prophetsBar.appendChild(pBtn);
+      });
+    } else {
+      prophetsBar.style.display = "none";
+    }
+
+    const q = state.search.trim().toLowerCase();
+    const filtered = modeItems.filter(item => {
+      if (state.category !== "all" && item.category !== state.category) return false;
+      if (state.prophet !== "الكل" && item.prophet !== state.prophet) return false;
+      if (!q) return true;
+      const verseText = getQuranVerseText(item.surah, item.ayah);
+      return [item.title, verseText, item.prophet, item.ref, getCategoryLabel(item.category)]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+
+    const countLine = document.getElementById("jdtCountLine");
+    if (countLine) {
+      countLine.textContent = `عدد المواضع: ${filtered.length} | القسم: ${getCategoryLabel(state.category)}${state.prophet !== "الكل" ? " — " + state.prophet : ""}`;
+    }
+
+    const listEl = document.getElementById("jdtList");
+    listEl.innerHTML = "";
+
+    if (filtered.length === 0) {
+      const empty = document.createElement("div");
+      empty.style.cssText = "padding:24px;text-align:center;border-radius:12px;border:1px solid #1e293b;background:#020617;color:#94a3b8;font-size:13px;";
+      empty.textContent = "لا توجد مواضع مطابقة للتصفية الحالية.";
+      listEl.appendChild(empty);
+      return;
+    }
+
+    filtered.forEach((item, idx) => {
+      const card = document.createElement("div");
+      card.id = "jdt-card-" + item.id;
+      card.style.cssText = `border-radius:14px;border:1px solid ${isTaawudh ? "rgba(244,63,94,0.28)" : "rgba(16,185,129,0.28)"};background:#020617;padding:14px 16px;display:flex;flex-direction:column;gap:10px;`;
+
+      const top = document.createElement("div");
+      top.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;";
+
+      const title = document.createElement("div");
+      title.style.cssText = `font-size:14px;font-weight:800;color:${isTaawudh ? "#fda4af" : "#fcd34d"};`;
+      title.textContent = `${idx + 1}. ${item.title}`;
+
+      const badge = document.createElement("span");
+      badge.style.cssText = `padding:3px 9px;border-radius:8px;font-size:11px;font-weight:700;background:${isTaawudh ? "rgba(136,19,55,0.4)" : "rgba(6,78,59,0.4)"};color:${isTaawudh ? "#fecdd3" : "#6ee7b7"};`;
+      badge.textContent = item.prophet ? `${item.prophet} • ${item.ref}` : `${getCategoryLabel(item.category)} • ${item.ref}`;
+
+      top.appendChild(title);
+      top.appendChild(badge);
+
+      const verseBox = document.createElement("div");
+      verseBox.className = "jdt-verse-box";
+      verseBox.style.cssText = "border-radius:12px;border:1px solid #1e293b;background:rgba(15,23,42,0.75);padding:12px 14px;color:#f8fafc;word-break:break-word;min-height:52px;";
+
+      const cachedVerse = getQuranVerseText(item.surah, item.ayah);
+      if (cachedVerse) {
+        verseBox.textContent = cachedVerse;
+      } else {
+        verseBox.textContent = `(${item.ref})`;
+        fetchQuranVerseFromApi(item.surah, item.ayah).then(fetchedText => {
+          if (fetchedText && verseBox.isConnected) {
+            verseBox.textContent = fetchedText;
+          }
+        });
+      }
+
+      const footer = document.createElement("div");
+      footer.style.cssText = "display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:4px;";
+
+      const goBtn = document.createElement("button");
+      goBtn.type = "button";
+      goBtn.style.cssText = `padding:6px 14px;border-radius:9px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid ${isTaawudh ? "rgba(244,63,94,0.6)" : "rgba(16,185,129,0.6)"};background:${isTaawudh ? "rgba(136,19,55,0.45)" : "rgba(6,78,59,0.45)"};color:${isTaawudh ? "#fda4af" : "#fcd34d"};`;
+      goBtn.textContent = "الانتقال إلى الآية ↗";
+      goBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        jumpToMushaf(item);
+      });
+
+      footer.appendChild(goBtn);
+
+      card.appendChild(top);
+      card.appendChild(verseBox);
+      card.appendChild(footer);
+      listEl.appendChild(card);
+    });
+  }
+
+  function openModal(mode, restoreCtx) {
+    const modal = ensureModal();
+    if (!restoreCtx) {
+      state.mode = mode === "taawudh" ? "taawudh" : "dua";
+      state.category = "all";
+      state.prophet = "الكل";
+      state.search = "";
+    }
+    const searchInput = document.getElementById("jdtSearchInput");
+    if (searchInput) searchInput.value = state.search;
+
+    render();
+    modal.style.display = "flex";
+
+    if (restoreCtx) {
+      const listEl = document.getElementById("jdtList");
+      if (listEl && typeof restoreCtx.scrollTop === "number") {
+        listEl.scrollTop = restoreCtx.scrollTop;
+      }
+      if (restoreCtx.itemId) {
+        const targetCard = document.getElementById("jdt-card-" + restoreCtx.itemId);
+        if (targetCard) {
+          targetCard.scrollIntoView({ block: "center", behavior: "smooth" });
+          targetCard.style.boxShadow = "0 0 0 2px #fbbf24";
+          setTimeout(() => { if (targetCard) targetCard.style.boxShadow = "none"; }, 1800);
+        }
+      }
+    }
+  }
+
+  function closeModal() {
+    const modal = document.getElementById("quranDuaTaawudhModal");
+    if (modal) modal.style.display = "none";
+  }
+
+  document.addEventListener("click", function (e) {
+    const target = e.target && e.target.closest ? e.target : null;
+    if (!target) return;
+
+    if (target.closest("#btnQuranDua")) {
+      e.preventDefault();
+      e.stopPropagation();
+      openModal("dua");
+      return;
+    }
+
+    if (target.closest("#btnQuranTaawudh")) {
+      e.preventDefault();
+      e.stopPropagation();
+      openModal("taawudh");
+      return;
+    }
+
+    if (target.closest("#btnReturnFromDuaTaawudh")) {
+      e.preventDefault();
+      e.stopPropagation();
+      returnFromQuran();
+    }
+  }, true);
+
+  window.openQuranDuaModal = function (mode) {
+    openModal(mode || "dua");
+  };
+
+  window.openModal = function (mode, restoreCtx) {
+    openModal(mode || "dua", restoreCtx);
+  };
+
+  window.QuranDuaTaawudhModule = {
+    open: function (mode, restoreCtx) {
+      openModal(mode || "dua", restoreCtx);
+    },
+    close: closeModal,
+    returnFromQuran: returnFromQuran
+  };
 })();
 </script>
 </body>
