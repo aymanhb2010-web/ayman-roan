@@ -20467,7 +20467,6 @@ document.addEventListener('click', (e) => {
     let btn = document.getElementById("btnReturnFromDuaTaawudh");
     const ctx = state.lastReturnContext;
 
-    // إزالة أي صف قديم أضفناه سابقاً تحت شريط الصوت ليعود الشريط لحالته الكاملة
     const oldRow = document.getElementById("jdtReturnActionRow");
     if (oldRow && oldRow.parentElement) {
       oldRow.parentElement.removeChild(oldRow);
@@ -20491,7 +20490,12 @@ document.addEventListener('click', (e) => {
     }
 
     const target = findSearchRowTarget();
-    if (target) {
+    if (target && target.parent && target.parent.parentElement) {
+      // وضعه مباشرة بعد صف البحث كعنصر مستقل يأخذ عرضه الكامل دون أي قصّ
+      if (btn.previousElementSibling !== target.parent) {
+        target.parent.insertAdjacentElement("afterend", btn);
+      }
+    } else if (target && target.parent) {
       if (btn.parentElement !== target.parent) {
         target.parent.appendChild(btn);
       }
@@ -20502,15 +20506,16 @@ document.addEventListener('click', (e) => {
     btn.classList.remove("hidden");
     const iconEl = document.getElementById("returnFromDuaTaawudhIcon");
     const labelEl = document.getElementById("returnFromDuaTaawudhLabel");
+    const isMobile = window.innerWidth < 640;
 
     if (ctx.mode === "taawudh") {
       if (iconEl) iconEl.textContent = "🛡️";
       if (labelEl) labelEl.textContent = "فَاسْتَعِذْ بِاللَّهِ";
-      btn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;gap:6px;white-space:nowrap;cursor:pointer;flex-shrink:0;z-index:50;border:1px solid rgba(244,63,94,0.75);background:rgba(136,19,55,0.85);color:#fda4af;";
+      btn.style.cssText = `display:flex;align-items:center;justify-content:center;${isMobile ? "width:100%;margin-top:8px;" : "width:auto;margin-top:8px;align-self:center;"}max-width:100%;box-sizing:border-box;padding:7px 14px;border-radius:10px;font-size:12px;font-weight:800;gap:6px;white-space:nowrap;cursor:pointer;z-index:50;border:1px solid rgba(244,63,94,0.75);background:rgba(136,19,55,0.85);color:#fda4af;`;
     } else {
       if (iconEl) iconEl.textContent = "🌿";
       if (labelEl) labelEl.textContent = "دَعْوَةَ الدَّاعِ إِذَا دَعَانِ";
-      btn.style.cssText = "display:inline-flex;align-items:center;justify-content:center;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;gap:6px;white-space:nowrap;cursor:pointer;flex-shrink:0;z-index:50;border:1px solid rgba(16,185,129,0.75);background:rgba(6,78,59,0.85);color:#fcd34d;";
+      btn.style.cssText = `display:flex;align-items:center;justify-content:center;${isMobile ? "width:100%;margin-top:8px;" : "width:auto;margin-top:8px;align-self:center;"}max-width:100%;box-sizing:border-box;padding:7px 14px;border-radius:10px;font-size:12px;font-weight:800;gap:6px;white-space:nowrap;cursor:pointer;z-index:50;border:1px solid rgba(16,185,129,0.75);background:rgba(6,78,59,0.85);color:#fcd34d;`;
     }
   }
 
