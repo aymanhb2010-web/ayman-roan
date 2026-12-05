@@ -2552,6 +2552,12 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <button onclick="toggleQuranModal()" id="btnOpenQuran" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>📖</span><span>تصفح المصحف</span>
         </button>
+        <button type="button" id="btnQuranDua" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-300 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
+            <span>🌿</span><span>دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</span>
+        </button>
+        <button type="button" id="btnQuranTaawudh" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-rose-300 bg-slate-950 border border-rose-500/70 rounded-xl hover:bg-slate-800 transition-colors gap-1.5">
+            <span>🛡️</span><span>فَاسْتَعِذْ بِاللَّهِ</span>
+        </button>
         <button onclick="toggleServicesModal()" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>⚙️</span><span>خدمات المتنافسون</span>
         </button>
@@ -3458,7 +3464,9 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <div id="quranModalCard" class="w-full h-full bg-slate-900 flex flex-col m-0 p-0 overflow-hidden relative">
 
             <!-- عنوان النافذة وأزرار التحكم مدمجة بإحكام لمنع أي فراغ -->
-            <div id="quranTopHeader" class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800 bg-slate-950 flex-shrink-0">
+            <div id="quranTopHeader" class="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 px-3 pl-12 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800 bg-slate-950 flex-shrink-0">
+                <button type="button" onclick="toggleQuranModal()" title="إغلاق" aria-label="إغلاق" class="absolute top-2.5 left-3 sm:static w-8 h-8 inline-flex items-center justify-center rounded-xl text-sm font-black border border-red-500/75 bg-red-950/50 hover:bg-red-900/70 text-red-300 transition cursor-pointer flex-shrink-0">✕</button>
+
                 <h3 id="modalQuranTitle" class="font-bold text-sm sm:text-base md:text-lg text-amber-100 flex items-center justify-center sm:justify-start gap-2 m-0 text-center sm:text-right">
                     <span class="shrink-0">📖</span>
                     <span>القرآن الكريم</span>
@@ -3471,7 +3479,6 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                     </button>
                     <button type="button" onclick="toggleFullscreenQuran()" id="btnFullscreenToggle" class="bg-emerald-900/50 hover:bg-emerald-900 text-emerald-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all">ملء الشاشة ⛶</button>
                     <button type="button" onclick="shareApp()" class="bg-indigo-900/50 hover:bg-indigo-900 text-indigo-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all">نشر التطبيق 🚀</button>
-                    <button type="button" onclick="toggleQuranModal()" class="smart-close-pulse bg-slate-900/90 font-bold px-2.5 sm:px-3 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 transition cursor-pointer">إغلاق ✕</button>
                 </div>
             </div>
             
