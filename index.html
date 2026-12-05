@@ -4325,57 +4325,84 @@ if (document.readyState === 'loading') {
 
 
         async function fetchSurah(surahNumber, scrollToTop = true, searchTargetAyah = null) {
-            localStorage.setItem('quran_last_surah', surahNumber);
-            const container = document.getElementById('quranReaderContent');
-            const t = translations.ar || {};
-            
-            const currentSurahData = surahsData[surahNumber - 1];
-            renderSurahInfoCard(currentSurahData, t);
+    localStorage.setItem('quran_last_surah', surahNumber);
+    const container = document.getElementById('quranReaderContent');
+    const t = translations.ar || {};
+    
+    const currentSurahData = surahsData[surahNumber - 1];
+    renderSurahInfoCard(currentSurahData, t);
 
-            container.innerHTML = `<div class="animate-pulse text-emerald-500 text-center py-20 text-lg font-['Cairo']">${t.quranLoading || 'جاري تحميل الآيات والصوتيات والتفسير...'}</div>`;
-            
-            const audioEl = document.getElementById('quranAudioPlayer');
-            if(audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
-            currentPlayingIndex = -1;
-            
-            const savedBookmarkSurah = localStorage.getItem('quran_bookmark_surah');
-            const savedBookmarkAyah = localStorage.getItem('quran_bookmark_ayah');
-            const reciter = localStorage.getItem('quran_reciter') || 'ar.abdurrahmaansudais';
-            const tafsir = localStorage.getItem('quran_tafsir') || 'none';
+    container.innerHTML = `<div class="animate-pulse text-emerald-500 text-center py-20 text-lg font-['Cairo']">${t.quranLoading || 'جاري تحميل الآيات والصوتيات والتفسير...'}</div>`;
+    
+    const audioEl = document.getElementById('quranAudioPlayer');
+    if(audioEl) { audioEl.pause(); audioEl.currentTime = 0; }
+    currentPlayingIndex = -1;
+    
+    const savedBookmarkSurah = localStorage.getItem('quran_bookmark_surah');
+    const savedBookmarkAyah = localStorage.getItem('quran_bookmark_ayah');
+    const reciter = localStorage.getItem('quran_reciter') || 'ar.abdurrahmaansudais';
+    const tafsir = localStorage.getItem('quran_tafsir') || 'none';
+
+    try {
+        let fetchPromises = [
+            fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/quran-uthmani`),
+            fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${reciter}`)
+        ];
+        if (tafsir !== 'none') {
+            fetchPromises.push(fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${tafsir}`));
+        }
+
+        let responses = await Promise.all(fetchPromises);
+        const textData = await responses[0].json();
+        let audioData = await responses[1].json();
+        
+        if (audioData.code !== 200) {
+            const fallbackRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/ar.alafasy`);
+            audioData = await fallbackRes.json();
+        }
+
+        let tafsirData = null;
+        if (tafsir !== 'none') {
+            tafsirData = await responses[2].json();
+        }
+        
+        if(textData.code === 200 && audioData.code === 200) {
+            const ayahs = textData.data.ayahs;
+
+            // حفظ نصوص السورة في الذاكرة و localStorage لتكون متاحة لفهرس الأدعية والتعاويذ
+            window.__mushafAyahsMap = window.__mushafAyahsMap || new Map();
+            let storedAyahs = {};
+            try {
+                storedAyahs = JSON.parse(localStorage.getItem('mushaf_ayahs_cache_v1') || '{}');
+            } catch (_) {
+                storedAyahs = {};
+            }
+
+            ayahs.forEach(a => {
+                let cleanText = a.text;
+                if (surahNumber != 1 && surahNumber != 9 && a.numberInSurah === 1) {
+                    cleanText = cleanText
+                        .replace(/^\s*ب[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*س[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*م[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*\s+(?:\S+\s+){2}\S+\s*/u, '')
+                        .trimStart();
+                }
+                const key = `${Number(surahNumber)}:${Number(a.numberInSurah)}`;
+                const trimmed = cleanText.trim();
+                window.__mushafAyahsMap.set(key, trimmed);
+                storedAyahs[key] = trimmed;
+            });
 
             try {
-                let fetchPromises = [
-                    fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/quran-uthmani`),
-                    fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${reciter}`)
-                ];
-                if (tafsir !== 'none') {
-                    fetchPromises.push(fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${tafsir}`));
-                }
+                localStorage.setItem('mushaf_ayahs_cache_v1', JSON.stringify(storedAyahs));
+            } catch (_) {}
 
-                let responses = await Promise.all(fetchPromises);
-                const textData = await responses[0].json();
-                let audioData = await responses[1].json();
-                
-                if (audioData.code !== 200) {
-                    const fallbackRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/ar.alafasy`);
-                    audioData = await fallbackRes.json();
-                }
-
-                let tafsirData = null;
-                if (tafsir !== 'none') {
-                    tafsirData = await responses[2].json();
-                }
-                
-                if(textData.code === 200 && audioData.code === 200) {
-                    const ayahs = textData.data.ayahs;
-                    currentAudioList = audioData.data.ayahs.map(a => ({ url: a.audio, num: a.numberInSurah }));
-                    
-                    let html = '';
-                    if (surahNumber != 1 && surahNumber != 9) {
-                        html += `<div class="text-center text-xl md:text-2xl text-emerald-400 mb-8 font-bold font-['Cairo']">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`;
-                    }
-                    
-                    html += `<div id="quranTextContainer" class="text-justify md:text-center leading-[2.5] md:leading-[3] font-['Amiri_Quran',serif] transition-all duration-300" style="font-family: 'Amiri Quran', serif; direction: rtl; font-size: ${quranFontSize}px;">`;
+            currentAudioList = audioData.data.ayahs.map(a => ({ url: a.audio, num: a.numberInSurah }));
+            
+            let html = '';
+            if (surahNumber != 1 && surahNumber != 9) {
+                html += `<div class="text-center text-xl md:text-2xl text-emerald-400 mb-8 font-bold font-['Cairo']">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>`;
+            }
+            
+            html += `<div id="quranTextContainer" class="text-justify md:text-center leading-[2.5] md:leading-[3] font-['Amiri_Quran',serif] transition-all duration-300" style="font-family: 'Amiri Quran', serif; direction: rtl; font-size: ${quranFontSize}px;">`;
 
 ayahs.forEach((ayah, index) => {
     let text = ayah.text;
@@ -4415,38 +4442,38 @@ ayahs.forEach((ayah, index) => {
         html += `<div class="block text-sm md:text-base text-slate-300 mt-4 mb-8 p-4 bg-slate-800/80 rounded-2xl font-['Cairo'] leading-relaxed border-r-4 border-amber-600 shadow-inner text-right w-full" style="font-size: ${Math.max(16, quranFontSize - 10)}px;">${tafsirTextStr}</div>`;
     }
 });
-                    
-                    html += `</div>`;
-                    container.innerHTML = html;
-                    if (typeof applyHifzChallengeState === 'function') applyHifzChallengeState();
+            
+            html += `</div>`;
+            container.innerHTML = html;
+            if (typeof applyHifzChallengeState === 'function') applyHifzChallengeState();
 
-                    setTimeout(() => {
-                        if (searchTargetAyah) {
-                            const ayahIndex = ayahs.findIndex(a => a.numberInSurah == searchTargetAyah);
-                            if(ayahIndex !== -1) {
-                                const ayahEl = document.getElementById(`ayah-text-${ayahIndex}`);
-                                if (ayahEl) {
-                                    ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                                    ayahEl.classList.add('dark:bg-indigo-900/40', 'rounded-lg', 'transition-colors', 'duration-1000');
-                                    setTimeout(() => ayahEl.classList.remove('dark:bg-indigo-900/40'), 3000);
-                                }
-                            }
-                        } else if (savedBookmarkSurah == surahNumber && savedBookmarkAyah) {
-                            const ayahIndex = ayahs.findIndex(a => a.numberInSurah == savedBookmarkAyah);
-                            if(ayahIndex !== -1) {
-                                const ayahEl = document.getElementById(`ayah-text-${ayahIndex}`);
-                                if (ayahEl) ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                            }
-                        } else if (scrollToTop) {
-                            const scrollContainer = document.getElementById('quranReaderContainer');
-                            if (scrollContainer) scrollContainer.scrollTop = 0;
+            setTimeout(() => {
+                if (searchTargetAyah) {
+                    const ayahIndex = ayahs.findIndex(a => a.numberInSurah == searchTargetAyah);
+                    if(ayahIndex !== -1) {
+                        const ayahEl = document.getElementById(`ayah-text-${ayahIndex}`);
+                        if (ayahEl) {
+                            ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            ayahEl.classList.add('dark:bg-indigo-900/40', 'rounded-lg', 'transition-colors', 'duration-1000');
+                            setTimeout(() => ayahEl.classList.remove('dark:bg-indigo-900/40'), 3000);
                         }
-                    }, 300);
+                    }
+                } else if (savedBookmarkSurah == surahNumber && savedBookmarkAyah) {
+                    const ayahIndex = ayahs.findIndex(a => a.numberInSurah == savedBookmarkAyah);
+                    if(ayahIndex !== -1) {
+                        const ayahEl = document.getElementById(`ayah-text-${ayahIndex}`);
+                        if (ayahEl) ayahEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else if (scrollToTop) {
+                    const scrollContainer = document.getElementById('quranReaderContainer');
+                    if (scrollContainer) scrollContainer.scrollTop = 0;
                 }
-            } catch(e) {
-                container.innerHTML = `<div class="text-red-500 text-center py-10 font-['Cairo']">${t.quranError || 'تعذر تحميل المصحف. تأكد من اتصالك بالإنترنت.'}</div>`;
-            }
+            }, 300);
         }
+    } catch(e) {
+        container.innerHTML = `<div class="text-red-500 text-center py-10 font-['Cairo']">${t.quranError || 'تعذر تحميل المصحف. تأكد من اتصالك بالإنترنت.'}</div>`;
+    }
+}
 
         function playAyahByIndex(index) {
             if(index < 0 || index >= currentAudioList.length) return;
@@ -20318,29 +20345,150 @@ document.addEventListener('click', (e) => {
   };
 
   const verseCache = new Map();
+  const failedVerseKeys = new Set();
+  const FALLBACK_VERSES = {};
+  let bulkCachePromise = null;
+
+  function getFromMushafCache(key) {
+    if (window.__mushafAyahsMap && window.__mushafAyahsMap.has(key)) {
+      return window.__mushafAyahsMap.get(key) || "";
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem("mushaf_ayahs_cache_v1") || "{}");
+      if (stored && stored[key]) {
+        window.__mushafAyahsMap = window.__mushafAyahsMap || new Map();
+        window.__mushafAyahsMap.set(key, stored[key]);
+        return stored[key];
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function warmUpMushafCacheInBackground() {
+    if (bulkCachePromise) return bulkCachePromise;
+
+    window.__mushafAyahsMap = window.__mushafAyahsMap || new Map();
+    let storedAyahs = {};
+    try {
+      storedAyahs = JSON.parse(localStorage.getItem("mushaf_ayahs_cache_v1") || "{}");
+    } catch (_) {
+      storedAyahs = {};
+    }
+
+    const neededSurahs = Array.from(
+      new Set(
+        DATA.map(item => Number(item.surah)).filter(sNum => {
+          if (!sNum) return false;
+          const sampleItem = DATA.find(x => Number(x.surah) === sNum);
+          const key = `${sNum}:${Number(sampleItem ? sampleItem.ayah : 1)}`;
+          return !getFromMushafCache(key);
+        })
+      )
+    );
+
+    if (neededSurahs.length === 0) {
+      bulkCachePromise = Promise.resolve(false);
+      return bulkCachePromise;
+    }
+
+    bulkCachePromise = Promise.all(
+      neededSurahs.map(sNum =>
+        fetch(`https://api.alquran.cloud/v1/surah/${sNum}/quran-uthmani`)
+          .then(res => (res && res.ok ? res.json() : null))
+          .then(data => {
+            if (!data || data.code !== 200 || !data.data || !Array.isArray(data.data.ayahs)) {
+              return 0;
+            }
+            let addedForSurah = 0;
+            data.data.ayahs.forEach(a => {
+              let cleanText = String(a.text || "");
+              if (sNum != 1 && sNum != 9 && Number(a.numberInSurah) === 1) {
+                cleanText = cleanText
+                  .replace(/^\s*ب[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*س[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*م[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*\s+(?:\S+\s+){2}\S+\s*/u, "")
+                  .trimStart();
+              }
+              const key = `${sNum}:${Number(a.numberInSurah)}`;
+              const trimmed = cleanText.trim();
+              if (trimmed) {
+                if (!window.__mushafAyahsMap.has(key)) {
+                  window.__mushafAyahsMap.set(key, trimmed);
+                  addedForSurah++;
+                }
+                if (!storedAyahs[key]) {
+                  storedAyahs[key] = trimmed;
+                }
+              }
+            });
+            return addedForSurah;
+          })
+          .catch(() => 0)
+      )
+    )
+      .then(counts => {
+        const totalAdded = counts.reduce((acc, n) => acc + n, 0);
+        if (totalAdded > 0) {
+          try {
+            localStorage.setItem("mushaf_ayahs_cache_v1", JSON.stringify(storedAyahs));
+          } catch (_) {}
+        }
+        return totalAdded > 0;
+      })
+      .catch(() => false);
+
+    return bulkCachePromise;
+  }
 
   function fetchQuranVerseFromApi(surah, ayah) {
     const key = `${Number(surah)}:${Number(ayah)}`;
+    const fromMushaf = getFromMushafCache(key);
+    if (fromMushaf) {
+      verseCache.set(key, fromMushaf);
+      return Promise.resolve(fromMushaf);
+    }
     if (verseCache.has(key)) {
       return Promise.resolve(verseCache.get(key));
     }
+    if (failedVerseKeys.has(key)) {
+      return Promise.resolve(FALLBACK_VERSES[key] || "");
+    }
 
-    const url = `https://api.alquran.cloud/v1/ayah/${key}/quran-uthmani`;
-    return fetch(url)
-      .then(res => res.json())
-      .then(data => {
-        const text = data && data.code === 200 && data.data && data.data.text ? String(data.data.text).trim() : "";
-        if (text) {
-          verseCache.set(key, text);
-        }
-        return text;
-      })
-      .catch(() => "");
+    return warmUpMushafCacheInBackground().then(() => {
+      const afterWarmup = getFromMushafCache(key);
+      if (afterWarmup) {
+        verseCache.set(key, afterWarmup);
+        return afterWarmup;
+      }
+
+      const url = `https://api.alquran.cloud/v1/ayah/${key}/quran-uthmani`;
+      return fetch(url)
+        .then(res => (res && res.ok ? res.json() : null))
+        .then(data => {
+          const text = data && data.code === 200 && data.data && data.data.text ? String(data.data.text).trim() : "";
+          if (text) {
+            verseCache.set(key, text);
+            return text;
+          }
+          failedVerseKeys.add(key);
+          return FALLBACK_VERSES[key] || "";
+        })
+        .catch(() => {
+          failedVerseKeys.add(key);
+          return FALLBACK_VERSES[key] || "";
+        });
+    });
   }
 
   function getQuranVerseText(surah, ayah) {
     const key = `${Number(surah)}:${Number(ayah)}`;
-    return verseCache.get(key) || "";
+    const fromMushaf = getFromMushafCache(key);
+    if (fromMushaf) {
+      verseCache.set(key, fromMushaf);
+      return fromMushaf;
+    }
+    if (verseCache.has(key)) {
+      return verseCache.get(key);
+    }
+    return FALLBACK_VERSES[key] || "";
   }
 
   function ensureModal() {
@@ -20491,7 +20639,6 @@ document.addEventListener('click', (e) => {
 
     const target = findSearchRowTarget();
     if (target && target.parent && target.parent.parentElement) {
-      // وضعه مباشرة بعد صف البحث كعنصر مستقل يأخذ عرضه الكامل دون أي قصّ
       if (btn.previousElementSibling !== target.parent) {
         target.parent.insertAdjacentElement("afterend", btn);
       }
@@ -20768,6 +20915,11 @@ document.addEventListener('click', (e) => {
 
     render();
     modal.style.display = "flex";
+    warmUpMushafCacheInBackground().then(updated => {
+      if (updated && modal.style.display !== "none") {
+        render();
+      }
+    });
 
     if (restoreCtx) {
       const listEl = document.getElementById("jdtList");
