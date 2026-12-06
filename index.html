@@ -8599,6 +8599,39 @@ initApp();
 
     <!-- Services & Athan Script -->
     <script>
+        function syncAutoAthanToggleUI(enabled) {
+            const toggleBg = document.getElementById('toggleBg');
+            if (!toggleBg) return;
+            if (enabled) {
+                toggleBg.classList.remove('bg-slate-400', 'bg-slate-700');
+                toggleBg.classList.add('!bg-emerald-600');
+            } else {
+                toggleBg.classList.remove('!bg-emerald-600');
+                toggleBg.classList.add('bg-slate-400');
+            }
+        }
+
+        function stopAthanAudio() {
+            if (currentAthanAudio) {
+                currentAthanAudio.pause();
+                currentAthanAudio.currentTime = 0;
+            }
+            isPlayingTest = false;
+            const testBtn = document.getElementById('testAthanBtn');
+            if (testBtn) {
+                testBtn.innerHTML = '🔊 اختبار صوت الأذان';
+                testBtn.style.backgroundColor = '';
+            }
+        }
+
+        function hideAdhanToast() {
+            const toast = document.getElementById('adhanToast');
+            if (toast) {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('-translate-y-20', 'opacity-0');
+            }
+        }
+
         function saveAthanSelection() {
             const select = document.getElementById('athanAudioSelect');
             if (select) {
@@ -8612,10 +8645,7 @@ initApp();
             if(modal) {
                 modal.classList.toggle('hidden');
                 if (modal.classList.contains('hidden')) {
-                    if (currentAthanAudio) {
-                        currentAthanAudio.pause();
-                        currentAthanAudio.currentTime = 0;
-                    }
+                    stopAthanAudio();
                 }
             }
         }
@@ -8646,6 +8676,7 @@ function toggleQuranSubHeader() {
         let prayerCheckInterval = null;
         let countdownInterval = null;
         let lastPlayedPrayer = "";
+        let adhanToastTimeout = null;
 
         document.addEventListener('click', function unlockAudio() {
             if (!currentAthanAudio) {
@@ -8653,6 +8684,7 @@ function toggleQuranSubHeader() {
                 currentAthanAudio.volume = 0;
                 currentAthanAudio.play().then(() => {
                     currentAthanAudio.pause();
+                    currentAthanAudio.currentTime = 0;
                     currentAthanAudio.volume = 1.0;
                 }).catch(e => console.log("Audio unlocked"));
             }
@@ -8665,11 +8697,29 @@ function toggleQuranSubHeader() {
                 if (athanSelect) athanSelect.value = savedAthan;
             }
 
+            const toast = document.getElementById('adhanToast');
+            if (toast) {
+                toast.style.cursor = 'pointer';
+                toast.addEventListener('click', () => {
+                    stopAthanAudio();
+                    hideAdhanToast();
+                    if (adhanToastTimeout) {
+                        clearTimeout(adhanToastTimeout);
+                        adhanToastTimeout = null;
+                    }
+                });
+            }
+
             const savedToggleState = localStorage.getItem('autoAthanEnabled');
             const toggleCheckbox = document.getElementById('autoAthanToggle');
-            
-            if (savedToggleState === 'true' && toggleCheckbox) {
-                toggleCheckbox.checked = true;
+            const isEnabled = savedToggleState === 'true';
+
+            if (toggleCheckbox) {
+                toggleCheckbox.checked = isEnabled;
+            }
+            syncAutoAthanToggleUI(isEnabled);
+
+            if (isEnabled && toggleCheckbox) {
                 autoAthanEnabled = true;
                 fetchPrayerTimes();
                 prayerCheckInterval = setInterval(checkPrayerTimeAndPlay, 15000);
@@ -8682,20 +8732,9 @@ function toggleQuranSubHeader() {
     const audioType = selectElement ? selectElement.value : 'makkah';
 
     if (typeof isPlayingTest !== 'undefined' && isPlayingTest) {
-        if (typeof currentAthanAudio !== 'undefined' && currentAthanAudio) {
-            currentAthanAudio.pause();
-            currentAthanAudio.currentTime = 0;
-        }
-        isPlayingTest = false;
-        if (btn) {
-            btn.innerHTML = '🔊 اختبار صوت الأذان';
-            btn.style.backgroundColor = ''; // العودة للون الأساسي
-        }
+        stopAthanAudio();
     } else {
-        if (typeof currentAthanAudio !== 'undefined' && currentAthanAudio) {
-            currentAthanAudio.pause();
-            currentAthanAudio.currentTime = 0;
-        }
+        stopAthanAudio();
 
         let audioFileName = 'athanMAK.mp3';
         if (audioType === 'madinah') {
@@ -8748,17 +8787,7 @@ function loadAthanOffset() {
         function toggleAutoAthan(checkbox) {
     autoAthanEnabled = checkbox.checked;
     localStorage.setItem('autoAthanEnabled', autoAthanEnabled);
-
-    const toggleBg = document.getElementById('toggleBg');
-    if (toggleBg) {
-        if (autoAthanEnabled) {
-            toggleBg.classList.remove('bg-slate-400', 'bg-slate-700');
-            toggleBg.classList.add('!bg-emerald-600');
-        } else {
-            toggleBg.classList.remove('!bg-emerald-600');
-            toggleBg.classList.add('bg-slate-400');
-        }
-    }
+    syncAutoAthanToggleUI(autoAthanEnabled);
 
     if (autoAthanEnabled) {
         alert('تم تفعيل تنبيهات الأذان التلقائية بنجاح وحفظ الإعداد.');
@@ -8766,6 +8795,8 @@ function loadAthanOffset() {
         if (prayerCheckInterval) clearInterval(prayerCheckInterval);
         prayerCheckInterval = setInterval(checkPrayerTimeAndPlay, 15000);
     } else {
+        stopAthanAudio();
+        hideAdhanToast();
         alert('تم إيقاف تنبيهات الأذان التلقائية.');
         if (prayerCheckInterval) clearInterval(prayerCheckInterval);
         if (countdownInterval) clearInterval(countdownInterval);
@@ -8860,9 +8891,9 @@ function loadAthanOffset() {
                 toast.classList.remove('-translate-y-20', 'opacity-0');
                 toast.classList.add('translate-y-0', 'opacity-100');
 
-                setTimeout(() => {
-                    toast.classList.remove('translate-y-0', 'opacity-100');
-                    toast.classList.add('-translate-y-20', 'opacity-0');
+                if (adhanToastTimeout) clearTimeout(adhanToastTimeout);
+                adhanToastTimeout = setTimeout(() => {
+                    hideAdhanToast();
                 }, 60000);
             }
         }
@@ -8884,25 +8915,18 @@ function loadAthanOffset() {
         'العشاء': timings.Isha
     };
 
-    // 1. جلب قيمة الدقائق المختارة من الذاكرة (افتراضياً 0 إذا لم يختار المستخدم)
     const offsetMinutes = parseInt(localStorage.getItem('athanOffsetMinutes') || '0', 10);
 
     for (const [prayer, time] of Object.entries(prayersMap)) {
         if (!time) continue;
 
-        // تحويل وقت الصلاة الأصلي (مثلا "17:42") إلى إجمالي الدقائق
         const [pHour, pMin] = time.split(':').map(Number);
         const totalPrayerMins = (pHour * 60) + pMin;
-
-        // طرح الدقائق المختارة للحصول على وقت التنبيه المستهدف
-        const targetMinsTotal = totalPrayerMins - offsetMinutes;
+        const targetMinsTotal = (((totalPrayerMins - offsetMinutes) % 1440) + 1440) % 1440;
         const targetHour = Math.floor(targetMinsTotal / 60);
         const targetMin = targetMinsTotal % 60;
-        
-        // تنسيق الوقت المستهدف بنفس شكل currentTime (HH:MM)
         const adjustedTargetTime = `${String(targetHour).padStart(2, '0')}:${String(targetMin).padStart(2, '0')}`;
 
-        // المقارنة الآن أصبحت مع الوقت المعدل (قبل الأذان بالدقائق المختارة)
         if (adjustedTargetTime === currentTime && lastPlayedPrayer !== `${prayer}-${currentTime}`) {
             lastPlayedPrayer = `${prayer}-${currentTime}`;
             showAdhanToast(prayer);
@@ -8914,15 +8938,14 @@ function loadAthanOffset() {
             if (audioType === 'madinah') audioFileName = 'athanMAD.mp3';
             if (audioType === 'riyadh') audioFileName = 'athanRiyadh.mp3';
 
-            if (currentAthanAudio) {
-                currentAthanAudio.pause();
-            }
+            stopAthanAudio();
             currentAthanAudio = new Audio(audioFileName);
             currentAthanAudio.play().catch(e => console.log("خطأ في تشغيل صوت الأذان:", e));
         }
     }
 }
-
+    </script>
+<script>
         let qiblaHeading = 115.1;
 let isCompassListening = false;
 
