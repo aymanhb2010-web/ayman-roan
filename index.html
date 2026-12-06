@@ -3306,7 +3306,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.5.4</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.5.5</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -11385,7 +11385,7 @@ document.addEventListener('click', (e) => {
     }
 })();
 (() => {
-    const APP_VERSION = "v1.5.4";
+    const APP_VERSION = "v1.5.5";
     const STORAGE_KEY = "app_perf_mode";
     const VALID_MODES = ["auto", "full", "lite"];
 
@@ -11536,10 +11536,22 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v1.5.4";
+    const CURRENT_VERSION = window.APP_VERSION || "v1.5.5";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
+        {
+            version: "v1.5.5",
+            date: "2026-12-06",
+            title: "نوافذ الدعاء والاستعاذة، تطوير تنبيهات الأذان، وتحسين تسجيل الإنجاز والترتيب",
+            summary: "إعادة هيكلة نوافذ الدعاء والاستعاذة، وتحسين التفاعل مع إشعار الأذان وثبات حالة زر التفعيل، وضبط تسجيل الإنجاز وتوحيد الترتيب.",
+            changes: [
+                "تنقيح محتوى نافذة الدعاء (وإذا سألك عبادي عني...) ونافذة الاستعاذة والتركيز على الأدعية والأوامر المباشرة.",
+                "ربط إشعار الأذان بالإيقاف الفوري للصوت عند النقر وضبط حساب فروق الدقائق، مع الحفاظ على لون زر التفعيل الأخضر بعد التحديث.",
+                "تحسين تسجيل الإنجاز ومنع قفز الصفحة أثناء الإدخال مع الحفاظ على موضع التمرير تلقائياً.",
+                "توحيد بيانات المتصدرين ومنع التكرار لضمان تطابق الترتيب بين البطاقة الخارجية والقائمة الكاملة."
+            ]
+        },
         {
             version: "v1.5.4",
             date: "2026-11-30",
