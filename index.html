@@ -4958,6 +4958,9 @@ window.dedupeLeaderboardPlayers = function(list) {
         }
 
         function addEntry(e) {
+            if (e) e.preventDefault();
+            const prevScrollY = window.scrollY;
+
             if (!ensureReaderName()) return;
             const type = document.getElementById('entryType').value;
 
@@ -5082,6 +5085,10 @@ window.dedupeLeaderboardPlayers = function(list) {
                     if (typeof onEntryTypeChange === 'function') onEntryTypeChange(type);
                 }
             }
+
+            requestAnimationFrame(() => {
+                window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+            });
         }
 
         function selectEntryTypePill(type) {
@@ -9526,47 +9533,54 @@ document.addEventListener('DOMContentLoaded', () => {
             })
             .filter(p => p.points > 0);
 
-        players.sort((a, b) => b.points - a.points);
+        const mergedMap = new Map();
+        for (const p of players) {
+            const key = String((p && p.id) || '').trim();
+            if (!key) continue;
+            const isCurrent = myMutanafisId && p && p.id === myMutanafisId;
+            if (!mergedMap.has(key)) {
+                mergedMap.set(key, { ...p });
+            } else {
+                const prev = mergedMap.get(key);
+                const prevIsCurrent = myMutanafisId && prev && prev.id === myMutanafisId;
+                const best = isCurrent
+                    ? { ...prev, ...p, id: p.id }
+                    : (prevIsCurrent
+                        ? { ...p, ...prev, id: prev.id }
+                        : ((Number(p.points || 0) >= Number(prev.points || 0)) ? { ...prev, ...p } : { ...p, ...prev }));
+                best.points = Math.max(Number(prev.points || 0), Number(p.points || 0));
+                best.verses = Math.max(Number(prev.verses || 0), Number(p.verses || 0));
+                best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(p.readingVerses || 0));
+                best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(p.reviewSurahs || 0));
+                best.khatmat = Math.max(Number(prev.khatmat || 0), Number(p.khatmat || 0));
+                mergedMap.set(key, best);
+            }
+        }
+
+        const uniquePlayers = Array.from(mergedMap.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+        const rankedPlayers = typeof dedupeLeaderboardPlayers === 'function'
+            ? dedupeLeaderboardPlayers(uniquePlayers)
+            : uniquePlayers;
 
         window.latestLeaderboardState = {
-            players: players,
+            players: rankedPlayers,
             myId: myMutanafisId
         };
         if (typeof updateLeaderboardModalGreeting === 'function') {
             updateLeaderboardModalGreeting();
         }
 
-        const myIndex = players.findIndex(p => myMutanafisId && p.id === myMutanafisId);
-        if (myIndex !== -1 && players[myIndex].points > 0) {
+        const myIndex = rankedPlayers.findIndex(p => myMutanafisId && p.id === myMutanafisId);
+        if (myIndex !== -1 && rankedPlayers[myIndex].points > 0) {
             if (rankEl) rankEl.innerText = getArabicRankText(myIndex + 1);
-            if (pointsEl) pointsEl.innerText = fmt(players[myIndex].points);
+            if (pointsEl) pointsEl.innerText = fmt(rankedPlayers[myIndex].points);
         } else {
             if (rankEl) rankEl.innerText = "غير مصنف"; // أو "—"
             if (pointsEl) pointsEl.innerText = "0";
         }
 
         if (listEl) {
-            const mergedMap = new Map();
-            for (const p of (Array.isArray(players) ? players : [])) {
-                const key = String((p && p.id) || '').trim();
-                if (!key) continue;
-                const isCurrent = myMutanafisId && p && p.id === myMutanafisId;
-                if (!mergedMap.has(key)) {
-                    mergedMap.set(key, { ...p });
-                } else {
-                    const prev = mergedMap.get(key);
-                    const prevIsCurrent = myMutanafisId && prev && prev.id === myMutanafisId;
-                    const best = isCurrent ? { ...prev, ...p, id: p.id } : (prevIsCurrent ? { ...p, ...prev, id: prev.id } : ((Number(p.points || 0) >= Number(prev.points || 0)) ? { ...prev, ...p } : { ...p, ...prev }));
-                    best.points = Math.max(Number(prev.points || 0), Number(p.points || 0));
-                    best.verses = Math.max(Number(prev.verses || 0), Number(p.verses || 0));
-                    best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(p.readingVerses || 0));
-                    best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(p.reviewSurahs || 0));
-                    best.khatmat = Math.max(Number(prev.khatmat || 0), Number(p.khatmat || 0));
-                    mergedMap.set(key, best);
-                }
-            }
-            const uniquePlayers = Array.from(mergedMap.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
-            const top10 = dedupeLeaderboardPlayers(uniquePlayers).slice(0, 10);
+            const top10 = rankedPlayers.slice(0, 10);
             if (top10.length === 0) {
                 listEl.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">لا توجد نقاط مسجلة بعد.. ابدأ الآن وتصدّر القائمة! 🚀</div>`;
                 return;
