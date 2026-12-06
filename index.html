@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
@@ -11892,7 +11892,7 @@ document.addEventListener('click', (e) => {
       const body = document.createElement("p");
       body.className = "text-xs sm:text-sm text-slate-100 whitespace-pre-line leading-relaxed";
       body.textContent = item.message;
-      const rep = document.createElement("button"); rep.type = "button"; rep.className = "text-[11px] text-slate-400 hover:text-amber-300 cursor-pointer"; rep.textContent = "إبلاغ"; rep.onclick = async () => { rep.disabled = true; rep.textContent = "تم التنبيه"; await sb.rpc("report_opinion", { row_id: item.id }); const msgText = "🚨 بلاغ جديد في آراء المتنافسين\n👤 الكاتب: " + (item.author_name || "مشارك") + "\n💬 النص: " + (item.message || ""); fetch("https://api.telegram.org/bot" + ((window.AYMAN_REPORT_CONFIG && window.AYMAN_REPORT_CONFIG.token) || "") + "/sendMessage", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: ((window.AYMAN_REPORT_CONFIG && window.AYMAN_REPORT_CONFIG.chatId) || ""), text: msgText }) }).catch(() => {}); }; head.append(who, rep);
+      const rep = document.createElement("button"); rep.type = "button"; rep.className = "text-[11px] text-slate-400 hover:text-amber-300 cursor-pointer"; rep.textContent = "إبلاغ"; rep.onclick = async () => { rep.disabled = true; rep.textContent = "تم التنبيه"; await sb.rpc("report_opinion", { row_id: item.id }); const msgText = "🚨 بلاغ جديد في آراء المتنافسين\n👤 الكاتب: " + (item.author_name || "مشارك") + "\n💬 النص: " + (item.message || ""); fetch("/api/send-report", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chatId: ((window.AYMAN_REPORT_CONFIG && window.AYMAN_REPORT_CONFIG.chatId) || ""), text: msgText }) }).catch(() => {}); }; head.append(who, rep);
       card.append(head, body);
       listEl.appendChild(card);
     });
@@ -21467,3 +21467,4 @@ window.dismissAdhanToast = function dismissAdhanToast() {
 </script>
 </body>
 </html>
+
