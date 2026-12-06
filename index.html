@@ -5422,8 +5422,55 @@ window.dedupeLeaderboardPlayers = function(list) {
             });
             const uniqueCompletedHifz = [...new Set(completedHifzSurahs.map(e => e.surah))].length;
 
-            const totalHifzVerses = entries.filter(e => e.type === 'حفظ').reduce((acc, curr) => acc + Math.abs(curr.count || 0), 0);
-            const completedJuz = Math.min(30, Math.floor(totalHifzVerses / 208));
+            // حساب آيات الحفظ بدقة من سجلات الحفظ مع دمج النطاقات المتداخلة لكل سورة
+            const hifzRangesBySurah = new Map();
+            entries.forEach(e => {
+                if (e.type !== 'حفظ' || !e.surah) return;
+                const s = surahsData.find(sur => sur.name === e.surah);
+                const maxVerses = (s && s.total) ? s.total : Infinity;
+                let fromAyah = Number(e.from);
+                let toAyah = Number(e.to);
+
+                if (!Number.isFinite(fromAyah) || !Number.isFinite(toAyah)) {
+                    const fallbackCount = Math.abs(Number(e.count) || 0);
+                    if (fallbackCount > 0) {
+                        fromAyah = 1;
+                        toAyah = Math.min(maxVerses, fallbackCount);
+                    } else {
+                        return;
+                    }
+                }
+
+                const startA = Math.max(1, Math.min(fromAyah, toAyah));
+                const endA = Math.min(maxVerses, Math.max(fromAyah, toAyah));
+                if (endA < startA) return;
+
+                if (!hifzRangesBySurah.has(e.surah)) {
+                    hifzRangesBySurah.set(e.surah, []);
+                }
+                hifzRangesBySurah.get(e.surah).push([startA, endA]);
+            });
+
+            let uniqueHifzVerses = 0;
+            hifzRangesBySurah.forEach(ranges => {
+                ranges.sort((a, b) => a[0] - b[0]);
+                const merged = [ranges[0]];
+                for (let r = 1; r < ranges.length; r++) {
+                    const prev = merged[merged.length - 1];
+                    const curr = ranges[r];
+                    if (curr[0] <= prev[1] + 1) {
+                        prev[1] = Math.max(prev[1], curr[1]);
+                    } else {
+                        merged.push(curr);
+                    }
+                }
+                merged.forEach(([sA, eA]) => {
+                    uniqueHifzVerses += (eA - sA + 1);
+                });
+            });
+
+            const totalHifzVerses = uniqueHifzVerses;
+            const completedJuz = Math.min(30, Math.floor(totalHifzVerses / (totalQuran / 30)));
 
             let recitationLevel = "برونزي";
             if (totalVersesAll > 15000) recitationLevel = "أسطوري ⭐";
