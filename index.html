@@ -8689,36 +8689,45 @@ window.expandedChartInstance = null;
 window.activeExpandedSourceCanvasId = null;
 
 window.closeExpandedChartModal = function closeExpandedChartModal() {
-    const modal = document.getElementById('expandedChartModal');
-    if (window.expandedChartInstance) {
-        window.expandedChartInstance.destroy();
-        window.expandedChartInstance = null;
-    }
-    window.activeExpandedSourceCanvasId = null;
-    if (modal) {
-        modal.classList.add('hidden');
-    }
-    document.body.classList.remove('overflow-hidden');
+  const modal = document.getElementById('expandedChartModal');
+  if (window.expandedChartInstance) {
+    window.expandedChartInstance.destroy();
+    window.expandedChartInstance = null;
+  }
+  window.activeExpandedSourceCanvasId = null;
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.style.display = 'none';
+  }
+  document.body.classList.remove('overflow-hidden');
 };
 
 window.openExpandedChartModal = function openExpandedChartModal(sourceCanvasId, titleText) {
-    const sourceCanvas = document.getElementById(sourceCanvasId);
-    const modal = document.getElementById('expandedChartModal');
-    const titleEl = document.getElementById('expandedChartTitle');
-    const targetCanvas = document.getElementById('expandedChartCanvas');
+  const sourceCanvas = document.getElementById(sourceCanvasId);
+  const modal = document.getElementById('expandedChartModal');
+  const titleEl = document.getElementById('expandedChartTitle');
+  const targetCanvas = document.getElementById('expandedChartCanvas');
 
-    if (!sourceCanvas || !modal || !targetCanvas || typeof Chart === 'undefined') return;
+  if (!sourceCanvas || !modal || !targetCanvas || typeof Chart === 'undefined') return;
 
-    const sourceChart = Chart.getChart ? Chart.getChart(sourceCanvas) : null;
-    if (!sourceChart) return;
+  const sourceChart = Chart.getChart ? Chart.getChart(sourceCanvas) : null;
+  if (!sourceChart) return;
 
-    if (titleEl) {
-        titleEl.textContent = titleText || 'عرض الشارت';
-    }
+  if (titleEl) {
+    titleEl.textContent = titleText || 'عرض الشارت';
+  }
 
-    window.activeExpandedSourceCanvasId = sourceCanvasId;
-    modal.classList.remove('hidden');
-    document.body.classList.add('overflow-hidden');
+  if (modal.parentElement !== document.body) {
+    document.body.appendChild(modal);
+  }
+
+  window.activeExpandedSourceCanvasId = sourceCanvasId;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  modal.style.display = 'flex';
+  modal.style.zIndex = '99998';
+  document.body.classList.add('overflow-hidden');
 
     if (window.expandedChartInstance) {
         window.expandedChartInstance.destroy();
@@ -10211,9 +10220,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     window.shareLeaderboardAchievement = async function() {
+        const btn = document.getElementById('btnShareLeaderboard');
+        const origHtml = btn ? btn.innerHTML : '';
+        const tpl = document.getElementById('exportLeaderboardCardTemplate');
+        const htmlEl = document.documentElement;
+        const originalTheme = htmlEl.className;
+        const prevParent = tpl ? tpl.parentNode : null;
+        const prevNextSibling = tpl ? tpl.nextSibling : null;
+        const prevStyleAttr = tpl ? tpl.getAttribute('style') : null;
+
         try {
-            const btn = document.getElementById('btnShareLeaderboard');
-            const origHtml = btn ? btn.innerHTML : '';
             if (btn) btn.innerHTML = '<span>⏳</span><span>جاري تجهيز بطاقة الشرف...</span>';
 
             const state = window.latestLeaderboardState || { players: [], myId: myMutanafisId };
@@ -10308,23 +10324,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
 
-            const tpl = document.getElementById('exportLeaderboardCardTemplate');
             const shareText = `🏆 لوحة شرف المُتَنَافِسِينَ في القرآن الكريم!
 حقق (${myName}) ${getArabicRankText(myRank)} بمجموع ${fmt(myPoints)} نقطة ✨
 شاركنا التنافس في حفظ ومراجعة القرآن الكريم:
 ${window.location.href}`;
 
             if (typeof html2canvas !== 'undefined' && tpl) {
-                const htmlEl = document.documentElement;
-                const originalTheme = htmlEl.className;
                 htmlEl.classList.remove('theme-light', 'theme-sepia');
                 htmlEl.classList.add('theme-dark', 'dark');
+
+                document.body.appendChild(tpl);
+                tpl.style.setProperty('display', 'flex', 'important');
+                tpl.style.setProperty('flex-direction', 'column', 'important');
+                tpl.style.setProperty('justify-content', 'space-between', 'important');
+                tpl.style.setProperty('position', 'fixed', 'important');
+                tpl.style.setProperty('left', '-9999px', 'important');
+                tpl.style.setProperty('top', '0', 'important');
+                tpl.style.setProperty('width', '640px', 'important');
+                tpl.style.setProperty('height', 'auto', 'important');
+                tpl.style.setProperty('opacity', '1', 'important');
 
                 const canvas = await html2canvas(tpl, {
                     scale: 2,
                     backgroundColor: '#090d16',
                     useCORS: true,
+                    allowTaint: false,
                     onclone: (clonedDoc) => {
+                        const ct = clonedDoc.getElementById('exportLeaderboardCardTemplate');
+                        if (ct) {
+                            ct.style.position = 'static';
+                            ct.style.left = '0';
+                            ct.style.display = 'flex';
+                            ct.style.opacity = '1';
+                        }
                         const badges = clonedDoc.querySelectorAll('.badge-fix');
                         badges.forEach(el => {
                             el.style.paddingTop = '6px';
@@ -10337,6 +10369,7 @@ ${window.location.href}`;
                         });
                     }
                 });
+
                 htmlEl.className = originalTheme;
 
                 const dataUrl = canvas.toDataURL('image/png');
@@ -10344,37 +10377,44 @@ ${window.location.href}`;
                 const blob = await res.blob();
                 const file = new File([blob], 'Mutanafisun_Top10.png', { type: 'image/png' });
 
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    await navigator.share({
-                        title: 'لوحة شرف المُتَنَافِسِينَ',
-                        text: shareText,
-                        files: [file]
-                    });
-                } else if (navigator.share) {
-                    await navigator.share({
-                        title: 'لوحة شرف المُتَنَافِسِينَ',
-                        text: shareText,
-                        url: window.location.href
-                    });
-                } else {
-                    const link = document.createElement('a');
-                    link.download = 'Mutanafisun_Top10.png';
-                    link.href = dataUrl;
-                    link.click();
-                    if (navigator.clipboard) {
-                        await navigator.clipboard.writeText(shareText);
+                if (!window.__mutanafisunSharingInProgress && navigator.canShare && navigator.canShare({ files: [file] })) {
+                    window.__mutanafisunSharingInProgress = true;
+                    try {
+                        await navigator.share({
+                            title: 'لوحة شرف المُتَنَافِسِينَ',
+                            text: shareText,
+                            files: [file]
+                        });
+                        return;
+                    } catch (shareErr) {
+                        if (shareErr && shareErr.name === 'AbortError') return;
+                    } finally {
+                        window.__mutanafisunSharingInProgress = false;
                     }
-                    alert('📸 تم حفظ صورة لوحة الشرف ونسخ نص المشاركة بنجاح!');
                 }
-            } else if (navigator.share) {
-                await navigator.share({ title: 'لوحة شرف المُتَنَافِسِينَ', text: shareText, url: window.location.href });
-            }
 
-            if (btn) btn.innerHTML = origHtml;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    try {
+                        await navigator.clipboard.writeText(shareText);
+                    } catch (_) {}
+                }
+                window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank', 'noopener,noreferrer');
+            }
         } catch (err) {
             console.error('Error sharing leaderboard:', err);
-            const btn = document.getElementById('btnShareLeaderboard');
-            if (btn) btn.innerHTML = '<span>📲</span><span>مشاركة ترتيبي ولوحة الشرف</span>';
+        } finally {
+            htmlEl.className = originalTheme;
+            if (tpl) {
+                if (prevStyleAttr !== null) {
+                    tpl.setAttribute('style', prevStyleAttr);
+                } else {
+                    tpl.removeAttribute('style');
+                }
+                if (prevParent) {
+                    prevParent.insertBefore(tpl, prevNextSibling);
+                }
+            }
+            if (btn && origHtml) btn.innerHTML = origHtml;
         }
     };
 </script>
@@ -11934,19 +11974,25 @@ document.addEventListener('click', (e) => {
     }
 
     window.openReleaseModal = () => {
-        renderReleaseModal();
-        const modal = document.getElementById("releaseModal");
-        if (!modal) return;
-        modal.classList.remove("hidden");
-        modal.classList.add("flex");
-    };
+  renderReleaseModal();
+  const modal = document.getElementById("releaseModal");
+  if (!modal) return;
+  if (modal.parentElement !== document.body) {
+    document.body.appendChild(modal);
+  }
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  modal.style.display = "flex";
+  modal.style.zIndex = "99998";
+};
 
-    window.closeReleaseModal = () => {
-        const modal = document.getElementById("releaseModal");
-        if (!modal) return;
-        modal.classList.add("hidden");
-        modal.classList.remove("flex");
-    };
+window.closeReleaseModal = () => {
+  const modal = document.getElementById("releaseModal");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  modal.style.display = "none";
+};
 
     window.dismissReleaseToast = () => {
         const toast = document.getElementById("releaseToast");
