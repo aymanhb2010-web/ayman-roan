@@ -2507,6 +2507,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   }
 }
 
+/* الوضع العائم فوق مُتَنَافِسُونَ */
 #pwa-install-wrap:not(.pwa-docked) {
   position: fixed !important;
   top: 158px !important;
@@ -2556,50 +2557,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   display: none !important;
 }
 
-#pwa-bottom-install-box {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 14px auto 18px;
-  padding: 0 16px;
-  box-sizing: border-box;
-}
-
-#pwa-bottom-install-btn:not(.hidden) {
-  position: relative !important;
-  overflow: hidden !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 8px !important;
-  padding: 8px 16px !important;
-  border-radius: 9999px !important;
-  border: 1px solid rgba(251, 191, 36, 0.45) !important;
-  background: rgba(15, 23, 42, 0.92) !important;
-  color: #fcd34d !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  animation: pwaIconNudgeGlow 3.6s ease-in-out infinite !important;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
-  cursor: pointer;
-}
-
-#pwa-bottom-install-btn:not(.hidden)::after {
-  content: "" !important;
-  position: absolute !important;
-  inset: 0 !important;
-  width: 55% !important;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(253, 224, 71, 0.45),
-    transparent
-  ) !important;
-  animation: pwaIconSheen 3.6s ease-in-out infinite !important;
-  pointer-events: none !important;
-}
-
+/* الوضع الثابت في منتصف الأسفل بعد الضغط على × (زر واحد فقط) */
 #pwa-install-wrap.pwa-docked {
   position: relative !important;
   inset: auto !important;
@@ -2633,20 +2591,35 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   color: #fcd34d !important;
   font-size: 13px !important;
   font-weight: 700 !important;
+  animation: pwaIconNudgeGlow 3.6s ease-in-out infinite !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
 }
 
-#pwa-install-wrap.pwa-docked #pwa-install-btn:not(.hidden)::after,
-#pwa-install-wrap.pwa-docked #pwa-install-close {
-  display: none !important;
+#pwa-install-wrap.pwa-docked #pwa-install-btn:not(.hidden)::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 55% !important;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(253, 224, 71, 0.45),
+    transparent
+  ) !important;
+  animation: pwaIconSheen 3.6s ease-in-out infinite !important;
+  pointer-events: none !important;
 }
 
 #pwa-install-wrap.pwa-docked .pwa-docked-label {
   display: inline !important;
 }
 
-/* زر الإغلاق × بحجم أصغر ومتناسق مع أيقونة التثبيت */
+#pwa-install-wrap.pwa-docked #pwa-install-close {
+  display: none !important;
+}
+
+/* زر الإغلاق × أصغر ومتناسق مع الأيقونة */
 #pwa-install-close {
   position: absolute !important;
   top: -5px !important;
@@ -22219,11 +22192,13 @@ window.dismissAdhanToast = function dismissAdhanToast() {
     const installBtn = document.getElementById('pwa-install-btn');
     if (!installBtn) return;
 
+    // إزالة أي زر سفلي قديم مكرر إن وُجد
+    document.getElementById('pwa-bottom-install-box')?.remove();
+
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
 
-    // مع كل رفرش نرجع الأيقونة العائمة لوضعها الطبيعي فوق العنوان
     sessionStorage.removeItem('pwaFloatingDocked');
 
     if (!installBtn.querySelector('.pwa-docked-label')) {
@@ -22261,31 +22236,21 @@ window.dismissAdhanToast = function dismissAdhanToast() {
       wrap.appendChild(closeBtn);
     }
 
-    // إنشاء الزر الثابت في الأسفل ليبقى موجوداً حتى بعد إغلاق الأيقونة العائمة أو عمل رفرش
-    let bottomBox = document.getElementById('pwa-bottom-install-box');
-    let bottomBtn = document.getElementById('pwa-bottom-install-btn');
-    if (!bottomBox) {
-      bottomBox = document.createElement('div');
-      bottomBox.id = 'pwa-bottom-install-box';
+    const hideInstalledControls = () => {
+      wrap.classList.add('pwa-installed-hide');
+      installBtn.classList.add('hidden');
+      window.__pwaInstallPrompt = null;
+    };
 
-      bottomBtn = document.createElement('button');
-      bottomBtn.id = 'pwa-bottom-install-btn';
-      bottomBtn.type = 'button';
-      bottomBtn.className = 'hidden';
-      bottomBtn.innerHTML = `
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 3v12" />
-          <path d="m7 10 5 5 5-5" />
-          <path d="M5 21h14" />
-        </svg>
-        <span>تثبيت التطبيق</span>
-      `;
-
-      bottomBox.appendChild(bottomBtn);
-      document.body.appendChild(bottomBox);
+    if (isStandalone) {
+      hideInstalledControls();
+      return;
     }
 
-    const triggerInstall = async () => {
+    wrap.classList.remove('pwa-docked');
+    installBtn.classList.remove('hidden');
+
+    installBtn.addEventListener('click', async () => {
       const promptEvent = window.__pwaInstallPrompt;
       if (promptEvent) {
         promptEvent.prompt();
@@ -22303,27 +22268,8 @@ window.dismissAdhanToast = function dismissAdhanToast() {
           ? 'لتثبيت التطبيق على آيفون/آيباد:\n1. اضغط على زر المشاركة (المربع والسهم للأعلى) في أسفل المتصفح.\n2. اختر "إضافة إلى الصفحة الرئيسية" (Add to Home Screen).'
           : 'لتثبيت التطبيق على جهازك:\n1. اضغط على أيقونة التثبيت في شريط العنوان بالأعلى (أو قائمة المتصفح ⋮ / ⋯).\n2. اختر "تثبيت التطبيق" أو "الإضافة إلى الشاشة الرئيسية".'
       );
-    };
+    });
 
-    const hideInstalledControls = () => {
-      wrap.classList.add('pwa-installed-hide');
-      bottomBox.classList.add('pwa-installed-hide');
-      installBtn.classList.add('hidden');
-      bottomBtn.classList.add('hidden');
-      window.__pwaInstallPrompt = null;
-    };
-
-    if (isStandalone) {
-      hideInstalledControls();
-      return;
-    }
-
-    wrap.classList.remove('pwa-docked');
-    installBtn.classList.remove('hidden');
-    bottomBtn.classList.remove('hidden');
-
-    installBtn.addEventListener('click', triggerInstall);
-    bottomBtn.addEventListener('click', triggerInstall);
     window.addEventListener('appinstalled', hideInstalledControls);
   })();
 </script>
