@@ -1,4 +1,4 @@
-﻿const APP_VERSION = 'mutanafisun-pwa-v1.5.4';
+﻿const APP_VERSION = 'mutanafisun-pwa-v1.5.5';
 const CORE_CACHE = `${APP_VERSION}-core`;
 const RUNTIME_CACHE = `${APP_VERSION}-runtime`;
 
@@ -8,16 +8,6 @@ const ASSETS_TO_CACHE = [
   './manifest.json',
   './preview.png'
 ];
-
-function isCoreAsset(pathname) {
-  return ASSETS_TO_CACHE.some((asset) => {
-    if (asset === './') {
-      return pathname === '/' || pathname.endsWith('/index.html');
-    }
-    const cleanPath = asset.replace(/^\.\//, '');
-    return pathname === `/${cleanPath}` || pathname.endsWith(`/${cleanPath}`);
-  });
-}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -48,28 +38,38 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // تجاهل الطلبات غير المدعومة مثل chrome-extension
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  // عدم حجز طلبات Supabase أو Telegram أو api.alquran.cloud في الكاش
+  if (
+    url.hostname.includes('supabase.co') ||
+    url.hostname.includes('api.telegram.org') ||
+    url.hostname.includes('api.alquran.cloud')
+  ) {
+    return;
+  }
 
-  // عدم حجز طلبات Supabase أو واجهات البيانات الخارجية في الكاش حتى تبقى حية ومحدّثة
-  if (url.hostname.includes('supabase.co') || url.hostname.includes('api.telegram.org')) {
+  // ترك الطلبات الخارجية غير الأساسية تمر مباشرة للمتصفح دون اعتراض
+  if (url.origin !== self.location.origin) {
     return;
   }
 
   event.respondWith(
-    fetch(request)
-      .then((res) => {
+    (async () => {
+      try {
+        const res = await fetch(request);
         if (res && res.ok && res.type === 'basic') {
           const resClone = res.clone();
-          const targetCache = isCoreAsset(url.pathname) ? CORE_CACHE : RUNTIME_CACHE;
+          const isCoreAsset = ASSETS_TO_CACHE.some((asset) => {
+            const cleanAsset = asset === './' ? '/' : asset.replace(/^\.\//, '/');
+            return url.pathname.endsWith(cleanAsset) || (asset === './' && url.pathname.endsWith('/'));
+          });
+          const targetCache = isCoreAsset ? CORE_CACHE : RUNTIME_CACHE;
 
           caches.open(targetCache)
             .then((cache) => cache.put(request, resClone))
             .catch(() => {});
         }
         return res;
-      })
-      .catch(async () => {
+      } catch {
         const cached = await caches.match(request);
         if (cached) return cached;
 
@@ -83,6 +83,7 @@ self.addEventListener('fetch', (event) => {
           statusText: 'Service Unavailable',
           headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
-      })
+      }
+    })()
   );
 });
