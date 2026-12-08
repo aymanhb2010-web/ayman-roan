@@ -2534,34 +2534,85 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     font-weight: 800;
 }
 
-@keyframes pwaInstallNudge {
-  0%, 70%, 100% {
+@keyframes pwaIconNudgeGlow {
+  0%, 68%, 100% {
     transform: translateY(0) rotate(0deg) scale(1);
+    box-shadow:
+      0 0 0 0 rgba(251, 191, 36, 0.35),
+      0 6px 18px rgba(0, 0, 0, 0.4);
   }
-  75% {
-    transform: translateY(-3px) rotate(-2deg) scale(1.03);
+  74% {
+    transform: translateY(-2px) rotate(-6deg) scale(1.07);
+    box-shadow:
+      0 0 0 6px rgba(251, 191, 36, 0.14),
+      0 0 18px rgba(251, 191, 36, 0.45);
   }
-  80% {
-    transform: translateY(-3px) rotate(2deg) scale(1.03);
+  79% {
+    transform: translateY(-2px) rotate(6deg) scale(1.07);
+    box-shadow:
+      0 0 0 9px rgba(251, 191, 36, 0.05),
+      0 0 22px rgba(251, 191, 36, 0.5);
   }
-  85% {
-    transform: translateY(-2px) rotate(-1.5deg) scale(1.02);
+  84% {
+    transform: translateY(-1px) rotate(-4deg) scale(1.04);
   }
-  90% {
-    transform: translateY(-1px) rotate(1.5deg) scale(1.01);
+  89% {
+    transform: translateY(-1px) rotate(4deg) scale(1.02);
+  }
+}
+
+@keyframes pwaIconSheen {
+  0%, 62% {
+    transform: translateX(-160%) skewX(-25deg);
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.85;
+  }
+  92%, 100% {
+    transform: translateX(220%) skewX(-25deg);
+    opacity: 0;
   }
 }
 
 #pwa-install-btn:not(.hidden) {
+  position: relative !important;
+  overflow: hidden !important;
   display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   transform-origin: center center !important;
-  animation: pwaInstallNudge 3.5s ease-in-out infinite !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  animation: pwaIconNudgeGlow 3.6s ease-in-out infinite !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+#pwa-install-btn:not(.hidden)::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 55% !important;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(253, 224, 71, 0.45),
+    transparent
+  ) !important;
+  animation: pwaIconSheen 3.6s ease-in-out infinite !important;
+  pointer-events: none !important;
 }
 
 #pwa-install-btn:not(.hidden):hover,
 #pwa-install-btn:not(.hidden):focus-visible {
   animation: none !important;
-  transform: translateY(-2px) scale(1.03) !important;
+  transform: translateY(-2px) scale(1.08) !important;
+  border-color: rgba(251, 191, 36, 0.85) !important;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.45) !important;
+}
+
+#pwa-install-btn:not(.hidden):hover::after {
+  animation: none !important;
+  opacity: 0 !important;
 }
 
 </style>
@@ -22064,13 +22115,18 @@ window.dismissAdhanToast = function dismissAdhanToast() {
 })();
 </script>
 <!-- زر تثبيت التطبيق المخصص (يظهر دائماً خارج وضع التطبيق المثبت) -->
-<button id="pwa-install-btn"
+<button
+  id="pwa-install-btn"
   type="button"
-  class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-5 py-3 rounded-full bg-slate-900/95 text-amber-300 border border-amber-400/50 shadow-lg shadow-black/70 backdrop-blur-md text-sm font-bold transition-transform hover:scale-105 active:scale-95">
-  <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3"/>
+  title="تثبيت التطبيق"
+  aria-label="تثبيت التطبيق"
+  class="hidden p-2.5 rounded-full border border-slate-700/80 bg-slate-900/90 text-amber-300 hover:border-amber-400/60 shadow-lg"
+>
+  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 3v12" />
+    <path d="m7 10 5 5 5-5" />
+    <path d="M5 21h14" />
   </svg>
-  <span>تثبيت التطبيق</span>
 </button>
 
 <script>
