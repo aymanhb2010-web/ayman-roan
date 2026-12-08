@@ -544,11 +544,6 @@ mask-composite: exclude;
   z-index: 1;
 }
 
-.reminder-shine-inner {
-  position: relative;
-  z-index: 1;
-}
-
 .smart-addons-pill-btn {
     position: relative;
     display: inline-flex;
@@ -653,7 +648,6 @@ mask-composite: exclude;
     transform: translateY(-1px);
     box-shadow: 0 0 24px rgba(16, 185, 129, 0.68) !important;
 }
-
 
 .reminder-days-box {
     border: 1.5px solid rgba(251, 191, 36, 0.72) !important;
@@ -809,7 +803,6 @@ mask-composite: exclude;
     box-shadow: 0 0 22px rgba(16, 185, 129, 0.35), 0 0 28px rgba(168, 85, 247, 0.25);
 }
 
-
 .spectrum-card-inner {
     position: relative;
     z-index: 1;
@@ -817,7 +810,6 @@ mask-composite: exclude;
     height: 100%;
     width: 100%;
 }
-
 
 /* ==================================================================== */
 /* 🎨 التصحيح الشامل والنهائي لألوان النصوص، الخلفيات، والشارات في الثيمات */
@@ -859,7 +851,6 @@ mask-composite: exclude;
     opacity: 0.75 !important;
     font-weight: 900 !important;
 }
-
 
 /* ------------------ 2. الثيم الفاتح (Light) ------------------ */
 .theme-light body { background-color: #f8fafc !important; color: #0f172a !important; }
@@ -1185,7 +1176,6 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         /* Interactive Ayah Hover */
         .ayah-text:hover { color: #10b981; transition: color 0.3s; }
         .ayah-playing { color: #10b981; font-weight: bold; background: rgba(16, 185, 129, 0.1); border-radius: 8px; padding: 0 4px; }
-        
 
         /* تحدي الحفظ المتقن */
         .hifz-challenge-active .ayah-hidden-part[data-revealed="false"] {
@@ -1383,7 +1373,6 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
 .smart-title-glow-inner {
     border-radius: calc(0.85rem - 1.5px);
 }
-
 
 /* === إطارات خارجية متحركة ناعمة دون أن ينعكس تأثيرها لداخل الإطار === */
 .ext-flow-wrap {
@@ -1648,15 +1637,15 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
 /* توحيد خلفية البطاقات داخل لوحة الشرف بلون داكن هادئ */
 [id*="leaderboard"] [class*="rounded-2xl"],
 [id*="leaderboard"] [class*="rounded-xl"],
-[class*="leaderboard"] [class*="rounded-2xl"],
-[class*="leaderboard"] [class*="rounded-xl"] {
+[id*="leaderboard"] [class*="rounded-2xl"],
+[id*="leaderboard"] [class*="rounded-xl"] {
     background-color: #0f172a !important;
     background-image: none !important;
 }
 
 /* تهدئة شارات النقاط والمراكز داخل لوحة الشرف */
 [id*="leaderboard"] [class*="rounded-full"],
-[class*="leaderboard"] [class*="rounded-full"] {
+[id*="leaderboard"] [class*="rounded-full"] {
     background-image: none !important;
 }
 
@@ -1901,8 +1890,7 @@ html.perf-lite *::after {
 /* ===== ضبط هيدر بطاقات الشارتات في الجوال لمنع خروج الأزرار ===== */
 @media (max-width: 640px) {
     .spectrum-card-wrap,
-    
-.spectrum-card-inner {
+    .spectrum-card-inner {
         max-width: 100% !important;
         overflow: hidden !important;
     }
@@ -1936,7 +1924,6 @@ html.perf-lite *::after {
 }
 
 /* ===== إضاءة ولمعة متحركة سلسة على إطار "القرآن الكريم" (#appBadge) ===== */
-/* حركة انسيابية ناعمة على حدود الإطار لإبرازه بوضوح بدون توهج خارجي */
 @keyframes quranBorderFlow {
     0%, 100% {
         border-color: rgba(16, 185, 129, 0.55);
@@ -1948,15 +1935,6 @@ html.perf-lite *::after {
         outline: 1px solid rgba(110, 231, 183, 0.32);
         outline-offset: 1px;
     }
-}
-
-#appBadge {
-    position: relative;
-    overflow: hidden;
-    box-shadow: none !important;
-    border-radius: 0.75rem;
-    animation: quranBorderFlow 3.4s ease-in-out infinite;
-    will-change: border-color, outline-offset;
 }
 
 /* وضوح أنسب للحدود في الثيم الفاتح والورقي */
@@ -1985,8 +1963,10 @@ html.perf-lite *::after {
 #appBadge {
     position: relative;
     overflow: hidden;
-    animation: quranBadgeGlow 3s ease-in-out infinite;
-    will-change: box-shadow, border-color;
+    box-shadow: none !important;
+    border-radius: 0.75rem;
+    animation: quranBorderFlow 3.4s ease-in-out infinite;
+    will-change: border-color, outline-offset;
 }
 
 #appBadge::after {
@@ -2013,34 +1993,6 @@ html.perf-lite *::after {
     opacity: 0.4;
 }
 
-/* حركة إطار ناعمة بدون توهج خارجي لشارة الختمة */
-@keyframes khatmahBadgeFlow {
-    0%, 100% {
-        border-color: rgba(251, 191, 36, 0.55);
-        outline: 1px solid rgba(253, 230, 138, 0.14);
-        outline-offset: 0px;
-    }
-    50% {
-        border-color: rgba(253, 230, 138, 0.92);
-        outline: 1px solid rgba(253, 230, 138, 0.34);
-        outline-offset: 1px;
-    }
-}
-
-/* حركة إطار ناعمة بدون توهج خارجي لشارة ختمة الحفظ */
-@keyframes hifzBadgeFlow {
-    0%, 100% {
-        border-color: rgba(129, 140, 248, 0.55);
-        outline: 1px solid rgba(165, 180, 252, 0.14);
-        outline-offset: 0px;
-    }
-    50% {
-        border-color: rgba(165, 180, 252, 0.92);
-        outline: 1px solid rgba(165, 180, 252, 0.34);
-        outline-offset: 1px;
-    }
-}
-
 /* ===== حركات الإطارات الانسيابية واللمعة الداخلية للشارات ===== */
 @keyframes khatmahReviewFlow {
     0%, 100% {
@@ -2064,19 +2016,6 @@ html.perf-lite *::after {
     50% {
         border-color: rgba(165, 180, 252, 0.92);
         outline: 1px solid rgba(165, 180, 252, 0.34);
-        outline-offset: 1px;
-    }
-}
-
-@keyframes khatmahTotalFlow {
-    0%, 100% {
-        border-color: rgba(52, 211, 153, 0.55);
-        outline: 1px solid rgba(110, 231, 183, 0.14);
-        outline-offset: 0px;
-    }
-    50% {
-        border-color: rgba(110, 231, 183, 0.92);
-        outline: 1px solid rgba(110, 231, 183, 0.34);
         outline-offset: 1px;
     }
 }
@@ -2340,18 +2279,14 @@ html.perf-lite #totalKhatmatBadge::after {
     opacity: 0.4 !important;
 }
 
-/* ===== راحة التمرير في الجوال: إيقاف اللمعات المتحركة الكثيرة أثناء التمرير ===== */
-/* ===== تنظيف وتخفيف الجوال: إبقاء اللمعة على العناصر الأساسية فقط ===== */
 /* ===== تنظيف وتخفيف الجوال: إبقاء اللمعة على العناصر الأساسية فقط وتخفيف blur ===== */
 @media (max-width: 768px) {
-    /* 1. إلغاء اللمعة المتحركة على الشارات الصغيرة الكثيرة لتخفيف الضغط عن الجوال */
     .achievement-pill-shine::after {
         display: none !important;
         animation: none !important;
         will-change: auto !important;
     }
 
-    /* 2. لمعة خفيفة وهادئة على الشارات والأزرار الأساسية فقط */
     #murWerdKhatmatBadge,
     #hifzKhatmatBadge,
     #totalKhatmatBadge,
@@ -2381,7 +2316,6 @@ html.perf-lite #totalKhatmatBadge::after {
         will-change: auto !important;
     }
 
-    /* 3. إخفاء الطبقات الضبابية الخلفية الكبيرة لتقليل ضغط GPU أثناء التمرير */
     html.perf-lite .spectrum-glow-box::before,
     html.perf-lite .ext-flow-wrap::before,
     html.perf-lite .surah-ext-box::before {
@@ -2397,7 +2331,6 @@ html.perf-lite #totalKhatmatBadge::after {
         animation: app-icon-blur-anim 3s ease-in-out alternate infinite !important;
     }
 
-    /* 4. تهدئة سرعة دوران الإطارات الزخرفية الكبيرة وإزالة الظلال الثقيلة على الجوال */
     html.perf-lite .spectrum-glow-box,
     html.perf-lite .spectrum-card-wrap,
     html.perf-lite .surah-rainbow-wrap,
@@ -2416,7 +2349,6 @@ html.perf-lite #totalKhatmatBadge::after {
         box-shadow: none !important;
     }
 
-    /* 5. تخفيف حجز الذاكرة ونبض الأزرار الصغيرة */
     html.perf-lite .surah-ext-box,
     html.perf-lite .surah-ext-plain,
     html.perf-lite .surah-rainbow-wrap,
@@ -2431,7 +2363,6 @@ html.perf-lite #totalKhatmatBadge::after {
         animation-duration: 4s !important;
     }
 
-    /* 6. إزالة backdrop-blur الثقيل عن زر العودة للأعلى في الجوال */
     html.perf-lite #backToTopBtn {
         backdrop-filter: none !important;
         -webkit-backdrop-filter: none !important;
@@ -2444,7 +2375,6 @@ html.perf-lite #totalKhatmatBadge::after {
   opacity: 0.92;
 }
 
-    
 @keyframes arrowUpFloatOnly {
     0%, 100% {
         transform: translateY(1.5px);
@@ -2484,6 +2414,7 @@ body.theme-sepia #entriesTableBody .bg-blue-900,
   background-color: #fef3c7 !important;
   color: #b45309 !important;
 }
+
 .ayah-mutashabih-badge {
   display: inline-flex;
   align-items: center;
@@ -2534,6 +2465,48 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     font-weight: 800;
 }
 
+/* مؤثرات النبض واللمعة لأيقونة التثبيت وزر التثبيت السفلي */
+@keyframes pwaIconNudgeGlow {
+  0%, 68%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+    box-shadow:
+      0 0 0 0 rgba(251, 191, 36, 0.35),
+      0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  74% {
+    transform: translateY(-2px) rotate(-6deg) scale(1.07);
+    box-shadow:
+      0 0 0 6px rgba(251, 191, 36, 0.14),
+      0 0 18px rgba(251, 191, 36, 0.45);
+  }
+  79% {
+    transform: translateY(-2px) rotate(6deg) scale(1.07);
+    box-shadow:
+      0 0 0 9px rgba(251, 191, 36, 0.05),
+      0 0 22px rgba(251, 191, 36, 0.5);
+  }
+  84% {
+    transform: translateY(-1px) rotate(-4deg) scale(1.04);
+  }
+  89% {
+    transform: translateY(-1px) rotate(4deg) scale(1.02);
+  }
+}
+
+@keyframes pwaIconSheen {
+  0%, 62% {
+    transform: translateX(-160%) skewX(-25deg);
+    opacity: 0;
+  }
+  72% {
+    opacity: 0.85;
+  }
+  92%, 100% {
+    transform: translateX(220%) skewX(-25deg);
+    opacity: 0;
+  }
+}
+
 #pwa-install-wrap:not(.pwa-docked) {
   position: fixed !important;
   top: 158px !important;
@@ -2545,8 +2518,86 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   justify-content: center !important;
 }
 
+#pwa-install-wrap:not(.pwa-docked) #pwa-install-btn:not(.hidden) {
+  position: relative !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 46px !important;
+  height: 46px !important;
+  transform-origin: center center !important;
+  border-color: rgba(251, 191, 36, 0.5) !important;
+  animation: pwaIconNudgeGlow 3.6s ease-in-out infinite !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+}
+
+#pwa-install-wrap:not(.pwa-docked) #pwa-install-btn:not(.hidden) svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+#pwa-install-wrap:not(.pwa-docked) #pwa-install-btn:not(.hidden)::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 55% !important;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(253, 224, 71, 0.45),
+    transparent
+  ) !important;
+  animation: pwaIconSheen 3.6s ease-in-out infinite !important;
+  pointer-events: none !important;
+}
+
 #pwa-install-wrap:not(.pwa-docked) .pwa-docked-label {
   display: none !important;
+}
+
+#pwa-bottom-install-box {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 14px auto 18px;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+#pwa-bottom-install-btn:not(.hidden) {
+  position: relative !important;
+  overflow: hidden !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 8px 16px !important;
+  border-radius: 9999px !important;
+  border: 1px solid rgba(251, 191, 36, 0.45) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  color: #fcd34d !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  animation: pwaIconNudgeGlow 3.6s ease-in-out infinite !important;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease !important;
+  cursor: pointer;
+}
+
+#pwa-bottom-install-btn:not(.hidden)::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  width: 55% !important;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(253, 224, 71, 0.45),
+    transparent
+  ) !important;
+  animation: pwaIconSheen 3.6s ease-in-out infinite !important;
+  pointer-events: none !important;
 }
 
 #pwa-install-wrap.pwa-docked {
@@ -2569,8 +2620,8 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 
 #pwa-install-wrap.pwa-docked #pwa-install-btn:not(.hidden) {
   position: relative !important;
-  animation: none !important;
-  transform: none !important;
+  width: auto !important;
+  height: auto !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -2595,17 +2646,18 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   display: inline !important;
 }
 
+/* زر الإغلاق × بحجم أصغر ومتناسق مع أيقونة التثبيت */
 #pwa-install-close {
   position: absolute !important;
-  top: -8px !important;
-  right: -8px !important;
-  width: 22px !important;
-  height: 22px !important;
+  top: -5px !important;
+  right: -5px !important;
+  width: 18px !important;
+  height: 18px !important;
   border-radius: 9999px !important;
   background: rgba(15, 23, 42, 0.95) !important;
   border: 1px solid rgba(148, 163, 184, 0.5) !important;
   color: #e2e8f0 !important;
-  font-size: 13px !important;
+  font-size: 11px !important;
   line-height: 1 !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -22171,6 +22223,9 @@ window.dismissAdhanToast = function dismissAdhanToast() {
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
 
+    // مع كل رفرش نرجع الأيقونة العائمة لوضعها الطبيعي فوق العنوان
+    sessionStorage.removeItem('pwaFloatingDocked');
+
     if (!installBtn.querySelector('.pwa-docked-label')) {
       const span = document.createElement('span');
       span.className = 'pwa-docked-label';
@@ -22198,7 +22253,6 @@ window.dismissAdhanToast = function dismissAdhanToast() {
           e.stopPropagation();
           e.stopImmediatePropagation();
         }
-        sessionStorage.setItem('pwaFloatingDocked', '1');
         wrap.classList.add('pwa-docked');
       };
 
@@ -22207,21 +22261,31 @@ window.dismissAdhanToast = function dismissAdhanToast() {
       wrap.appendChild(closeBtn);
     }
 
-    const hideInstalledControls = () => {
-      wrap.classList.add('pwa-installed-hide');
-      installBtn.classList.add('hidden');
-      window.__pwaInstallPrompt = null;
-    };
+    // إنشاء الزر الثابت في الأسفل ليبقى موجوداً حتى بعد إغلاق الأيقونة العائمة أو عمل رفرش
+    let bottomBox = document.getElementById('pwa-bottom-install-box');
+    let bottomBtn = document.getElementById('pwa-bottom-install-btn');
+    if (!bottomBox) {
+      bottomBox = document.createElement('div');
+      bottomBox.id = 'pwa-bottom-install-box';
 
-    if (isStandalone) {
-      hideInstalledControls();
-      return;
+      bottomBtn = document.createElement('button');
+      bottomBtn.id = 'pwa-bottom-install-btn';
+      bottomBtn.type = 'button';
+      bottomBtn.className = 'hidden';
+      bottomBtn.innerHTML = `
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12" />
+          <path d="m7 10 5 5 5-5" />
+          <path d="M5 21h14" />
+        </svg>
+        <span>تثبيت التطبيق</span>
+      `;
+
+      bottomBox.appendChild(bottomBtn);
+      document.body.appendChild(bottomBox);
     }
 
-    installBtn.classList.remove('hidden');
-    wrap.classList.toggle('pwa-docked', sessionStorage.getItem('pwaFloatingDocked') === '1');
-
-    installBtn.addEventListener('click', async () => {
+    const triggerInstall = async () => {
       const promptEvent = window.__pwaInstallPrompt;
       if (promptEvent) {
         promptEvent.prompt();
@@ -22239,8 +22303,27 @@ window.dismissAdhanToast = function dismissAdhanToast() {
           ? 'لتثبيت التطبيق على آيفون/آيباد:\n1. اضغط على زر المشاركة (المربع والسهم للأعلى) في أسفل المتصفح.\n2. اختر "إضافة إلى الصفحة الرئيسية" (Add to Home Screen).'
           : 'لتثبيت التطبيق على جهازك:\n1. اضغط على أيقونة التثبيت في شريط العنوان بالأعلى (أو قائمة المتصفح ⋮ / ⋯).\n2. اختر "تثبيت التطبيق" أو "الإضافة إلى الشاشة الرئيسية".'
       );
-    });
+    };
 
+    const hideInstalledControls = () => {
+      wrap.classList.add('pwa-installed-hide');
+      bottomBox.classList.add('pwa-installed-hide');
+      installBtn.classList.add('hidden');
+      bottomBtn.classList.add('hidden');
+      window.__pwaInstallPrompt = null;
+    };
+
+    if (isStandalone) {
+      hideInstalledControls();
+      return;
+    }
+
+    wrap.classList.remove('pwa-docked');
+    installBtn.classList.remove('hidden');
+    bottomBtn.classList.remove('hidden');
+
+    installBtn.addEventListener('click', triggerInstall);
+    bottomBtn.addEventListener('click', triggerInstall);
     window.addEventListener('appinstalled', hideInstalledControls);
   })();
 </script>
