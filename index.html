@@ -76,6 +76,18 @@
     line-height: 1.4 !important;
   }
 </style>
+
+<script>
+  window.__pwaInstallPrompt = null;
+  window.__pwaPromptReadyEvent = 'mutanafisoon:pwa-prompt-ready';
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    window.__pwaInstallPrompt = e;
+    window.dispatchEvent(new Event(window.__pwaPromptReadyEvent));
+  });
+</script>
+
 <style>@keyframes opinionDiagonalSheen{0%{transform:translateX(-160%) skewX(-24deg)}55%,100%{transform:translateX(260%) skewX(-24deg)}}.opinion-gold-sheen::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(252,211,77,.36),transparent);animation:opinionDiagonalSheen 2.8s ease-in-out infinite;pointer-events:none}
 
 @keyframes arrowUpFloatOnly {
@@ -22048,34 +22060,47 @@ window.dismissAdhanToast = function dismissAdhanToast() {
     });
   }
 
-  let deferredPrompt;
-  const installBtn = document.getElementById('pwa-install-btn');
-  const isStandalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    window.navigator.standalone === true;
+  (function () {
+    const installBtn = document.getElementById('pwa-install-btn');
+    if (!installBtn) return;
 
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    if (!isStandalone && installBtn) {
-      installBtn.classList.remove('hidden');
+    const isStandalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    function syncInstallButtonVisibility() {
+      if (!isStandalone && window.__pwaInstallPrompt) {
+        installBtn.classList.remove('hidden');
+      } else {
+        installBtn.classList.add('hidden');
+      }
     }
-  });
 
-  if (installBtn) {
+    // فحص فوري إذا كان المتصفح قد أطلق الحدث أثناء قراءة الجزء العلوي من الصفحة
+    syncInstallButtonVisibility();
+
+    // الاستماع عند إطلاق الحدث لاحقاً
+    window.addEventListener(window.__pwaPromptReadyEvent, syncInstallButtonVisibility);
+
     installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      installBtn.classList.add('hidden');
-      deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-      deferredPrompt = null;
-    });
-  }
+      const promptEvent = window.__pwaInstallPrompt;
+      if (!promptEvent) return;
 
-  window.addEventListener('appinstalled', () => {
-    if (installBtn) installBtn.classList.add('hidden');
-    deferredPrompt = null;
-  });
+      installBtn.classList.add('hidden');
+      promptEvent.prompt();
+      await promptEvent.userChoice;
+      window.__pwaInstallPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installBtn.classList.add('hidden');
+      window.__pwaInstallPrompt = null;
+    });
+  })();
 </script>
+</body>
+</html>
+</script>
+
 </body>
 </html>
