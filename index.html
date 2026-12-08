@@ -2857,7 +2857,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                         <div class="space-y-1">
                             <div class="flex justify-between text-[11px] font-bold">
                                 <span id="hifzPercentText">0.0%</span>
-                                <span class="text-slate-400" id="hifzCountText">0 / 6,236 آية</span>
+                                <span class="text-slate-400" id="hifzCountText" dir="ltr">0 / 6,236 آية</span>
                             </div>
                             <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5 border border-indigo-500/30 shadow-inner">
                                 <div id="hifzBarFill" class="bg-gradient-to-r from-indigo-600 via-indigo-400 to-cyan-400 shadow-[0_0_12px_rgba(99,102,241,0.75)] h-full transition-all duration-700 ease-out rounded-full relative overflow-hidden" style="width: 0%">
@@ -2878,7 +2878,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                         <div class="space-y-1">
                             <div class="flex justify-between text-[11px] font-bold">
                                 <span id="murWerdPercentText">0.0%</span>
-                                <span class="text-slate-400" id="murWerdCountText">0 / 6,236 آية</span>
+                                <span class="text-slate-400" id="murWerdCountText" dir="ltr">0 / 6,236 آية</span>
                             </div>
                             <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5 border border-amber-500/30 shadow-inner">
                                 <div id="murWerdBarFill" class="bg-gradient-to-r from-amber-600 via-amber-400 to-yellow-300 shadow-[0_0_12px_rgba(245,158,11,0.75)] h-full transition-all duration-700 ease-out rounded-full relative overflow-hidden" style="width: 0%">
@@ -2899,7 +2899,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                         <div class="space-y-1">
                             <div class="flex justify-between text-[11px] font-bold">
                                 <span id="totalPercentText">0.0%</span>
-                                <span class="text-slate-400" id="totalCountText">0 / 6,236 آية</span>
+                                <span class="text-slate-400" id="totalCountText" dir="ltr">0 / 6,236 آية</span>
                             </div>
                             <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5 border border-emerald-500/30 shadow-inner">
                                 <div id="totalBarFill" class="bg-gradient-to-r from-teal-500 via-emerald-400 to-green-300 shadow-[0_0_12px_rgba(16,185,129,0.8)] h-full transition-all duration-700 ease-out rounded-full relative overflow-hidden" style="width: 0%">
@@ -5544,6 +5544,21 @@ window.dedupeLeaderboardPlayers = function(list) {
         if (el) el.textContent = val;
     };
 
+    const safeSetHtml = (id, html) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+    };
+
+    const formatCountHtml = (remVal, gradientClass) =>
+    `<span class="inline-block bg-gradient-to-r ${gradientClass} bg-clip-text text-transparent font-extrabold text-xs">${formatLargeNumber(remVal)}</span> / <span class="text-slate-300 font-semibold">6,236</span> ${t.ayahSuffix}`;
+
+const formatPctHtml = (pct, gradientClass) =>
+    `<span class="inline-block bg-gradient-to-r ${gradientClass} bg-clip-text text-transparent font-extrabold text-xs">${pct.toFixed(1)}%</span>`;
+
+    const hifzGrad = 'from-indigo-600 via-indigo-400 to-cyan-400';
+    const murGrad = 'from-amber-600 via-amber-400 to-yellow-300';
+    const totalGrad = 'from-teal-500 via-emerald-400 to-green-300';
+
     // استخدام دالة الاختصار لجميع الإحصائيات لتبدأ من فوق الألف (1k)
     safeSetText('statHifzVerses', formatLargeNumber(hifzVerses));
     safeSetText('statMurajaahVerses', formatLargeNumber(murajaahVerses));
@@ -5563,8 +5578,8 @@ window.dedupeLeaderboardPlayers = function(list) {
     const hifzRem = hifzVerses % totalQuran;
     const hifzPct = (hifzRem / totalQuran) * 100;
     safeSetText('hifzKhatmatBadge', `${formatLargeNumber(hifzKhatmat)} ${t.badgeKhatmatSuffix}`);
-    safeSetText('hifzPercentText', hifzPct.toFixed(1) + '%');
-    safeSetText('hifzCountText', `${formatLargeNumber(hifzRem)} / 6,236 ${t.ayahSuffix}`);
+    safeSetHtml('hifzPercentText', formatPctHtml(hifzPct, hifzGrad));
+    safeSetHtml('hifzCountText', formatCountHtml(hifzRem, hifzGrad));
     const hb = document.getElementById('hifzBarFill');
     if(hb) hb.style.width = hifzPct.toFixed(1) + '%';
 
@@ -5572,8 +5587,8 @@ window.dedupeLeaderboardPlayers = function(list) {
     const murWerdRem = murajaahVerses % totalQuran;
     const murWerdPct = (murWerdRem / totalQuran) * 100;
     safeSetText('murWerdKhatmatBadge', `${formatLargeNumber(murWerdKhatmat)} ${t.badgeKhatmatSuffix}`);
-    safeSetText('murWerdPercentText', murWerdPct.toFixed(1) + '%');
-    safeSetText('murWerdCountText', `${formatLargeNumber(murWerdRem)} / 6,236 ${t.ayahSuffix}`);
+    safeSetHtml('murWerdPercentText', formatPctHtml(murWerdPct, murGrad));
+    safeSetHtml('murWerdCountText', formatCountHtml(murWerdRem, murGrad));
     const mb = document.getElementById('murWerdBarFill');
     if(mb) mb.style.width = murWerdPct.toFixed(1) + '%';
 
@@ -5582,11 +5597,12 @@ window.dedupeLeaderboardPlayers = function(list) {
     const totalRem = totalVersesRead % totalQuran;
     const totalPct = (totalRem / totalQuran) * 100;
     safeSetText('totalKhatmatBadge', `${formatLargeNumber(totalKhatmat)} ${t.badgeKhatmatSuffix}`);
-    safeSetText('totalPercentText', totalPct.toFixed(1) + '%');
-    safeSetText('totalCountText', `${formatLargeNumber(totalRem)} / 6,236 ${t.ayahSuffix}`);
+    safeSetHtml('totalPercentText', formatPctHtml(totalPct, totalGrad));
+    safeSetHtml('totalCountText', formatCountHtml(totalRem, totalGrad));
     const tb = document.getElementById('totalBarFill');
     if(tb) tb.style.width = totalPct.toFixed(1) + '%';
 }
+
 
         function renderBadges() {
             const container = document.getElementById('badgesContainer');
