@@ -1,4 +1,7 @@
-﻿const CACHE_NAME = 'mutanafisun-pwa-v1.5.3';
+﻿const APP_VERSION = 'mutanafisun-pwa-v1.5.4';
+const CORE_CACHE = `${APP_VERSION}-core`;
+const RUNTIME_CACHE = `${APP_VERSION}-runtime`;
+
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,39 +11,68 @@ const ASSETS_TO_CACHE = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE)).catch(() => {})
+    caches.open(CORE_CACHE)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+      .catch(() => {})
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
+    caches.keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== CORE_CACHE && k !== RUNTIME_CACHE)
+            .map((k) => caches.delete(k))
+        )
+      )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+
+  // عدم حجز طلبات Supabase أو واجهات البيانات الخارجية في الكاش حتى تبقى حية ومحدّثة
+  if (url.hostname.includes('supabase.co') || url.hostname.includes('api.telegram.org')) {
+    return;
+  }
 
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const resClone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone)).catch(() => {});
+          const targetCache = ASSETS_TO_CACHE.some((asset) =>
+            url.pathname.endsWith(asset.replace('./', ''))
+          )
+            ? CORE_CACHE
+            : RUNTIME_CACHE;
+
+          caches.open(targetCache)
+            .then((cache) => cache.put(request, resClone))
+            .catch(() => {});
         }
         return res;
       })
       .catch(async () => {
-        const cached = await caches.match(event.request);
+        const cached = await caches.match(request);
         if (cached) return cached;
 
-        return new Response('', {
-          status: 200,
-          statusText: 'OK'
+        if (request.mode === 'navigate') {
+          const fallbackIndex = await caches.match('./index.html');
+          if (fallbackIndex) return fallbackIndex;
+        }
+
+        return new Response('غير متصل بالإنترنت', {
+          status: 503,
+          statusText: 'Service Unavailable',
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' }
         });
       })
   );
