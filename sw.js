@@ -9,6 +9,16 @@ const ASSETS_TO_CACHE = [
   './preview.png'
 ];
 
+function isCoreAsset(pathname) {
+  return ASSETS_TO_CACHE.some((asset) => {
+    if (asset === './') {
+      return pathname === '/' || pathname.endsWith('/index.html');
+    }
+    const cleanPath = asset.replace(/^\.\//, '');
+    return pathname === `/${cleanPath}` || pathname.endsWith(`/${cleanPath}`);
+  });
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CORE_CACHE)
@@ -38,6 +48,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
+  // تجاهل الطلبات غير المدعومة مثل chrome-extension
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
   // عدم حجز طلبات Supabase أو واجهات البيانات الخارجية في الكاش حتى تبقى حية ومحدّثة
   if (url.hostname.includes('supabase.co') || url.hostname.includes('api.telegram.org')) {
     return;
@@ -48,11 +61,7 @@ self.addEventListener('fetch', (event) => {
       .then((res) => {
         if (res && res.ok && res.type === 'basic') {
           const resClone = res.clone();
-          const targetCache = ASSETS_TO_CACHE.some((asset) =>
-            url.pathname.endsWith(asset.replace('./', ''))
-          )
-            ? CORE_CACHE
-            : RUNTIME_CACHE;
+          const targetCache = isCoreAsset(url.pathname) ? CORE_CACHE : RUNTIME_CACHE;
 
           caches.open(targetCache)
             .then((cache) => cache.put(request, resClone))

@@ -22045,20 +22045,25 @@ window.dismissAdhanToast = function dismissAdhanToast() {
 
 <script>
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then((reg) => {
-          setInterval(() => reg.update(), 30 * 60 * 1000);
-        })
-        .catch(() => {});
+    let refreshing = false;
+
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
     });
 
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!refreshing) {
-        refreshing = true;
-        window.location.reload();
-      }
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then((registration) => {
+          registration.update().catch(() => {});
+          setInterval(() => {
+            registration.update().catch(() => {});
+          }, 30 * 60 * 1000);
+        })
+        .catch((err) => {
+          console.error('فشل تسجيل Service Worker:', err);
+        });
     });
   }
 
