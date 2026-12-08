@@ -1,0 +1,1 @@
+(Get-FileHash "D:\Eng\ok\001\index.html").Hash -eq (Get-FileHash "D:\Eng\ok\ayman-roan\index.html").Hash

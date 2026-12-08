@@ -6810,8 +6810,8 @@ window.dedupeLeaderboardPlayers = function(list) {
                                         <div class="flex justify-between items-center text-[11px] font-bold px-1">
                                             <span class="${barConfig.textColor}">${formattedPrayerPct}%</span>
                                         </div>
-                                        <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5 border ${isPrayerGoalAchieved ? 'border-amber-500/40' : 'border-emerald-500/30'} shadow-inner flex justify-end">
-                                            <div class="bg-gradient-to-l ${barConfig.gradient} ${barConfig.glowEffect} h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden" style="width: ${Math.min(100, prayerPercentage)}%">
+                                        <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5 border ${isPrayerGoalAchieved ? 'border-amber-500/40' : 'border-emerald-500/30'} shadow-inner flex">
+                                            <div class="ml-auto bg-gradient-to-l ${barConfig.gradient} ${barConfig.glowEffect} h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden" style="width: ${prayerPercentage % 100}%">
                                                 <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full animate-[shimmer_2s_infinite]"></div>
                                             </div>
                                         </div>
@@ -6933,8 +6933,8 @@ window.dedupeLeaderboardPlayers = function(list) {
                                         <div class="flex justify-between items-center text-[11px] font-bold px-1">
                                             <span class="${barConfig.textColor}">${formattedSurahPct}%</span>
                                         </div>
-                                        <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5 border ${isKhatmExceeded ? 'border-amber-500/40' : 'border-slate-800'} shadow-inner flex justify-end">
-                                            <div class="bg-gradient-to-l ${barConfig.gradient} ${barConfig.glowEffect} h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden" style="width: ${Math.min(100, percentageVal)}%">
+                                        <div class="w-full bg-slate-950 h-3 rounded-full overflow-hidden p-0.5 border ${isKhatmExceeded ? 'border-amber-500/40' : 'border-slate-800'} shadow-inner flex">
+                                            <div class="ml-auto bg-gradient-to-l ${barConfig.gradient} ${barConfig.glowEffect} h-full rounded-full transition-all duration-700 ease-out relative overflow-hidden" style="width: ${percentageVal % 100}%">
                                                 <div class="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent -translate-x-full animate-[shimmer_2s_infinite]"></div>
                                             </div>
                                         </div>
