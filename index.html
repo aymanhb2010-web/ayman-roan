@@ -2508,7 +2508,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 }
 
 /* الوضع العائم فوق مُتَنَافِسُونَ */
-#pwa-install-wrap:not(.pwa-docked) {
+#pwa-install-wrap:not(.pwa-docked):not(.pwa-installed-hide) {
   position: fixed !important;
   top: 158px !important;
   left: 50% !important;
@@ -2558,7 +2558,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 }
 
 /* الوضع الثابت في منتصف الأسفل بعد الضغط على × (زر واحد فقط) */
-#pwa-install-wrap.pwa-docked {
+#pwa-install-wrap.pwa-docked:not(.pwa-installed-hide) {
   position: relative !important;
   inset: auto !important;
   left: 0 !important;
@@ -2619,7 +2619,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   display: none !important;
 }
 
-/* زر الإغلاق × أصغر ومتناسق مع الأيقونة */
+/* زر الإغلاق × بحجم أصغر ومتناسق مع أيقونة التثبيت */
 #pwa-install-close {
   position: absolute !important;
   top: -5px !important;
@@ -2646,8 +2646,25 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   color: #fff !important;
 }
 
-.pwa-installed-hide {
+/* إخفاء نهائي عند التثبيت أو في وضع التطبيق المثبت */
+.pwa-installed-hide,
+#pwa-install-wrap.pwa-installed-hide,
+#pwa-install-wrap:has(#pwa-install-btn.hidden),
+#pwa-install-wrap.pwa-installed-hide #pwa-install-close,
+#pwa-install-wrap:has(#pwa-install-btn.hidden) #pwa-install-close,
+#pwa-bottom-install-box {
   display: none !important;
+  visibility: hidden !important;
+}
+
+@media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
+  #pwa-install-wrap,
+  #pwa-install-btn,
+  #pwa-install-close,
+  #pwa-bottom-install-box {
+    display: none !important;
+    visibility: hidden !important;
+  }
 }
 
 </style>
