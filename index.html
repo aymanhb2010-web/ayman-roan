@@ -8860,358 +8860,346 @@ initApp();
     
 
     <!-- Services & Athan Script -->
-    <script>
-        function syncAutoAthanToggleUI(enabled) {
-            const toggleBg = document.getElementById('toggleBg');
-            if (!toggleBg) return;
-            if (enabled) {
-                toggleBg.classList.remove('bg-slate-400', 'bg-slate-700');
-                toggleBg.classList.add('!bg-emerald-600');
-            } else {
-                toggleBg.classList.remove('!bg-emerald-600');
-                toggleBg.classList.add('bg-slate-400');
+<script>
+    function syncAutoAthanToggleUI(enabled) {
+        const toggleBg = document.getElementById('toggleBg');
+        if (!toggleBg) return;
+        if (enabled) {
+            toggleBg.classList.remove('bg-slate-400', 'bg-slate-700');
+            toggleBg.classList.add('!bg-emerald-600');
+        } else {
+            toggleBg.classList.remove('!bg-emerald-600');
+            toggleBg.classList.add('bg-slate-400');
+        }
+    }
+
+    function stopAthanAudio() {
+        if (currentAthanAudio) {
+            currentAthanAudio.pause();
+            currentAthanAudio.currentTime = 0;
+        }
+        isPlayingTest = false;
+        const testBtn = document.getElementById('testAthanBtn');
+        if (testBtn) {
+            testBtn.innerHTML = '🔊 اختبار صوت الأذان';
+            testBtn.style.backgroundColor = '';
+        }
+    }
+
+    function hideAdhanToast() {
+        const toast = document.getElementById('adhanToast');
+        if (toast) {
+            toast.classList.remove('translate-y-0', 'opacity-100');
+            toast.classList.add('-translate-y-20', 'opacity-0');
+            toast.style.opacity = '0';
+            toast.style.transform = 'translate(-50%, -20px)';
+            toast.style.pointerEvents = 'none';
+            setTimeout(() => {
+                if (!toast.classList.contains('opacity-100')) {
+                    toast.style.display = 'none';
+                }
+            }, 300);
+        }
+    }
+
+    function saveAthanSelection() {
+        const select = document.getElementById('athanAudioSelect');
+        if (select) {
+            localStorage.setItem('quran_athan_audio', select.value);
+        }
+    }
+
+    function toggleServicesModal() {
+        const modal = document.getElementById('servicesModal');
+        if (!modal) return;
+        const willOpen = modal.classList.contains('hidden') || modal.style.display === 'none';
+        if (willOpen) {
+            if (modal.parentElement !== document.body) {
+                document.body.appendChild(modal);
+            }
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            modal.style.display = 'flex';
+            modal.style.zIndex = '99998';
+        } else {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modal.style.display = 'none';
+            if (typeof stopAthanAudio === 'function') {
+                stopAthanAudio();
             }
         }
+    }
 
-        function stopAthanAudio() {
-            if (currentAthanAudio) {
+    let isSubHeaderVisible = true;
+
+    function toggleQuranSubHeader() {
+        const subHeader = document.getElementById('quranSubHeader');
+        const btn = document.getElementById('btnToggleSubHeader');
+
+        if (!subHeader) {
+            console.error("عنصر quranSubHeader غير موجود!");
+            return;
+        }
+
+        if (subHeader.style.display === 'none') {
+            subHeader.style.display = 'flex';
+            if (btn) btn.innerHTML = '<span>🔽</span><span>إخفاء الأدوات</span>';
+        } else {
+            subHeader.style.display = 'none';
+            if (btn) btn.innerHTML = '<span>▶️</span><span>إظهار الأدوات 🎵</span>';
+        }
+    }
+
+    let currentAthanAudio = null;
+    let isPlayingTest = false;
+    let autoAthanEnabled = false;
+    let prayerCheckInterval = null;
+    let countdownInterval = null;
+    let lastPlayedPrayer = "";
+    let adhanToastTimeout = null;
+
+    document.addEventListener('click', function unlockAudio() {
+        if (!currentAthanAudio) {
+            currentAthanAudio = new Audio('athanMAK.mp3');
+            currentAthanAudio.volume = 0;
+            currentAthanAudio.play().then(() => {
                 currentAthanAudio.pause();
                 currentAthanAudio.currentTime = 0;
-            }
-            isPlayingTest = false;
-            const testBtn = document.getElementById('testAthanBtn');
-            if (testBtn) {
-                testBtn.innerHTML = '🔊 اختبار صوت الأذان';
-                testBtn.style.backgroundColor = '';
-            }
+                currentAthanAudio.volume = 1.0;
+            }).catch(e => console.log("Audio unlocked"));
+        }
+    }, { once: true });
+
+    window.addEventListener('DOMContentLoaded', () => {
+        const savedAthan = localStorage.getItem('quran_athan_audio');
+        if (savedAthan) {
+            const athanSelect = document.getElementById('athanAudioSelect');
+            if (athanSelect) athanSelect.value = savedAthan;
         }
 
-        function hideAdhanToast() {
-            const toast = document.getElementById('adhanToast');
-            if (toast) {
-                toast.classList.remove('translate-y-0', 'opacity-100');
-                toast.classList.add('-translate-y-20', 'opacity-0');
+        const toast = document.getElementById('adhanToast');
+        if (toast) {
+            if (toast.parentElement !== document.body) {
+                document.body.appendChild(toast);
             }
-        }
-
-        function saveAthanSelection() {
-            const select = document.getElementById('athanAudioSelect');
-            if (select) {
-                localStorage.setItem('quran_athan_audio', select.value);
-            }
-        }
-
-
-        function toggleServicesModal() {
-            const modal = document.getElementById('servicesModal');
-            if (!modal) return;
-            const willOpen = modal.classList.contains('hidden') || modal.style.display === 'none';
-            if (willOpen) {
-                if (modal.parentElement !== document.body) {
-                    document.body.appendChild(modal);
+            toast.style.display = 'none';
+            toast.style.cursor = 'pointer';
+            toast.addEventListener('click', () => {
+                if (typeof stopAthanAudio === 'function') stopAthanAudio();
+                if (typeof hideAdhanToast === 'function') hideAdhanToast();
+                if (adhanToastTimeout) {
+                    clearTimeout(adhanToastTimeout);
+                    adhanToastTimeout = null;
                 }
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-                modal.style.display = 'flex';
-                modal.style.zIndex = '99998';
-            } else {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-                modal.style.display = 'none';
-                if (typeof stopAthanAudio === 'function') {
-                    stopAthanAudio();
-                }
-            }
-        }
-        let isSubHeaderVisible = true;
-
-function toggleQuranSubHeader() {
-    const subHeader = document.getElementById('quranSubHeader');
-    const btn = document.getElementById('btnToggleSubHeader');
-    
-    if (!subHeader) {
-        console.error("عنصر quranSubHeader غير موجود!");
-        return;
-    }
-
-    // فحص حالة العرض الحالية وتغييرها مباشرة
-    if (subHeader.style.display === 'none') {
-        subHeader.style.display = 'flex'; // أو 'block' حسب تصميمك
-        if (btn) btn.innerHTML = '<span>🔽</span><span>إخفاء الأدوات</span>';
-    } else {
-        subHeader.style.display = 'none';
-        if (btn) btn.innerHTML = '<span>▶️</span><span>إظهار الأدوات 🎵</span>';
-    }
-}
-
-        let currentAthanAudio = null;
-        let isPlayingTest = false;
-        let autoAthanEnabled = false;
-        let prayerCheckInterval = null;
-        let countdownInterval = null;
-        let lastPlayedPrayer = "";
-        let adhanToastTimeout = null;
-
-        document.addEventListener('click', function unlockAudio() {
-            if (!currentAthanAudio) {
-                currentAthanAudio = new Audio('athanMAK.mp3');
-                currentAthanAudio.volume = 0;
-                currentAthanAudio.play().then(() => {
-                    currentAthanAudio.pause();
-                    currentAthanAudio.currentTime = 0;
-                    currentAthanAudio.volume = 1.0;
-                }).catch(e => console.log("Audio unlocked"));
-            }
-        }, { once: true });
-
-        window.addEventListener('DOMContentLoaded', () => {
-            const savedAthan = localStorage.getItem('quran_athan_audio');
-            if (savedAthan) {
-                const athanSelect = document.getElementById('athanAudioSelect');
-                if (athanSelect) athanSelect.value = savedAthan;
-            }
-
-            const toast = document.getElementById('adhanToast');
-            if (toast) {
-                toast.style.cursor = 'pointer';
-                toast.addEventListener('click', () => {
-                    if (typeof stopAthanAudio === 'function') stopAthanAudio();
-                    if (typeof hideAdhanToast === 'function') hideAdhanToast();
-                    if (adhanToastTimeout) {
-                        clearTimeout(adhanToastTimeout);
-                        adhanToastTimeout = null;
-                    }
-                });
-            }
-
-            const savedToggleState = localStorage.getItem('autoAthanEnabled');
-            const toggleCheckbox = document.getElementById('autoAthanToggle');
-            const isEnabled = savedToggleState === 'true';
-
-            if (toggleCheckbox) {
-                toggleCheckbox.checked = isEnabled;
-            }
-            if (typeof syncAutoAthanToggleUI === 'function') {
-                syncAutoAthanToggleUI(isEnabled);
-            }
-
-            if (isEnabled && toggleCheckbox) {
-                autoAthanEnabled = true;
-                if (typeof fetchPrayerTimes === 'function') fetchPrayerTimes();
-                if (typeof checkPrayerTimeAndPlay === 'function') {
-                    prayerCheckInterval = setInterval(checkPrayerTimeAndPlay, 15000);
-                }
-            }
-        });
-
-        function toggleTestAthanAudio() {
-    const btn = document.getElementById('testAthanBtn');
-    const selectElement = document.getElementById('athanAudioSelect') || document.getElementById('athanaAudioSelect');
-    const audioType = selectElement ? selectElement.value : 'makkah';
-
-    if (typeof isPlayingTest !== 'undefined' && isPlayingTest) {
-        if (typeof stopAthanAudio === 'function') stopAthanAudio();
-    } else {
-        if (typeof stopAthanAudio === 'function') stopAthanAudio();
-
-        let audioFileName = 'athanMAK.mp3';
-        if (audioType === 'madinah') {
-            audioFileName = 'athanMAD.mp3';
-        } else if (audioType === 'riyadh') {
-            audioFileName = 'athanRiyadh.mp3';
+            });
         }
 
-        currentAthanAudio = new Audio(audioFileName);
-        currentAthanAudio.play().then(() => {
-            isPlayingTest = true;
-            if (btn) {
-                btn.innerHTML = '⏹️ إيقاف صوت الأذان';
-                btn.style.setProperty('background-color', '#d97706', 'important'); // برتقالي دافئ متناسق
+        const savedToggleState = localStorage.getItem('autoAthanEnabled');
+        const toggleCheckbox = document.getElementById('autoAthanToggle');
+        const isEnabled = savedToggleState === 'true';
+
+        if (toggleCheckbox) {
+            toggleCheckbox.checked = isEnabled;
+        }
+        if (typeof syncAutoAthanToggleUI === 'function') {
+            syncAutoAthanToggleUI(isEnabled);
+        }
+
+        if (isEnabled && toggleCheckbox) {
+            autoAthanEnabled = true;
+            if (typeof fetchPrayerTimes === 'function') fetchPrayerTimes();
+            if (typeof checkPrayerTimeAndPlay === 'function') {
+                prayerCheckInterval = setInterval(checkPrayerTimeAndPlay, 15000);
             }
-        }).catch(error => {
-            console.error('خطأ في التشغيل:', error);
-            alert('يرجى التأكد من وجود ملفات الصوت في مجلد المشروع.');
-        });
+        }
+    });
 
-        currentAthanAudio.onended = () => {
-            isPlayingTest = false;
-            if (btn) {
-                btn.innerHTML = '🔊 اختبار صوت الأذان';
-                btn.style.backgroundColor = '';
+    function toggleTestAthanAudio() {
+        const btn = document.getElementById('testAthanBtn');
+        const selectElement = document.getElementById('athanAudioSelect') || document.getElementById('athanaAudioSelect');
+        const audioType = selectElement ? selectElement.value : 'makkah';
+
+        if (typeof isPlayingTest !== 'undefined' && isPlayingTest) {
+            if (typeof stopAthanAudio === 'function') stopAthanAudio();
+        } else {
+            if (typeof stopAthanAudio === 'function') stopAthanAudio();
+
+            let audioFileName = 'athanMAK.mp3';
+            if (audioType === 'madinah') {
+                audioFileName = 'athanMAD.mp3';
+            } else if (audioType === 'riyadh') {
+                audioFileName = 'athanRiyadh.mp3';
             }
-        };
-    }
-}
 
-// حفظ القيمة عند تغيير الاختيار
-function saveAthanOffset() {
-    const selectEl = document.getElementById('athanOffsetSelect');
-    if (selectEl) {
-        localStorage.setItem('athanOffsetMinutes', selectEl.value);
-    }
-}
+            currentAthanAudio = new Audio(audioFileName);
+            currentAthanAudio.play().then(() => {
+                isPlayingTest = true;
+                if (btn) {
+                    btn.innerHTML = '⏹️ إيقاف صوت الأذان';
+                    btn.style.setProperty('background-color', '#d97706', 'important');
+                }
+            }).catch(error => {
+                console.error('خطأ في التشغيل:', error);
+                alert('يرجى التأكد من وجود ملفات الصوت في مجلد المشروع.');
+            });
 
-// استرجاع القيمة وتثبيتها عند تحميل الصفحة
-function loadAthanOffset() {
-    const savedOffset = localStorage.getItem('athanOffsetMinutes');
-    if (savedOffset !== null) {
+            currentAthanAudio.onended = () => {
+                isPlayingTest = false;
+                if (btn) {
+                    btn.innerHTML = '🔊 اختبار صوت الأذان';
+                    btn.style.backgroundColor = '';
+                }
+            };
+        }
+    }
+
+    function saveAthanOffset() {
         const selectEl = document.getElementById('athanOffsetSelect');
         if (selectEl) {
-            selectEl.value = savedOffset;
+            localStorage.setItem('athanOffsetMinutes', selectEl.value);
         }
     }
-}
 
-        function toggleAutoAthan(checkbox) {
-    autoAthanEnabled = checkbox.checked;
-    localStorage.setItem('autoAthanEnabled', autoAthanEnabled);
-    syncAutoAthanToggleUI(autoAthanEnabled);
-
-    if (autoAthanEnabled) {
-        alert('تم تفعيل تنبيهات الأذان التلقائية بنجاح وحفظ الإعداد.');
-        fetchPrayerTimes();
-        if (prayerCheckInterval) clearInterval(prayerCheckInterval);
-        prayerCheckInterval = setInterval(checkPrayerTimeAndPlay, 15000);
-    } else {
-        stopAthanAudio();
-        hideAdhanToast();
-        alert('تم إيقاف تنبيهات الأذان التلقائية.');
-        if (prayerCheckInterval) clearInterval(prayerCheckInterval);
-        if (countdownInterval) clearInterval(countdownInterval);
-        const infoElement = document.getElementById('nextPrayerInfo');
-        if (infoElement) infoElement.innerText = 'التنبيه التلقائي متوقف.';
-    }
-}
-
-    function fetchPrayerTimes() {
-      const infoEl = document.getElementById('nextPrayerInfo');
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(position => {
-          const lat = position.coords.latitude;
-          const lon = position.coords.longitude;
-          const today = new Date();
-          const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
-          fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=4`)
-            .then(response => response.json())
-            .then(data => {
-              if (data && data.data) {
-                window.currentPrayerTimes = data.data.timings;
-                startCountdownTimer();
-              }
-            })
-            .catch(err => console.log('خطأ في جلب مواقيت الصلاة:', err));
-        }, err => {
-          if (infoEl) infoEl.textContent = 'تعذر تحديد الموقع الجغرافي لمواقيت الصلاة (يرجى السماح بالوصول للموقع)';
-          console.warn('تم رفض أو تعذر تحديد الموقع الجغرافي لمواقيت الصلاة:', err);
-        });
-      } else if (infoEl) {
-        infoEl.textContent = 'المتصفح لا يدعم تحديد الموقع الجغرافي لمواقيت الصلاة';
-      }
-    }
-
-        function startCountdownTimer() {
-            if (countdownInterval) clearInterval(countdownInterval);
-
-            countdownInterval = setInterval(() => {
-                if (!window.currentPrayerTimes) return;
-
-                const now = new Date();
-                const timings = window.currentPrayerTimes;
-                const prayersList = [
-                    { name: 'الفجر', time: timings.Fajr },
-                    { name: 'الظهر', time: timings.Dhuhr },
-                    { name: 'العصر', time: timings.Asr },
-                    { name: 'المغرب', time: timings.Maghrib },
-                    { name: 'العشاء', time: timings.Isha }
-                ];
-
-                let nextPrayer = null;
-                let nextPrayerTimeDate = null;
-
-                for (const prayer of prayersList) {
-                    const [pHours, pMinutes] = prayer.time.split(':');
-                    const prayerDate = new Date();
-                    prayerDate.setHours(parseInt(pHours), parseInt(pMinutes), 0);
-
-                    if (prayerDate > now) {
-                        nextPrayer = prayer.name;
-                        nextPrayerTimeDate = prayerDate;
-                        break;
-                    }
-                }
-
-                if (!nextPrayer) {
-                    nextPrayer = 'الفجر (غداً)';
-                    const [pHours, pMinutes] = timings.Fajr.split(':');
-                    const prayerDate = new Date();
-                    prayerDate.setDate(prayerDate.getDate() + 1);
-                    prayerDate.setHours(parseInt(pHours), parseInt(pMinutes), 0);
-                    nextPrayerTimeDate = prayerDate;
-                }
-
-                const diffMs = nextPrayerTimeDate - now;
-                const diffHrs = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-                const diffSecs = Math.floor((diffMs % (1000 * 60)) / 1000);
-
-                const infoElement = document.getElementById('nextPrayerInfo');
-                if (infoElement) {
-                    infoElement.innerHTML = `<span class="text-slate-800 dark:text-slate-100 font-medium">الصلاة القادمة:</span> <span class="text-emerald-600 dark:text-emerald-400 font-bold">${nextPrayer}</span> <span class="text-slate-700 dark:text-slate-300">بعد (${diffHrs}س ${diffMins}د ${diffSecs}ث)</span>`;
-                }
-            }, 1000);
-        }
-
-        function showAdhanToast(prayerName) {
-            const toast = document.getElementById('adhanToast');
-            const toastText = document.getElementById('adhanToastText');
-            if (toast && toastText) {
-                toastText.innerText = `حان الآن وقت أذان صلاة ${prayerName}`;
-                toast.classList.remove('-translate-y-20', 'opacity-0');
-                toast.classList.add('translate-y-0', 'opacity-100');
-
-                if (adhanToastTimeout) clearTimeout(adhanToastTimeout);
-                adhanToastTimeout = setTimeout(() => {
-                    hideAdhanToast();
-                }, 60000);
+    function loadAthanOffset() {
+        const savedOffset = localStorage.getItem('athanOffsetMinutes');
+        if (savedOffset !== null) {
+            const selectEl = document.getElementById('athanOffsetSelect');
+            if (selectEl) {
+                selectEl.value = savedOffset;
             }
         }
+    }
 
-        function checkPrayerTimeAndPlay() {
-    if (!autoAthanEnabled || !window.currentPrayerTimes) return;
+    function toggleAutoAthan(checkbox) {
+        autoAthanEnabled = checkbox.checked;
+        localStorage.setItem('autoAthanEnabled', autoAthanEnabled);
+        syncAutoAthanToggleUI(autoAthanEnabled);
 
-    const now = new Date();
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const currentTime = `${hours}:${minutes}`;
+        if (autoAthanEnabled) {
+            alert('تم تفعيل تنبيهات الأذان التلقائية بنجاح وحفظ الإعداد.');
+            fetchPrayerTimes();
+            if (prayerCheckInterval) clearInterval(prayerCheckInterval);
+            prayerCheckInterval = setInterval(checkPrayerTimeAndPlay, 15000);
+        } else {
+            stopAthanAudio();
+            hideAdhanToast();
+            alert('تم إيقاف تنبيهات الأذان التلقائية.');
+            if (prayerCheckInterval) clearInterval(prayerCheckInterval);
+            if (countdownInterval) clearInterval(countdownInterval);
+            const infoElement = document.getElementById('nextPrayerInfo');
+            if (infoElement) infoElement.innerText = 'التنبيه التلقائي متوقف.';
+        }
+    }
 
-    const timings = window.currentPrayerTimes;
-    const prayersMap = {
-        'الفجر': timings.Fajr,
-        'الظهر': timings.Dhuhr,
-        'العصر': timings.Asr,
-        'المغرب': timings.Maghrib,
-        'العشاء': timings.Isha
-    };
+    function fetchPrayerTimes() {
+        const infoEl = document.getElementById('nextPrayerInfo');
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(position => {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                const today = new Date();
+                const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
+                fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=4`)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data && data.data) {
+                            window.currentPrayerTimes = data.data.timings;
+                            startCountdownTimer();
+                        }
+                    })
+                    .catch(err => console.log('خطأ في جلب مواقيت الصلاة:', err));
+            }, err => {
+                if (infoEl) infoEl.textContent = 'تعذر تحديد الموقع الجغرافي لمواقيت الصلاة (يرجى السماح بالوصول للموقع)';
+                console.warn('تم رفض أو تعذر تحديد الموقع الجغرافي لمواقيت الصلاة:', err);
+            });
+        } else if (infoEl) {
+            infoEl.textContent = 'المتصفح لا يدعم تحديد الموقع الجغرافي لمواقيت الصلاة';
+        }
+    }
 
-    const offsetMinutes = parseInt(localStorage.getItem('athanOffsetMinutes') || '0', 10);
+    function startCountdownTimer() {
+        if (countdownInterval) clearInterval(countdownInterval);
 
-    for (const [prayer, time] of Object.entries(prayersMap)) {
-        if (!time) continue;
+        countdownInterval = setInterval(() => {
+            if (!window.currentPrayerTimes) return;
 
-        const [pHour, pMin] = time.split(':').map(Number);
-        const totalPrayerMins = (pHour * 60) + pMin;
-        const targetMinsTotal = (((totalPrayerMins - offsetMinutes) % 1440) + 1440) % 1440;
-        const targetHour = Math.floor(targetMinsTotal / 60);
-        const targetMin = targetMinsTotal % 60;
-        const adjustedTargetTime = `${String(targetHour).padStart(2, '0')}:${String(targetMin).padStart(2, '0')}`;
+            const now = new Date();
+            const timings = window.currentPrayerTimes;
+            const prayersList = [
+                { name: 'الفجر', time: timings.Fajr },
+                { name: 'الظهر', time: timings.Dhuhr },
+                { name: 'العصر', time: timings.Asr },
+                { name: 'المغرب', time: timings.Maghrib },
+                { name: 'العشاء', time: timings.Isha }
+            ];
 
-        if (adjustedTargetTime === currentTime && lastPlayedPrayer !== `${prayer}-${currentTime}`) {
-            lastPlayedPrayer = `${prayer}-${currentTime}`;
-            showAdhanToast(prayer);
+            let nextPrayer = null;
+            let nextPrayerTimeDate = null;
 
+            for (const prayer of prayersList) {
+                const [pHours, pMinutes] = prayer.time.split(':');
+                const prayerDate = new Date();
+                prayerDate.setHours(parseInt(pHours), parseInt(pMinutes), 0);
+
+                if (prayerDate > now) {
+                    nextPrayer = prayer.name;
+                    nextPrayerTimeDate = prayerDate;
+                    break;
+                }
+            }
+
+            if (!nextPrayer) {
+                nextPrayer = 'الفجر (غداً)';
+                const [pHours, pMinutes] = timings.Fajr.split(':');
+                const prayerDate = new Date();
+                prayerDate.setDate(prayerDate.getDate() + 1);
+                prayerDate.setHours(parseInt(pHours), parseInt(pMinutes), 0);
+                nextPrayerTimeDate = prayerDate;
+            }
+
+            const diffMs = nextPrayerTimeDate - now;
+            const diffHrs = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const diffMins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+            const diffSecs = Math.floor((diffMs % (1000 * 60)) / 1000);
+
+            const infoElement = document.getElementById('nextPrayerInfo');
+            if (infoElement) {
+                infoElement.innerHTML = `<span class="text-slate-800 dark:text-slate-100 font-medium">الصلاة القادمة:</span> <span class="text-emerald-600 dark:text-emerald-400 font-bold">${nextPrayer}</span> <span class="text-slate-700 dark:text-slate-300">بعد (${diffHrs}س ${diffMins}د ${diffSecs}ث)</span>`;
+            }
+        }, 1000);
+    }
+
+    function showAdhanToast(prayerName, playSound = false) {
+        const toast = document.getElementById('adhanToast');
+        const toastText = document.getElementById('adhanToastText');
+        if (toast && toastText) {
+            if (toast.parentElement !== document.body) {
+                document.body.appendChild(toast);
+            }
+            toastText.innerText = `حان الآن وقت أذان صلاة ${prayerName}`;
+            toast.style.display = 'flex';
+            toast.style.position = 'fixed';
+            toast.style.top = '20px';
+            toast.style.left = '50%';
+            toast.style.transform = 'translate(-50%, 0)';
+            toast.style.zIndex = '999999';
+            toast.style.opacity = '1';
+            toast.style.visibility = 'visible';
+            toast.style.pointerEvents = 'auto';
+
+            toast.classList.remove('-translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            if (adhanToastTimeout) clearTimeout(adhanToastTimeout);
+            adhanToastTimeout = setTimeout(() => {
+                hideAdhanToast();
+            }, 60000);
+        }
+
+        if (playSound) {
             const audioSelect = document.getElementById('athanAudioSelect');
             const audioType = (audioSelect && audioSelect.value) ? audioSelect.value : (localStorage.getItem('quran_athan_audio') || 'makkah');
-
             let audioFileName = 'athanMAK.mp3';
             if (audioType === 'madinah') audioFileName = 'athanMAD.mp3';
             if (audioType === 'riyadh') audioFileName = 'athanRiyadh.mp3';
@@ -9221,8 +9209,43 @@ function loadAthanOffset() {
             currentAthanAudio.play().catch(e => console.log("خطأ في تشغيل صوت الأذان:", e));
         }
     }
-}
-    </script>
+
+    function checkPrayerTimeAndPlay() {
+        if (!autoAthanEnabled || !window.currentPrayerTimes) return;
+
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, '0');
+        const minutes = String(now.getMinutes()).padStart(2, '0');
+        const currentTime = `${hours}:${minutes}`;
+
+        const timings = window.currentPrayerTimes;
+        const prayersMap = {
+            'الفجر': timings.Fajr,
+            'الظهر': timings.Dhuhr,
+            'العصر': timings.Asr,
+            'المغرب': timings.Maghrib,
+            'العشاء': timings.Isha
+        };
+
+        const offsetMinutes = parseInt(localStorage.getItem('athanOffsetMinutes') || '0', 10);
+
+        for (const [prayer, time] of Object.entries(prayersMap)) {
+            if (!time) continue;
+
+            const [pHour, pMin] = time.split(':').map(Number);
+            const totalPrayerMins = (pHour * 60) + pMin;
+            const targetMinsTotal = (((totalPrayerMins - offsetMinutes) % 1440) + 1440) % 1440;
+            const targetHour = Math.floor(targetMinsTotal / 60);
+            const targetMin = targetMinsTotal % 60;
+            const adjustedTargetTime = `${String(targetHour).padStart(2, '0')}:${String(targetMin).padStart(2, '0')}`;
+
+            if (adjustedTargetTime === currentTime && lastPlayedPrayer !== `${prayer}-${currentTime}`) {
+                lastPlayedPrayer = `${prayer}-${currentTime}`;
+                showAdhanToast(prayer, true);
+            }
+        }
+    }
+</script>
 <script>
         let qiblaHeading = 115.1;
 let isCompassListening = false;
@@ -12393,19 +12416,6 @@ window.closeReleaseModal = () => {
 </script>
 </html>
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 <script id="giftGeneratorScript">
 (function(){
   function ensureGiftModal(){
@@ -12425,11 +12435,6 @@ window.closeReleaseModal = () => {
   window.openGiftGeneratorModal=function(n){ ensureGiftModal(); const d=document.getElementById('giftGeneratorModal'), inp=document.getElementById('giftRecipientInput'); if(typeof n==='string'&&n.trim()){ inp.value=n.trim(); inp.dispatchEvent(new Event('input')); } d.classList.remove('hidden'); d.classList.add('flex'); setTimeout(()=>inp?.focus(),50); };
 })();
 </script>
-
-
-
-
-
 
 <script id="giftButtonInjector">
 (function(){
@@ -12482,10 +12487,6 @@ window.closeReleaseModal = () => {
   else startTopInjection();
 })();
 </script>
-
-
-
-
 
 <script id="giftModalHadith">
 (function(){
