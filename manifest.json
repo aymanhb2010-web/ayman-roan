@@ -1,27 +1,21 @@
 ﻿{
-    "background_color":  "#000000",
-    "description":  "منصة متنافسون لقراءة سور القرآن الكريم والاستماع ومتابعة التلاوة والإنجاز بواجهة هادئة، دون طلب كلمات مرور أو بيانات بنكية أو مدفوعات.",
-    "dir":  "ltr",
-    "display":  "standalone",
-    "name":  "114surah",
-    "orientation":  "any",
-    "scope":  "/",
-    "short_name":  "114surah",
-    "start_url":  "/",
-    "theme_color":  "#000000",
-    "icons":  [
-                  {
-                      "purpose":  "any",
-                      "type":  "image/png",
-                      "sizes":  "192x192",
-                      "src":  "./icon-192.png"
-                  },
-                  {
-                      "purpose":  "any",
-                      "type":  "image/png",
-                      "sizes":  "512x512",
-                      "src":  "./icon-512.png"
-                  }
-              ],
-    "id":  "/app"
+  "name": "مُتَنَافِسُونَ - متابعة القرآن الكريم",
+  "short_name": "مُتَنَافِسُونَ",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./preview.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
+
