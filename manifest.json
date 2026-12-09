@@ -1,23 +1,41 @@
-﻿{
-  "id": "/?source=pwa",
-  "name": "مُتَنَافِسُونَ - متابعة القرآن الكريم",
-  "short_name": "مُتَنَافِسُونَ",
-  "description": "تطبيق متنافسون لقراءة وتلاوة ومتابعة حفظ ومراجعة القرآن الكريم",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "./",
-  "scope": "./",
+{
+  "background_color": "#000000",
+  "description": "منصة متنافسون لقراءة سور القرآن الكريم والاستماع ومتابعة التلاوة والإنجاز بواجهة هادئة، دون طلب كلمات مرور أو بيانات بنكية أو مدفوعات.",
+  "dir": "ltr",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "name": "114surah",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "114surah",
+  "start_url": "/",
+  "theme_color": "#000000",
   "icons": [
     {
-      "src": "./preview.png",
+      "src": "https://114surah.com/preview.png",
+      "type": "image/jpeg",
       "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
+      "isSquare": true,
+      "isPng": true,
+      "isWebp": false,
+      "isJpg": true,
+      "width": 512,
+      "is512x512": true,
+      "is256x256": false,
+      "is192x192": false
+    },
+    {
+      "src": "https://114surah.com/preview.png",
+      "type": "image/jpeg",
+      "sizes": "512x512",
+      "isSquare": true,
+      "isPng": true,
+      "isWebp": false,
+      "isJpg": true,
+      "width": 512,
+      "is512x512": true,
+      "is256x256": false,
+      "is192x192": false
     }
-  ]
+  ],
+  "id": "/app"
 }
-
