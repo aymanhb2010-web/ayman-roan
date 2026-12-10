@@ -2759,7 +2759,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <button onclick="toggleTourModal(true)" id="btnGuidedTour" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>🧭</span><span>جولة تعريفية</span>
         </button>
-        <select id="appThemeSelect" onchange="changeAppTheme(this.value)" class="bg-slate-950 text-slate-200 border border-cyan-500/60 px-3 py-1.5 rounded-xl text-xs font-bold focus:outline-none cursor-pointer animate-pulse-cyan">
+        <select id="appThemeSelect" onchange="changeAppTheme(this.value)" class="bg-slate-950 text-slate-200 border border-cyan-500/60 px-3 py-1.5 rounded-xl text-xs font-bold focus:outline-none cursor-pointer animate-pulse-cyan" aria-label="اختيار مظهر التطبيق">
             <option value="dark">🌙 الثيم الفخم (الافتراضي)</option>
             <option value="light">☀️ الثيم الفاتح (واضح لكبار السن)</option>
             <option value="sepia">📜 الثيم الورقي (مريح للمراجعة)</option>
@@ -3234,7 +3234,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 </div>
                 <div>
                     <label id="labelSurah" class="block text-xs text-slate-400 mb-1">اسم السورة</label>
-                    <select id="entrySurah" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500"></select>
+                    <select id="entrySurah" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" aria-label="اختيار السورة"></select>
                 </div>
                 <div>
                     <label id="labelFrom" class="block text-xs text-slate-400 mb-1">من آية</label>
@@ -3437,7 +3437,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 
         <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
             <input type="text" id="filterSearch" oninput="renderTable()" placeholder="بحث بالتاريخ أو السورة..." class="bg-slate-800 border border-slate-700 text-xs rounded-xl px-3 py-2 text-white focus:outline-none" aria-label="بحث وتصفية السجلات">
-            <select id="filterType" onchange="renderTable()" class="bg-slate-800 border border-slate-700 text-xs rounded-xl px-3 py-2 text-white focus:outline-none cursor-pointer">
+            <select id="filterType" onchange="renderTable()" class="bg-slate-800 border border-slate-700 text-xs rounded-xl px-3 py-2 text-white focus:outline-none cursor-pointer" aria-label="تصفية السجلات">
                 <option value="" id="filterAllTypes">كل الأنواع</option>
                 <option value="حفظ" id="filterHifz">حفظ</option>
                 <option value="مراجعة" id="filterReview">مراجعة</option>
@@ -3691,9 +3691,9 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     <span id="mushafSmartDot" class="smart-addons-dot" aria-hidden="true"></span>
 </button>
 
-    <select id="quranReaderSurahSelect" onchange="fetchSurah(this.value)" class="bg-slate-700 border border-emerald-500/50 text-emerald-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[140px] md:max-w-xs min-w-0"></select>
+    <select id="quranReaderSurahSelect" onchange="fetchSurah(this.value)" class="bg-slate-700 border border-emerald-500/50 text-emerald-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[140px] md:max-w-xs min-w-0" aria-label="قائمة quranReaderSurahSelect"></select>
 
-    <select id="quranReciterSelect" onchange="changeReciter()" class="bg-slate-700 border border-indigo-500/50 text-indigo-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[150px] md:max-w-xs min-w-0">
+    <select id="quranReciterSelect" onchange="changeReciter()" class="bg-slate-700 border border-indigo-500/50 text-indigo-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[150px] md:max-w-xs min-w-0" aria-label="اختيار القارئ">
         <option value="ar.abdurrahmaansudais">عبدالرحمن السديس</option>
         <option value="ar.alafasy">مشاري العفاسي</option>
         <option value="ar.mahermuaiqly">ماهر المعيقلي</option>
@@ -3706,7 +3706,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <option value="ar.nasseralqatami">ناصر القطامي</option>
     </select>
 
-    <select id="quranTafsirSelect" onchange="changeTafsir()" class="bg-slate-700 border border-amber-500/50 text-amber-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[140px] md:max-w-xs min-w-0">
+    <select id="quranTafsirSelect" onchange="changeTafsir()" class="bg-slate-700 border border-amber-500/50 text-amber-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[140px] md:max-w-xs min-w-0" aria-label="اختيار التفسير">
         <option value="none">بدون تفسير</option>
         <option value="ar.muyassar">التفسير الميسر</option>
         <option value="ar.jalalayn">تفسير الجلالين</option>
@@ -3853,7 +3853,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 <!-- خيار وقت التنبيه المبكر قبل الأذان -->
 <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-800">
     <span class="text-xs font-bold text-slate-300">⏰ التنبيه قبل الأذان بـ:</span>
-    <select id="athanOffsetSelect" onchange="saveAthanOffset()" class="bg-slate-900 border border-slate-700 text-slate-100 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-teal-500">
+    <select id="athanOffsetSelect" onchange="saveAthanOffset()" class="bg-slate-900 border border-slate-700 text-slate-100 text-xs rounded-lg px-2 py-1 focus:outline-none focus:border-teal-500" aria-label="تعديل توقيت الأذان">
         <option value="0">عند الأذان تماماً</option>
         <option value="5">قبل بـ 5 دقائق</option>
         <option value="10">قبل بـ 10 دقائق</option>
@@ -3865,7 +3865,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     <label class="block text-xs text-slate-300 font-semibold">اختيار صوت الأذان:</label>
     
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-        <select id="athanAudioSelect" onchange="saveAthanSelection()" class="w-full h-[38px] rounded-lg px-3 py-1.5 text-sm bg-slate-900 text-slate-100 border border-slate-700 focus:outline-none focus:border-emerald-500">
+        <select id="athanAudioSelect" onchange="saveAthanSelection()" class="w-full h-[38px] rounded-lg px-3 py-1.5 text-sm bg-slate-900 text-slate-100 border border-slate-700 focus:outline-none focus:border-emerald-500" aria-label="اختيار صوت الأذان">
     <option value="makkah" class="bg-slate-900 text-slate-100">أذان الحرم المكي الشريف</option>
     <option value="madinah" class="bg-slate-900 text-slate-100">أذان المسجد النبوي الشريف</option>
     <option value="riyadh" class="bg-slate-900 text-slate-100">أذان مدينة الرياض</option>
@@ -10944,7 +10944,7 @@ ${window.location.href}`;
                             <label class="block text-xs text-slate-400 mb-1.5 font-bold">مدة الختمة المستهدفة (7 إلى 365 يوماً):</label>
                             <div class="flex items-center gap-2">
                                 <input type="number" id="plannerDaysInput" min="7" max="365" value="30" onchange="saveAndRenderKhatmahPlanner()" class="w-24 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-cyan-500" aria-label="عدد أيام خطة الختمة">
-                                <select id="plannerPresetSelect" onchange="document.getElementById('plannerDaysInput').value=this.value; saveAndRenderKhatmahPlanner()" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 text-xs font-bold focus:outline-none">
+                                <select id="plannerPresetSelect" onchange="document.getElementById('plannerDaysInput').value=this.value; saveAndRenderKhatmahPlanner()" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 text-xs font-bold focus:outline-none" aria-label="اختيار مدة خطة الختمة">
                                     <option value="7">أسبوع (7 أيام)</option>
                                     <option value="15">نصف شهر (15 يوماً)</option>
                                     <option value="30" selected>شهر (30 يوماً)</option>
@@ -10957,7 +10957,7 @@ ${window.location.href}`;
                         </div>
                         <div>
                             <label class="block text-xs text-slate-400 mb-1.5 font-bold">وحدة قياس الورد اليومي:</label>
-                            <select id="plannerUnitSelect" onchange="saveAndRenderKhatmahPlanner()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm font-bold focus:outline-none focus:border-cyan-500">
+                            <select id="plannerUnitSelect" onchange="saveAndRenderKhatmahPlanner()" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm font-bold focus:outline-none focus:border-cyan-500" aria-label="اختيار وحدة خطة الختمة">
                                 <option value="pages">📄 صفحات (من 604 صفحة)</option>
                                 <option value="verses">✨ آيات (من 6,236 آية)</option>
                             </select>
@@ -22533,6 +22533,7 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
 
 </body>
 </html>
+
 
 
 
