@@ -9343,27 +9343,57 @@ initApp();
 
     function fetchPrayerTimes() {
         const infoEl = document.getElementById('nextPrayerInfo');
+        const loadTimings = (lat, lon, isFallback = false) => {
+            const today = new Date();
+            const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
+            fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=4`)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.data && data.data.timings) {
+                        window.currentPrayerTimes = data.data.timings;
+                        window.prayerLocationFallback = isFallback;
+                        startCountdownTimer();
+                    } else if (infoEl) {
+                        infoEl.textContent = 'تعذر قراءة مواقيت الصلاة حالياً.';
+                    }
+                })
+                .catch(err => {
+                    if (infoEl) infoEl.textContent = 'تعذر الاتصال بخدمة مواقيت الصلاة.';
+                    console.log('خطأ في جلب مواقيت الصلاة:', err);
+                });
+        };
+
+        // إحداثيات احتياطية (جدة) عند تعذر أو تأخر تحديد الموقع
+        const fallbackLat = 21.4858;
+        const fallbackLon = 39.1925;
+
         if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(position => {
-                const lat = position.coords.latitude;
-                const lon = position.coords.longitude;
-                const today = new Date();
-                const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
-                fetch(`https://api.aladhan.com/v1/timings/${dateStr}?latitude=${lat}&longitude=${lon}&method=4`)
-                    .then(response => response.json())
-                    .then(data => {
-                        if (data && data.data) {
-                            window.currentPrayerTimes = data.data.timings;
-                            startCountdownTimer();
-                        }
-                    })
-                    .catch(err => console.log('خطأ في جلب مواقيت الصلاة:', err));
-            }, err => {
-                if (infoEl) infoEl.textContent = 'تعذر تحديد الموقع الجغرافي لمواقيت الصلاة (يرجى السماح بالوصول للموقع)';
-                console.warn('تم رفض أو تعذر تحديد الموقع الجغرافي لمواقيت الصلاة:', err);
-            });
-        } else if (infoEl) {
-            infoEl.textContent = 'المتصفح لا يدعم تحديد الموقع الجغرافي لمواقيت الصلاة';
+            let settled = false;
+            const fallbackTimer = setTimeout(() => {
+                if (!settled) {
+                    settled = true;
+                    loadTimings(fallbackLat, fallbackLon, true);
+                }
+            }, 6000);
+
+            navigator.geolocation.getCurrentPosition(
+                position => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(fallbackTimer);
+                    loadTimings(position.coords.latitude, position.coords.longitude, false);
+                },
+                err => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(fallbackTimer);
+                    console.warn('تم استخدام الموقع الافتراضي لتعذر تحديد الموقع الجغرافي:', err);
+                    loadTimings(fallbackLat, fallbackLon, true);
+                },
+                { timeout: 5500, maximumAge: 600000 }
+            );
+        } else {
+            loadTimings(fallbackLat, fallbackLon, true);
         }
     }
 
@@ -22533,6 +22563,7 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
 
 </body>
 </html>
+
 
 
 
