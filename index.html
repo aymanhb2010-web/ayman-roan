@@ -2743,7 +2743,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <div class="name-shine-wrap flex items-center bg-slate-950 border border-cyan-500/60 rounded-xl animate-pulse-cyan">
             <div class="name-shine-inner flex items-center px-3 py-1.5">
                 <span id="labelReader" class="text-xs text-slate-400 ms-1">القارئ:</span>
-                <input type="text" id="usernameInput" oninput="saveUsername()" placeholder="اكتب اسمك هنا..." class="bg-transparent text-slate-200 font-bold text-xs focus:outline-none w-24 placeholder-slate-500">
+                <input type="text" id="usernameInput" oninput="saveUsername()" placeholder="اكتب اسمك هنا..." class="bg-transparent text-slate-200 font-bold text-xs focus:outline-none w-24 placeholder-slate-500" aria-label="اسم المستخدم">
             </div>
         </div>
         <button onclick="toggleQuranModal()" id="btnOpenQuran" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
@@ -2768,7 +2768,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <button onclick="exportData()" id="btnExport" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors">تصدير</button>
         <label class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors cursor-pointer">
             <span id="btnImport">استيراد</span>
-            <input type="file" id="importFile" onchange="importData(event)" class="hidden" accept=".json, .xlsx, .xls, .csv">
+            <input type="file" id="importFile" onchange="importData(event)" class="hidden" accept=".json, .xlsx, .xls, .csv" aria-label="استيراد ملف البيانات">
         </label>
         <button onclick="resetDataDrawer()" id="btnReset" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
         <button type="button" id="btnHisnMuslim" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openHisnModal==='function') window.openHisnModal();" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-300 bg-slate-950 border border-cyan-400/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors gap-1.5">
@@ -3212,7 +3212,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 <input type="hidden" id="editIndex" value="-1">
                 <div>
                     <label id="labelDate" class="block text-xs text-slate-400 mb-1">التاريخ</label>
-                    <input type="date" id="entryDate" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500">
+                    <input type="date" id="entryDate" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" aria-label="تاريخ الإدخال">
                 </div>
                 <div class="sm:col-span-2 lg:col-span-2">
                     <label id="labelType" class="block text-xs text-slate-400 mb-1">نوع الإنجاز</label>
@@ -3238,11 +3238,11 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 </div>
                 <div>
                     <label id="labelFrom" class="block text-xs text-slate-400 mb-1">من آية</label>
-                    <input type="number" id="entryFrom" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" placeholder="1">
+                    <input type="number" id="entryFrom" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" placeholder="1" aria-label="من آية أو رقم">
                 </div>
                 <div>
                     <label id="labelTo" class="block text-xs text-slate-400 mb-1">إلى آية</label>
-                    <input type="number" id="entryTo" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" placeholder="10">
+                    <input type="number" id="entryTo" min="1" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-emerald-500" placeholder="10" aria-label="إلى آية أو رقم">
                 </div>
                 <div>
                     <button type="submit" id="btnAdd" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg transition flex items-center justify-center gap-2">
@@ -3436,7 +3436,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         </div>
 
         <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            <input type="text" id="filterSearch" oninput="renderTable()" placeholder="بحث بالتاريخ أو السورة..." class="bg-slate-800 border border-slate-700 text-xs rounded-xl px-3 py-2 text-white focus:outline-none">
+            <input type="text" id="filterSearch" oninput="renderTable()" placeholder="بحث بالتاريخ أو السورة..." class="bg-slate-800 border border-slate-700 text-xs rounded-xl px-3 py-2 text-white focus:outline-none" aria-label="بحث وتصفية السجلات">
             <select id="filterType" onchange="renderTable()" class="bg-slate-800 border border-slate-700 text-xs rounded-xl px-3 py-2 text-white focus:outline-none cursor-pointer">
                 <option value="" id="filterAllTypes">كل الأنواع</option>
                 <option value="حفظ" id="filterHifz">حفظ</option>
@@ -3738,7 +3738,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
             
             <div id="quranSearchContainer" class="hidden w-full bg-slate-700 p-3 border-b border-slate-600 flex flex-col gap-3 transition-all z-10 shadow-inner shrink-0">
                 <div class="flex items-center gap-2 max-w-2xl mx-auto w-full">
-                    <input type="text" id="quranSearchInput" placeholder="اكتب كلمة أو جزء من آية للبحث (بدون تشكيل)..." class="flex-grow bg-slate-800 border-2 border-indigo-500/50 text-slate-100 px-4 py-2 rounded-xl focus:outline-none shadow-sm text-sm font-['Cairo']" onkeydown="if(event.key==='Enter') searchQuran()">
+                    <input type="text" id="quranSearchInput" placeholder="اكتب كلمة أو جزء من آية للبحث (بدون تشكيل)..." class="flex-grow bg-slate-800 border-2 border-indigo-500/50 text-slate-100 px-4 py-2 rounded-xl focus:outline-none shadow-sm text-sm font-['Cairo']" onkeydown="if(event.key==='Enter') searchQuran()" aria-label="بحث في القرآن الكريم">
                     <button onclick="searchQuran()" id="btnSearch" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold shadow transition text-sm">ابحث</button>
                 </div>
                 <div id="quranSearchResults" class="max-w-2xl mx-auto w-full max-h-48 overflow-y-auto quran-scroll space-y-2"></div>
@@ -3750,7 +3750,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 
             <div id="quickLogBar" class="w-full bg-slate-900 border-b border-slate-700 p-3 flex flex-wrap justify-center items-center gap-3 z-20 shadow-sm shrink-0 transition-all">
                 <span id="quickLogTitle" class="text-xs font-bold text-emerald-400 hidden sm:inline-block">تسجيل سريع:</span>
-                <input type="date" id="quickEntryDate" required class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500">
+                <input type="date" id="quickEntryDate" required class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500" aria-label="تاريخ الإدخال السريع">
                 <input type="hidden" id="quickEntryType" value="مراجعة">
                 <div id="quickEntryTypePills" class="inline-flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-700">
                     <button type="button" data-type="حفظ" onclick="selectQuickEntryTypePill('حفظ')" class="quick-type-pill flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold transition-all border border-transparent text-slate-300 hover:bg-slate-800">
@@ -3764,9 +3764,9 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                     </button>
                 </div>
                 <div class="flex items-center gap-1">
-                    <input type="number" id="quickEntryFrom" min="1" placeholder="من آية" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500 text-center">
+                    <input type="number" id="quickEntryFrom" min="1" placeholder="من آية" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500 text-center" aria-label="من آية أو رقم (إدخال سريع)">
                     <span class="text-slate-400 text-xs">-</span>
-                    <input type="number" id="quickEntryTo" min="1" placeholder="إلى آية" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500 text-center">
+                    <input type="number" id="quickEntryTo" min="1" placeholder="إلى آية" class="w-16 bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs focus:outline-none focus:border-emerald-500 text-center" aria-label="إلى آية أو رقم (إدخال سريع)">
                 </div>
                 <button onclick="quickAddEntry()" id="btnQuickSave" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-lg font-bold shadow transition text-xs flex items-center gap-1">
                     حفظ الإنجاز 💾
@@ -3844,7 +3844,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <div class="flex items-center gap-3">
             <span class="text-xs font-bold text-slate-800 dark:text-slate-100">تفعيل التنبيه التلقائي</span>
             <label class="relative inline-flex items-center cursor-pointer">
-    <input type="checkbox" id="autoAthanToggle" class="sr-only peer" onchange="toggleAutoAthan(this)">
+    <input type="checkbox" id="autoAthanToggle" class="sr-only peer" onchange="toggleAutoAthan(this)" aria-label="تفعيل الأذان التلقائي">
     <div class="w-11 h-6 bg-slate-400 dark:bg-slate-700 border border-slate-400 dark:border-slate-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all" id="toggleBg"></div>
 </label>
 
@@ -10943,7 +10943,7 @@ ${window.location.href}`;
                         <div>
                             <label class="block text-xs text-slate-400 mb-1.5 font-bold">مدة الختمة المستهدفة (7 إلى 365 يوماً):</label>
                             <div class="flex items-center gap-2">
-                                <input type="number" id="plannerDaysInput" min="7" max="365" value="30" onchange="saveAndRenderKhatmahPlanner()" class="w-24 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-cyan-500">
+                                <input type="number" id="plannerDaysInput" min="7" max="365" value="30" onchange="saveAndRenderKhatmahPlanner()" class="w-24 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-white font-bold text-sm focus:outline-none focus:border-cyan-500" aria-label="عدد أيام خطة الختمة">
                                 <select id="plannerPresetSelect" onchange="document.getElementById('plannerDaysInput').value=this.value; saveAndRenderKhatmahPlanner()" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-slate-200 text-xs font-bold focus:outline-none">
                                     <option value="7">أسبوع (7 أيام)</option>
                                     <option value="15">نصف شهر (15 يوماً)</option>
@@ -11044,7 +11044,7 @@ ${window.location.href}`;
                         <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
                             <h4 class="text-sm font-bold text-cyan-400">📥 استرداد البيانات من جهاز آخر</h4>
                             <div class="flex items-center gap-2">
-                                <input type="text" id="redeemSyncCodeInput" maxlength="6" inputmode="numeric" dir="ltr" onkeydown="if(event.key==='Enter') redeemQuickSyncCode()" placeholder="أدخل الرمز (6 أرقام)..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-amber-300 font-black tracking-widest text-sm focus:outline-none focus:border-cyan-500">
+                                <input type="text" id="redeemSyncCodeInput" maxlength="6" inputmode="numeric" dir="ltr" onkeydown="if(event.key==='Enter') redeemQuickSyncCode()" placeholder="أدخل الرمز (6 أرقام)..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-amber-300 font-black tracking-widest text-sm focus:outline-none focus:border-cyan-500" aria-label="رمز المزامنة">
                                 <button onclick="redeemQuickSyncCode()" id="btnRedeemSyncCode" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs py-2.5 px-4 rounded-xl shadow transition shrink-0">
                                     استرداد وحذف الكود
                                 </button>
@@ -12420,7 +12420,7 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     <div class="max-h-[75vh] overflow-y-auto p-5 space-y-5">
       <form id="modalOpinionForm" class="space-y-3 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
         <div id="modalFormRow" class="flex flex-col sm:flex-row gap-3">
-          <input id="modalMessageInput" type="text" maxlength="300" required placeholder="اكتب دعاءً أو كلمة طيبة (10 إلى 300 حرف)..." class="flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none" />
+          <input id="modalMessageInput" type="text" maxlength="300" required placeholder="اكتب دعاءً أو كلمة طيبة (10 إلى 300 حرف)..." class="flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none" aria-label="نص الرسالة" />
           <button id="modalSubmitOpinionBtn" type="submit" class="shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs font-bold text-slate-950 transition cursor-pointer">نشر</button>
         </div>
         <div id="modalOpinionFeedback" class="hidden rounded-lg px-3 py-2 text-xs"></div>
@@ -12775,7 +12775,7 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     const d=document.createElement('div');
     d.id='giftGeneratorModal';
     d.className='fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4';
-    d.innerHTML='<div class="w-full max-w-md rounded-2xl bg-slate-900 border border-amber-400/40 p-5 text-slate-100 space-y-3" dir="rtl"><div class="flex justify-between items-center border-b border-slate-800 pb-2"><span class="font-bold text-amber-300 text-sm">\u{1F381} \u0625\u0647\u062f\u0627\u0621 \u0631\u0627\u0628\u0637 \u0627\u0644\u062a\u0637\u0628\u064a\u0642</span><button type="button" id="closeGiftGenBtn" class="text-slate-400 hover:text-white px-2">\u00d7</button></div><input id="giftRecipientInput" type="text" placeholder="\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0645\u0647\u062f\u0649 \u0625\u0644\u064a\u0647" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"/><input id="giftGeneratedUrl" type="text" readonly class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-amber-300"/><div class="flex gap-2"><button type="button" id="copyGiftUrlBtn" class="flex-1 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs py-2">\u0646\u0633\u062e \u0627\u0644\u0631\u0627\u0628\u0637</button><a id="openGiftUrlLink" href="#" target="_blank" class="rounded-xl bg-slate-800 text-amber-300 font-bold text-xs py-2 px-3">\u0641\u062a\u062d</a></div></div>';
+    d.innerHTML='<div class="w-full max-w-md rounded-2xl bg-slate-900 border border-amber-400/40 p-5 text-slate-100 space-y-3" dir="rtl"><div class="flex justify-between items-center border-b border-slate-800 pb-2"><span class="font-bold text-amber-300 text-sm">\u{1F381} \u0625\u0647\u062f\u0627\u0621 \u0631\u0627\u0628\u0637 \u0627\u0644\u062a\u0637\u0628\u064a\u0642</span><button type="button" id="closeGiftGenBtn" class="text-slate-400 hover:text-white px-2">\u00d7</button></div><input id="giftRecipientInput" type="text" placeholder="\u0627\u0643\u062a\u0628 \u0627\u0633\u0645 \u0627\u0644\u0645\u0647\u062f\u0649 \u0625\u0644\u064a\u0647" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white" aria-label="اسم المهدى إليه" /><input id="giftGeneratedUrl" type="text" readonly class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-amber-300" aria-label="رابط الإهداء الجاهز" /><div class="flex gap-2"><button type="button" id="copyGiftUrlBtn" class="flex-1 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs py-2">\u0646\u0633\u062e \u0627\u0644\u0631\u0627\u0628\u0637</button><a id="openGiftUrlLink" href="#" target="_blank" class="rounded-xl bg-slate-800 text-amber-300 font-bold text-xs py-2 px-3">\u0641\u062a\u062d</a></div></div>';
     document.body.appendChild(d);
     const inp=document.getElementById('giftRecipientInput'), out=document.getElementById('giftGeneratedUrl'), lnk=document.getElementById('openGiftUrlLink'), cp=document.getElementById('copyGiftUrlBtn'), cl=document.getElementById('closeGiftGenBtn');
     const upd=()=>{ const b=location.origin+location.pathname, v=(inp.value||'').trim(), u=v?(b+'?gift='+encodeURIComponent(v)):b; out.value=u; lnk.href=u; };
@@ -21680,7 +21680,7 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
               <button type="button" data-cat="believers" class="jdt-cat-btn" style="padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">المؤمنون</button>
               <button type="button" data-cat="guided" class="jdt-cat-btn" style="padding:5px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;">ما أمر الله به أو أرشد إليه</button>
             </div>
-            <input type="text" id="jdtSearchInput" placeholder="ابحث باسم النبي أو الموضوع أو السورة..." style="flex:1;min-width:200px;max-width:300px;background:#020617;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;color:#f8fafc;outline:none;">
+            <input type="text" id="jdtSearchInput" placeholder="ابحث باسم النبي أو الموضوع أو السورة..." style="flex:1;min-width:200px;max-width:300px;background:#020617;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:12px;color:#f8fafc;outline:none;" aria-label="بحث في جدول المتابعة">
           </div>
           <div id="jdtProphetsBar" style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;"></div>
           <div id="jdtCountLine" style="font-size:11px;color:#94a3b8;"></div>
@@ -22533,6 +22533,7 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
 
 </body>
 </html>
+
 
 
 
