@@ -12488,17 +12488,22 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     } catch (e) {}
     return false;
   }
-  if (!initOpinionsSb()) {
+  window.initOpinionsSb = initOpinionsSb;
+  function scheduleDeferredOpinionsInit() {
+    if (initOpinionsSb()) return;
     let attempts = 0;
+    if (sbRetryTimer) clearInterval(sbRetryTimer);
     sbRetryTimer = setInterval(() => {
       attempts++;
-      if (initOpinionsSb() || attempts >= 50) {
+      if (initOpinionsSb() || attempts >= 25) {
         clearInterval(sbRetryTimer);
         sbRetryTimer = null;
       }
-    }, 100);
-    window.addEventListener("load", () => { initOpinionsSb(); }, { once: true });
+    }, 250);
   }
+  window.addEventListener("load", () => {
+    setTimeout(scheduleDeferredOpinionsInit, 800);
+  }, { once: true });
 
   const overlay = document.getElementById("opinionsModalOverlay");
   const closeBtn = document.getElementById("closeOpinionsModalBtn");
