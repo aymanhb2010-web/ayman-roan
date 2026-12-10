@@ -44,7 +44,7 @@
     <!-- Google Fonts (Non-blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap" crossorigin media="print" onload="this.media='all'">
     <noscript>
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap">
     </noscript>
@@ -2717,7 +2717,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <div class="flex items-center gap-3 w-full lg:w-auto justify-start">
             <div class="glowing-logo-wrapper app-icon-glow flex-shrink-0">
                 <div class="app-icon-img-box">
-                    <img src="./preview.png" alt="Logo AS" class="w-24 h-24 rounded-xl object-cover block">
+                    <img src="./preview.png" alt="Logo AS" width="96" height="96" class="w-24 h-24 rounded-xl object-cover block">
                 </div>
             </div>
             <div>
@@ -2752,7 +2752,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <button onclick="toggleServicesModal()" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>⚙️</span><span>خدمات المتنافسون</span>
         </button>
-        <button onclick="toggleSmartAddonsModal()" id="btnSmartAddons" class="relative inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-300 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 border border-amber-400/80 rounded-xl animate-pulse-amber hover:brightness-110 transition-transform active:scale-95 gap-1.5">
+        <button onclick="toggleSmartAddonsModal()" id="btnSmartAddons" class="relative shrink-0 min-h-[28px] inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-300 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 border border-amber-400/80 rounded-xl animate-pulse-amber hover:brightness-110 transition-transform active:scale-95 gap-1.5">
             <span>✨</span><span>الإضافات الذكية</span>
             <span id="smartAddonsAlertDot" class="hidden absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full bg-red-500 border border-slate-950"></span>
         </button>
@@ -3477,7 +3477,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     <div class="text-center sm:text-right flex flex-col sm:flex-row items-center gap-3 flex-shrink-0 max-w-full">
         <div class="glowing-logo-wrapper app-icon-glow flex-shrink-0">
             <div class="app-icon-img-box">
-                <img src="./preview.png" alt="Logo AS" class="w-16 h-16 lg:w-20 lg:h-20 rounded-2xl object-cover block">
+                <img src="./preview.png" alt="Logo AS" width="64" height="64" class="w-16 h-16 lg:w-20 lg:h-20 rounded-2xl object-cover block">
             </div>
         </div>
         <div class="space-y-1">
@@ -22533,6 +22533,8 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
 
 </body>
 </html>
+
+
 
 
 
