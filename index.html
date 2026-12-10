@@ -731,7 +731,14 @@ mask-composite: exclude;
 }
 /* تثبيت أبعاد العدادات لمنع قفز التصميم عند تحديث الأرقام */
 #onlineCountersContent {
-    min-height: 54px;
+    min-height: 112px;
+    contain: layout style;
+}
+
+@media (min-width: 1024px) {
+    #onlineCountersContent {
+        min-height: 62px;
+    }
 }
 
 #totalMutanafisunCount,
@@ -12363,7 +12370,21 @@ window.closeReleaseModal = () => {
       if (document.readyState === "complete") {
         setTimeout(showReleaseToastIfNew, 1200);
       } else {
-        window.addEventListener("load", () => setTimeout(showReleaseToastIfNew, 1200), { once: true });
+        let __toastShownOrScheduled = false;
+function scheduleReleaseToastAfterLoad() {
+    if (__toastShownOrScheduled) return;
+    __toastShownOrScheduled = true;
+    const timer = setTimeout(() => {
+        showReleaseToastIfNew();
+    }, 7000);
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => {
+        window.addEventListener(ev, () => {
+            clearTimeout(timer);
+            showReleaseToastIfNew();
+        }, { once: true, passive: true });
+    });
+}
+window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
       }
     // إظهار الإشعار بعد تحميل الصفحة بقليل لعدم مزاحمة البداية
   // إيقاف الظهور التلقائي للتوست عند التحميل لتحسين LCP على الجوال
@@ -22501,6 +22522,7 @@ window.closeReleaseModal = () => {
 
 </body>
 </html>
+
 
 
 
