@@ -4,29 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>قراءة واستماع القرآن الكريم كاملاً (114 سورة) | متنافسون</title>
-<meta name="description" content="اقرأ واستمع لجميع سور القرآن الكريم الـ 114 وتابع وردك اليومي وإنجازك بواجهة ليلية هادئة وسريعة بدون إعلانات أو تعقيد." />
-<link rel="canonical" href="https://114surah.com/">
+    <meta name="description" content="تصفح سور القرآن الكريم الـ 114 بالرسم العثماني، واستمع للتلاوات، وتابع وردك اليومي وإنجازك في صفحة واحدة مجاناً وبدون أي إعلانات." />
+    <link rel="canonical" href="https://114surah.com/">
 
-<!-- Open Graph / WhatsApp Preview Meta Tags -->
-<meta property="og:title" content="قراءة واستماع القرآن الكريم كاملاً (114 سورة) | متنافسون">
-<meta property="og:description" content="اقرأ واستمع لجميع سور القرآن الكريم الـ 114 وتابع وردك اليومي وإنجازك بواجهة ليلية هادئة وسريعة.">
-<meta property="og:image" content="https://114surah.com/preview.png">
-<meta property="og:url" content="https://114surah.com/">
-<meta property="og:type" content="website">
+    <!-- Open Graph / WhatsApp Preview Meta Tags -->
+    <meta property="og:title" content="قراءة واستماع القرآن الكريم كاملاً (114 سورة) | متنافسون">
+    <meta property="og:description" content="تصفح سور القرآن الكريم الـ 114 بالرسم العثماني، واستمع للتلاوات، وتابع وردك اليومي وإنجازك في صفحة واحدة مجاناً وبدون أي إعلانات.">
+    <meta property="og:image" content="https://114surah.com/preview.png">
+    <meta property="og:url" content="https://114surah.com/">
+    <meta property="og:type" content="website">
 
-<!-- Structured Data (JSON-LD) -->
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  "name": "متنافسون - 114 سورة",
-  "url": "https://114surah.com/",
-  "description": "منصة لقراءة سور القرآن الكريم الـ 114 والاستماع للتلاوات ومتابعة الورد والإنجاز.",
-  "applicationCategory": "ReferenceApplication",
-  "operatingSystem": "All",
-  "inLanguage": "ar"
-}
-</script>
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "متنافسون - 114 سورة",
+      "url": "https://114surah.com/",
+      "description": "تصفح سور القرآن الكريم الـ 114 بالرسم العثماني، واستمع للتلاوات، وتابع وردك اليومي وإنجازك في صفحة واحدة مجاناً وبدون أي إعلانات.",
+      "applicationCategory": "ReferenceApplication",
+      "operatingSystem": "All",
+      "inLanguage": "ar"
+    }
+    </script>
 
     <!-- Chart.js & SheetJS & html2canvas -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
@@ -41,7 +41,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = { 
+        tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
@@ -78,55 +78,60 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+
     <style>
+        #badgesContainer [class*="title"],
+        #badgesContainer h3,
+        #badgesContainer h4 {
+            white-space: nowrap !important;
+            overflow: hidden !important;
+            text-overflow: ellipsis !important;
+            line-height: 1.4 !important;
+        }
 
+        @keyframes opinionDiagonalSheen {
+            0% { transform: translateX(-160%) skewX(-24deg); }
+            55%, 100% { transform: translateX(260%) skewX(-24deg); }
+        }
 
-  #badgesContainer [class*="title"],
-  #badgesContainer h3,
-  #badgesContainer h4 {
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    line-height: 1.4 !important;
-  }
-</style>
+        .opinion-gold-sheen::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 45%;
+            background: linear-gradient(90deg, transparent, rgba(252, 211, 77, .36), transparent);
+            animation: opinionDiagonalSheen 2.8s ease-in-out infinite;
+            pointer-events: none;
+        }
 
-<script>
-  window.__pwaInstallPrompt = null;
-  window.__pwaPromptReadyEvent = 'mutanafisoon:pwa-prompt-ready';
+        @keyframes arrowUpFloatOnly {
+            0%, 100% { transform: translateY(1.5px); }
+            50% { transform: translateY(-2.5px); }
+        }
 
-  window.addEventListener('beforeinstallprompt', function (e) {
-    e.preventDefault();
-    window.__pwaInstallPrompt = e;
-    window.dispatchEvent(new Event(window.__pwaPromptReadyEvent));
-  });
-</script>
+        #backToTopBtn:not(.pointer-events-none) svg {
+            animation: arrowUpFloatOnly 1.5s ease-in-out infinite;
+            will-change: transform;
+        }
 
-<style>@keyframes opinionDiagonalSheen{0%{transform:translateX(-160%) skewX(-24deg)}55%,100%{transform:translateX(260%) skewX(-24deg)}}.opinion-gold-sheen::after{content:"";position:absolute;inset:0;width:45%;background:linear-gradient(90deg,transparent,rgba(252,211,77,.36),transparent);animation:opinionDiagonalSheen 2.8s ease-in-out infinite;pointer-events:none}
+        .perf-lite #backToTopBtn svg,
+        body.perf-lite #backToTopBtn svg {
+            animation: none;
+        }
+    </style>
 
-@keyframes arrowUpFloatOnly {
-    0%, 100% {
-        transform: translateY(1.5px);
-    }
-    50% {
-        transform: translateY(-2.5px);
-    }
-}
+    <script>
+        window.__pwaInstallPrompt = null;
+        window.__pwaPromptReadyEvent = 'mutanafisoon:pwa-prompt-ready';
 
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            window.__pwaInstallPrompt = e;
+            window.dispatchEvent(new Event(window.__pwaPromptReadyEvent));
+        });
+    </script>
 
-
-#backToTopBtn:not(.pointer-events-none) svg {
-    animation: arrowUpFloatOnly 1.5s ease-in-out infinite;
-    will-change: transform;
-}
-
-.perf-lite #backToTopBtn svg,
-body.perf-lite #backToTopBtn svg {
-    animation: none;
-}
-
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
-
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js" defer></script>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -138,12 +143,14 @@ body.perf-lite #backToTopBtn svg {
   <div class="shooting-star star-2"></div>
   <div class="shooting-star star-3"></div>
 </div>
+
 <button type="button" id="backToTopBtn" onclick="window.scrollTo({ top: 0, behavior: 'smooth' })" class="back-to-top-gold fixed bottom-4 left-4 z-40 w-10 h-10 rounded-full bg-slate-900/80 hover:bg-amber-500/20 text-amber-400 border border-amber-400/35 hover:border-amber-300/70 shadow-lg backdrop-blur-sm flex items-center justify-center transition-all duration-300 cursor-pointer overflow-hidden opacity-0 pointer-events-none translate-y-3" title="العودة إلى الأعلى" aria-label="العودة إلى الأعلى">
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.85" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 relative z-10 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]" aria-hidden="true">
         <path d="M12 19V5"></path>
         <path d="M5 12l7-7 7 7"></path>
     </svg>
 </button>
+
 <!-- شريط التاريخ العلوي ومبدل الأداء تحته مباشرة -->
 <div class="w-full flex flex-col items-center gap-2 px-4 py-1 -mt-3 mb-2 text-xs md:text-sm font-bold">
 
@@ -164,14 +171,16 @@ body.perf-lite #backToTopBtn svg {
             <span class="text-xs">م</span>
         </div>
     </div>
-<header class="w-full max-w-3xl mx-auto text-center px-4 mt-2 mb-4">
-    <h1 class="text-xl md:text-2xl font-black text-amber-400 tracking-wide">
-        قراءة واستماع القرآن الكريم كاملاً (114 سورة)
-    </h1>
-    <p class="mt-1.5 text-xs md:text-sm text-slate-300 leading-relaxed">
-        تصفح جميع سور القرآن الكريم الـ 114 بالرسم العثماني، واستمع للتلاوات، وتابع وردك اليومي وإنجازك في واجهة موحدة هادئة وسريعة.
-    </p>
-</header>
+
+    <header class="w-full max-w-3xl mx-auto text-center px-4 mt-2 mb-4">
+        <h1 class="text-xl md:text-2xl font-black text-amber-400 tracking-wide">
+            قراءة واستماع القرآن الكريم كاملاً (114 سورة)
+        </h1>
+        <p class="mt-1.5 text-xs md:text-sm text-slate-300 leading-relaxed">
+            تصفح سور القرآن الكريم الـ 114 بالرسم العثماني، واستمع للتلاوات، وتابع وردك اليومي وإنجازك في صفحة واحدة مجاناً وبدون أي إعلانات.
+        </p>
+    </header>
+
     <!-- السطر الثاني: شريط الأداء تحته مباشرة -->
     <div id="perfModeSwitcher" class="inline-flex items-center gap-1 bg-slate-900/90 border border-slate-700/80 rounded-xl p-1 text-xs">
         <span class="px-2 text-amber-400 font-bold">الأداء:</span>
@@ -185,7 +194,6 @@ body.perf-lite #backToTopBtn svg {
             خفيف
         </button>
     </div>
-
 
 </div>
 
