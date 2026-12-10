@@ -12910,13 +12910,18 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     return true;
   }
 
-  let tries = 0;
-  const iv = setInterval(function(){
-    tries++;
-    ensureGiftButtonWorks();
-    const done = applyModalHadithOnce();
-    if((done && tries >= 5) || tries >= 25) clearInterval(iv);
-  }, 250);
+  window.addEventListener("load", function(){
+    setTimeout(function(){
+      ensureGiftButtonWorks();
+      if (applyModalHadithOnce()) return;
+      let tries = 0;
+      const iv = setInterval(function(){
+        tries++;
+        ensureGiftButtonWorks();
+        if (applyModalHadithOnce() || tries >= 12) clearInterval(iv);
+      }, 500);
+    }, 800);
+  }, { once: true });
 })();
 </script>
 
@@ -12980,13 +12985,16 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     return true;
   }
 
-  let tries = 0;
-  const iv = setInterval(function(){
-    tries++;
-    const done = placeClearInLowerBar();
-    if(done && tries >= 5) clearInterval(iv);
-    if(tries >= 35) clearInterval(iv);
-  }, 250);
+  window.addEventListener("load", function(){
+    setTimeout(function(){
+      if (placeClearInLowerBar()) return;
+      let tries = 0;
+      const iv = setInterval(function(){
+        tries++;
+        if (placeClearInLowerBar() || tries >= 14) clearInterval(iv);
+      }, 500);
+    }, 900);
+  }, { once: true });
 })();
 </script>
 <div id="hisnQah-batch-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4 backdrop-blur-sm" dir="rtl">
