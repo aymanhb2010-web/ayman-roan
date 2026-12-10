@@ -9767,15 +9767,15 @@ document.addEventListener('DOMContentLoaded', () => {
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const firebaseConfig = {
-    apiKey: "AIzaSyDl-b2dQKa7Zr178a5zWEPfj2lFzzptCMA",
-    authDomain: "mutanafisun-34492.firebaseapp.com",
-    databaseURL: "https://mutanafisun-34492-default-rtdb.firebaseio.com",
-    projectId: "mutanafisun-34492",
-    storageBucket: "mutanafisun-34492.firebasestorage.app",
-    messagingSenderId: "1016346399151",
-    appId: "1:1016346399151:web:97cc2b3df768c3d1661f5a",
-    measurementId: "G-4027P0YLKV"
-};
+        apiKey: "AIzaSyDl-b2dQKa7Zr178a5zWEPfj2lFzzptCMA",
+        authDomain: "mutanafisun-34492.firebaseapp.com",
+        databaseURL: "https://mutanafisun-34492-default-rtdb.firebaseio.com",
+        projectId: "mutanafisun-34492",
+        storageBucket: "mutanafisun-34492.firebasestorage.app",
+        messagingSenderId: "1016346399151",
+        appId: "1:1016346399151:web:97cc2b3df768c3d1661f5a",
+        measurementId: "G-4027P0YLKV"
+    };
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -9801,80 +9801,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return authReadyPromise;
     }
 
-    // 1. عداد المتواجدون الآن (فعلي حسب آخر نشاط)
+    // مراجع العدادات واللوحة السحابية
     const connectedRef = ref(db, ".info/connected");
     const onlineUsersRef = ref(db, "stats/online");
+    const totalVisitorsRef = ref(db, "stats/total_visitors");
+    const totalSalawatRef = ref(db, "stats/total_salawat");
+    const totalVersesRef = ref(db, "stats/total_combined_verses");
+    const totalReviewRef = ref(db, "stats/total_review_surahs");
+    const totalKhatmatRef = ref(db, "stats/total_khatmat");
+    const leaderboardRef = ref(db, "leaderboard");
+
     let heartbeatTimer = null;
 
-    onValue(connectedRef, async (snap) => {
-        if (snap.val() === true) {
-            try { await ensureAnonAuth(); } catch (e) {}
-            const isDevOwner = localStorage.getItem('mutanafisun_dev_owner') === '1';
-            const mySessionRef = isDevOwner ? ref(db, 'stats/online/dev_owner_session') : push(onlineUsersRef);
-            onDisconnect(mySessionRef).remove();
-
-            const updatePresence = () => {
-                set(mySessionRef, { online: true, lastSeen: Date.now() }).catch(() => {});
-            };
-
-            updatePresence();
-            if (heartbeatTimer) clearInterval(heartbeatTimer);
-            heartbeatTimer = setInterval(updatePresence, 20000);
-        } else if (heartbeatTimer) {
-            clearInterval(heartbeatTimer);
-            heartbeatTimer = null;
-        }
-    });
-
-    onValue(onlineUsersRef, (snap) => {
-        const val = snap.exists() ? snap.val() : {};
-        const now = Date.now();
-        const maxAgeMs = 45000;
-
-        const activeKeys = Object.keys(val || {}).filter((k) => {
-            if (k === 'dev_owner_session') return false;
-            const item = val[k];
-            if (item === true) return true;
-            if (typeof item === 'object' && item !== null && typeof item.lastSeen === 'number') {
-                return (now - item.lastSeen) <= maxAgeMs;
-            }
-            return false;
-        });
-
-        const count = activeKeys.length;
-        const onlineEl = document.getElementById("onlineMutanafisunCount");
-        if (onlineEl) onlineEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(count) : count.toLocaleString('en-US');
-    });
-
-    // 2. عداد إجمالي المتنافسين
-    const totalVisitorsRef = ref(db, "stats/total_visitors");
-    const isDevOwner = (localStorage.getItem('mutanafisun_dev_owner') === '1') || ['127.0.0.1','localhost'].includes(location.hostname);
-    const isNewVisitor = !isDevOwner && !localStorage.getItem('mutanafisun_v2_counted');
-
-    if (isNewVisitor) {
-        ensureAnonAuth().then(() => {
-            return runTransaction(totalVisitorsRef, (currentValue) => {
-                return (currentValue || 0) + 1;
-            });
-        }).then(() => {
-            localStorage.setItem("mutanafisun_v2_counted", "true");
-        }).catch(err => console.error("Transaction failed:", err));
-    }
-
-    onValue(totalVisitorsRef, (snap) => {
-        const total = snap.val() || 1;
-        const totalEl = document.getElementById("totalMutanafisunCount");
-        if (totalEl) totalEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(total) : total.toLocaleString('en-US');
-    });
-
-    // 3. 🌟 عداد الصلاة على النبي الإجمالي
-    const totalSalawatRef = ref(db, "stats/total_salawat");
-    onValue(totalSalawatRef, (snap) => {
-        const totalSalawat = snap.val() || 0;
-        const salawatEl = document.getElementById("totalSalawatCounter");
-        if (salawatEl) salawatEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalSalawat) : totalSalawat.toLocaleString('en-US');
-    });
-
+    // دوال التحديث السحابي (متاحة عند الطلب الفعلي)
     window.updateCloudSalawat = async function(amount) {
         try {
             await ensureAnonAuth();
@@ -9885,14 +9824,6 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('Cloud sync skipped:', err);
         }
     };
-
-    // 4. 🌟 عداد إجمالي الآيات الشاملة (جماعي سحابي)
-    const totalVersesRef = ref(db, "stats/total_combined_verses");
-    onValue(totalVersesRef, (snap) => {
-        const totalVerses = snap.val() || 0;
-        const versesEl = document.getElementById("totalCombinedVersesCounter");
-        if (versesEl) versesEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalVerses) : totalVerses.toLocaleString('en-US');
-    });
 
     window.updateCloudVerses = async function(amount) {
         try {
@@ -9905,14 +9836,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    // 5. 🌟 عداد سور المراجعة (جماعي سحابي)
-    const totalReviewRef = ref(db, "stats/total_review_surahs");
-    onValue(totalReviewRef, (snap) => {
-        const totalReview = snap.val() || 0;
-        const reviewEl = document.getElementById("totalReviewSurahsCounter");
-        if (reviewEl) reviewEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalReview) : totalReview.toLocaleString('en-US');
-    });
-
     window.updateCloudReview = async function(amount) {
         try {
             await ensureAnonAuth();
@@ -9923,14 +9846,6 @@ document.addEventListener('DOMContentLoaded', () => {
             console.warn('Cloud sync skipped:', err);
         }
     };
-
-    // 6. 🌟 عداد ختم القرآن كاملاً (114 سورة كاملة الآيات)
-    const totalKhatmatRef = ref(db, "stats/total_khatmat");
-    onValue(totalKhatmatRef, (snap) => {
-        const totalKhatmat = snap.val() || 0;
-        const khatamatEl = document.getElementById("totalHifzKhatamatCounter");
-        if (khatamatEl) khatamatEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalKhatmat) : totalKhatmat.toLocaleString('en-US');
-    });
 
     window.updateCloudKhatmat = async function(amount) {
         try {
@@ -9947,7 +9862,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const legacyMutanafisId = localStorage.getItem("mutanafisun_user_id");
     let myMutanafisId = legacyMutanafisId || "";
 
-    const leaderboardRef = ref(db, "leaderboard");
     function getMyLeaderboardRef() {
         return ref(db, `leaderboard/${myMutanafisId}`);
     }
@@ -10054,207 +9968,354 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    onValue(leaderboardRef, (snap) => {
-        const data = snap.val();
-        const rankEl = document.getElementById("userGlobalRank");
-        const pointsEl = document.getElementById("userTotalPoints");
-        const listEl = document.getElementById("top10LeaderboardList");
-
-        const fmt = (n) => typeof formatLargeNumber === 'function' ? formatLargeNumber(n) : Number(n || 0).toLocaleString('en-US');
-
-        if (!data) {
-            if (rankEl) rankEl.innerText = "غير مصنف"; // أو "—"
-            if (pointsEl) pointsEl.innerText = "0";
-            if (listEl) listEl.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">كن أول المتنافسين وسجّل إنجازك الآن لتتصدر القائمة! 🌟</div>`;
-            return;
-        }
-
-        const players = Object.keys(data)
-            .map(key => {
-                const v = data[key].verses || 0;
-                const r = data[key].reviewSurahs || 0;
-                const k = data[key].khatmat || 0;
-                const pureQuranPoints = (v * 1) + (r * 50) + (k * 1000);
-                return {
-                    id: key,
-                    name: resolveLeaderboardDisplayName(data[key].name, key),
-                    verses: v,
-                    readingVerses: data[key].readingVerses || 0,
-                    salawat: data[key].salawat || 0,
-                    reviewSurahs: r,
-                    khatmat: k,
-                    points: pureQuranPoints
-                };
-            })
-            .filter(p => p.points > 0);
-
-        const mergedMap = new Map();
-        for (const p of players) {
-            const key = String((p && p.id) || '').trim();
+    function dedupeLeaderboardPlayers(list) {
+        if (!Array.isArray(list)) return [];
+        const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
+        const myIdVal = (typeof state !== "undefined" && state && state.myId) ? String(state.myId) : myMutanafisId;
+        const map = new Map();
+        for (const item of list) {
+            if (!item || typeof item !== "object") continue;
+            const rawName = String(item.name || "").trim();
+            const key = norm(rawName);
             if (!key) continue;
-            const isCurrent = myMutanafisId && p && p.id === myMutanafisId;
-            if (!mergedMap.has(key)) {
-                mergedMap.set(key, { ...p });
+            const prev = map.get(key);
+            if (!prev) {
+                map.set(key, Object.assign({}, item, { name: rawName }));
             } else {
-                const prev = mergedMap.get(key);
-                const prevIsCurrent = myMutanafisId && prev && prev.id === myMutanafisId;
-                const best = isCurrent
-                    ? { ...prev, ...p, id: p.id }
-                    : (prevIsCurrent
-                        ? { ...p, ...prev, id: prev.id }
-                        : ((Number(p.points || 0) >= Number(prev.points || 0)) ? { ...prev, ...p } : { ...p, ...prev }));
-                best.points = Math.max(Number(prev.points || 0), Number(p.points || 0));
-                best.verses = Math.max(Number(prev.verses || 0), Number(p.verses || 0));
-                best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(p.readingVerses || 0));
-                best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(p.reviewSurahs || 0));
-                best.khatmat = Math.max(Number(prev.khatmat || 0), Number(p.khatmat || 0));
-                mergedMap.set(key, best);
+                const pPts = Number(prev.points || 0);
+                const cPts = Number(item.points || 0);
+                const keepPrevId = (myIdVal && String(prev.id || "") === myIdVal) ? prev.id : null;
+                const keepCurId  = (myIdVal && String(item.id || "") === myIdVal) ? item.id : null;
+                const best = cPts >= pPts ? Object.assign({}, prev, item, { name: rawName || prev.name }) : Object.assign({}, item, prev, { name: prev.name || rawName });
+                best.id = keepPrevId || keepCurId || best.id;
+                best.points = Math.max(pPts, cPts);
+                best.verses = Math.max(Number(prev.verses || 0), Number(item.verses || 0));
+                best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(item.readingVerses || 0));
+                best.salawat = Math.max(Number(prev.salawat || 0), Number(item.salawat || 0));
+                best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(item.reviewSurahs || 0));
+                best.khatmat = Math.max(Number(prev.khatmat || 0), Number(item.khatmat || 0));
+                map.set(key, best);
             }
         }
+        return Array.from(map.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+    }
 
-        const uniquePlayers = Array.from(mergedMap.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
-        const rankedPlayers = typeof dedupeLeaderboardPlayers === 'function'
-            ? dedupeLeaderboardPlayers(uniquePlayers)
-            : uniquePlayers;
+    // تشغيل المستمعات الحية بعد استقرار الصفحة لتخفيف الحمل الابتدائي على الجوال
+    function startRealtimeListeners() {
+        if (window.__rtListenersStarted) return;
+        window.__rtListenersStarted = true;
 
-        window.latestLeaderboardState = {
-            players: rankedPlayers,
-            myId: myMutanafisId
-        };
-        if (typeof updateLeaderboardModalGreeting === 'function') {
-            updateLeaderboardModalGreeting();
+        // 1. عداد المتواجدون الآن (فعلي حسب آخر نشاط)
+        onValue(connectedRef, async (snap) => {
+            if (snap.val() === true) {
+                try { await ensureAnonAuth(); } catch (e) {}
+                const isDevOwner = localStorage.getItem('mutanafisun_dev_owner') === '1';
+                const mySessionRef = isDevOwner ? ref(db, 'stats/online/dev_owner_session') : push(onlineUsersRef);
+                onDisconnect(mySessionRef).remove();
+
+                const updatePresence = () => {
+                    set(mySessionRef, { online: true, lastSeen: Date.now() }).catch(() => {});
+                };
+
+                updatePresence();
+                if (heartbeatTimer) clearInterval(heartbeatTimer);
+                heartbeatTimer = setInterval(updatePresence, 20000);
+            } else if (heartbeatTimer) {
+                clearInterval(heartbeatTimer);
+                heartbeatTimer = null;
+            }
+        });
+
+        onValue(onlineUsersRef, (snap) => {
+            const val = snap.exists() ? snap.val() : {};
+            const now = Date.now();
+            const maxAgeMs = 45000;
+
+            const activeKeys = Object.keys(val || {}).filter((k) => {
+                if (k === 'dev_owner_session') return false;
+                const item = val[k];
+                if (item === true) return true;
+                if (typeof item === 'object' && item !== null && typeof item.lastSeen === 'number') {
+                    return (now - item.lastSeen) <= maxAgeMs;
+                }
+                return false;
+            });
+
+            const count = activeKeys.length;
+            const onlineEl = document.getElementById("onlineMutanafisunCount");
+            if (onlineEl) onlineEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(count) : count.toLocaleString('en-US');
+        });
+
+        // 2. عداد إجمالي المتنافسين
+        const isDevOwner = (localStorage.getItem('mutanafisun_dev_owner') === '1') || ['127.0.0.1','localhost'].includes(location.hostname);
+        const isNewVisitor = !isDevOwner && !localStorage.getItem('mutanafisun_v2_counted');
+
+        if (isNewVisitor) {
+            ensureAnonAuth().then(() => {
+                return runTransaction(totalVisitorsRef, (currentValue) => {
+                    return (currentValue || 0) + 1;
+                });
+            }).then(() => {
+                localStorage.setItem("mutanafisun_v2_counted", "true");
+            }).catch(err => console.error("Transaction failed:", err));
         }
 
-        const myIndex = rankedPlayers.findIndex(p => myMutanafisId && p.id === myMutanafisId);
-        if (myIndex !== -1 && rankedPlayers[myIndex].points > 0) {
-            if (rankEl) rankEl.innerText = getArabicRankText(myIndex + 1);
-            if (pointsEl) pointsEl.innerText = fmt(rankedPlayers[myIndex].points);
-        } else {
-            if (rankEl) rankEl.innerText = "غير مصنف"; // أو "—"
-            if (pointsEl) pointsEl.innerText = "0";
-        }
+        onValue(totalVisitorsRef, (snap) => {
+            const total = snap.val() || 1;
+            const totalEl = document.getElementById("totalMutanafisunCount");
+            if (totalEl) totalEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(total) : total.toLocaleString('en-US');
+        });
 
-        if (listEl) {
-            const top10 = rankedPlayers.slice(0, 10);
-            if (top10.length === 0) {
-                listEl.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">لا توجد نقاط مسجلة بعد.. ابدأ الآن وتصدّر القائمة! 🚀</div>`;
+        // 3. 🌟 عداد الصلاة على النبي الإجمالي
+        onValue(totalSalawatRef, (snap) => {
+            const totalSalawat = snap.val() || 0;
+            const salawatEl = document.getElementById("totalSalawatCounter");
+            if (salawatEl) salawatEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalSalawat) : totalSalawat.toLocaleString('en-US');
+        });
+
+        // 4. 🌟 عداد إجمالي الآيات الشاملة (جماعي سحابي)
+        onValue(totalVersesRef, (snap) => {
+            const totalVerses = snap.val() || 0;
+            const versesEl = document.getElementById("totalCombinedVersesCounter");
+            if (versesEl) versesEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalVerses) : totalVerses.toLocaleString('en-US');
+        });
+
+        // 5. 🌟 عداد سور المراجعة (جماعي سحابي)
+        onValue(totalReviewRef, (snap) => {
+            const totalReview = snap.val() || 0;
+            const reviewEl = document.getElementById("totalReviewSurahsCounter");
+            if (reviewEl) reviewEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalReview) : totalReview.toLocaleString('en-US');
+        });
+
+        // 6. 🌟 عداد ختم القرآن كاملاً (114 سورة كاملة الآيات)
+        onValue(totalKhatmatRef, (snap) => {
+            const totalKhatmat = snap.val() || 0;
+            const khatamatEl = document.getElementById("totalHifzKhatamatCounter");
+            if (khatamatEl) khatamatEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalKhatmat) : totalKhatmat.toLocaleString('en-US');
+        });
+
+        // مستمع لوحة المتصدرين
+        onValue(leaderboardRef, (snap) => {
+            const data = snap.val();
+            const rankEl = document.getElementById("userGlobalRank");
+            const pointsEl = document.getElementById("userTotalPoints");
+            const listEl = document.getElementById("top10LeaderboardList");
+
+            const fmt = (n) => typeof formatLargeNumber === 'function' ? formatLargeNumber(n) : Number(n || 0).toLocaleString('en-US');
+
+            if (!data) {
+                if (rankEl) rankEl.innerText = "غير مصنف";
+                if (pointsEl) pointsEl.innerText = "0";
+                if (listEl) listEl.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">كن أول المتنافسين وسجّل إنجازك الآن لتتصدر القائمة! 🌟</div>`;
                 return;
             }
 
-            if (!document.getElementById("lbRankGlowStyle")) {
-                const styleEl = document.createElement("style");
-                styleEl.id = "lbRankGlowStyle";
-                styleEl.textContent = `
-                    @keyframes lbGoldPulse {
-                        0%, 100% { box-shadow: 0 0 6px rgba(251, 191, 36, 0.14), inset 0 0 10px rgba(245, 158, 11, 0.05); }
-                        50% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.34), inset 0 0 18px rgba(245, 158, 11, 0.12); }
-                    }
-                    @keyframes lbSkyPulse {
-                        0%, 100% { box-shadow: 0 0 6px rgba(125, 211, 252, 0.12), inset 0 0 10px rgba(56, 189, 248, 0.05); }
-                        50% { box-shadow: 0 0 18px rgba(125, 211, 252, 0.30), inset 0 0 18px rgba(56, 189, 248, 0.11); }
-                    }
-                    @keyframes lbBronzePulse {
-                        0%, 100% { box-shadow: 0 0 6px rgba(251, 146, 60, 0.12), inset 0 0 10px rgba(251, 146, 60, 0.05); }
-                        50% { box-shadow: 0 0 18px rgba(251, 146, 60, 0.30), inset 0 0 18px rgba(251, 146, 60, 0.11); }
-                    }
-                    @keyframes lbNeutralPulse {
-                        0%, 100% { box-shadow: 0 0 4px rgba(148, 163, 184, 0.06); }
-                        50% { box-shadow: 0 0 12px rgba(148, 163, 184, 0.16); }
-                    }
-                    #top10LeaderboardList .lb-rank-card[data-rank="1"] {
-                        animation: lbGoldPulse 3.6s ease-in-out infinite !important;
-                        border-color: rgba(251, 191, 36, 0.78) !important;
-                    }
-                    #top10LeaderboardList .lb-rank-card[data-rank="2"] {
-                        animation: lbSkyPulse 3.6s ease-in-out infinite !important;
-                        border-color: rgba(125, 211, 252, 0.72) !important;
-                    }
-                    #top10LeaderboardList .lb-rank-card[data-rank="3"] {
-                        animation: lbBronzePulse 3.6s ease-in-out infinite !important;
-                        border-color: rgba(251, 146, 60, 0.72) !important;
-                    }
-                    #top10LeaderboardList .lb-rank-card:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]) {
-                        animation: lbNeutralPulse 4.2s ease-in-out infinite !important;
-                        border-color: rgba(148, 163, 184, 0.28) !important;
-                    }
-                    @media (prefers-reduced-motion: reduce) {
-                        #top10LeaderboardList .lb-rank-card {
-                            animation: none !important;
-                        }
-                    }
-                `;
-                document.head.appendChild(styleEl);
+            const players = Object.keys(data)
+                .map(key => {
+                    const v = data[key].verses || 0;
+                    const r = data[key].reviewSurahs || 0;
+                    const k = data[key].khatmat || 0;
+                    const pureQuranPoints = (v * 1) + (r * 50) + (k * 1000);
+                    return {
+                        id: key,
+                        name: resolveLeaderboardDisplayName(data[key].name, key),
+                        verses: v,
+                        readingVerses: data[key].readingVerses || 0,
+                        salawat: data[key].salawat || 0,
+                        reviewSurahs: r,
+                        khatmat: k,
+                        points: pureQuranPoints
+                    };
+                })
+                .filter(p => p.points > 0);
+
+            const mergedMap = new Map();
+            for (const p of players) {
+                const key = String((p && p.id) || '').trim();
+                if (!key) continue;
+                const isCurrent = myMutanafisId && p && p.id === myMutanafisId;
+                if (!mergedMap.has(key)) {
+                    mergedMap.set(key, { ...p });
+                } else {
+                    const prev = mergedMap.get(key);
+                    const prevIsCurrent = myMutanafisId && prev && prev.id === myMutanafisId;
+                    const best = isCurrent
+                        ? { ...prev, ...p, id: p.id }
+                        : (prevIsCurrent
+                            ? { ...p, ...prev, id: prev.id }
+                            : ((Number(p.points || 0) >= Number(prev.points || 0)) ? { ...prev, ...p } : { ...p, ...prev }));
+                    best.points = Math.max(Number(prev.points || 0), Number(p.points || 0));
+                    best.verses = Math.max(Number(prev.verses || 0), Number(p.verses || 0));
+                    best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(p.readingVerses || 0));
+                    best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(p.reviewSurahs || 0));
+                    best.khatmat = Math.max(Number(prev.khatmat || 0), Number(p.khatmat || 0));
+                    mergedMap.set(key, best);
+                }
             }
 
-            const getModalBadgeStyle = (r) => {
-                if (r === 1) {
-                    return `background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.08)) !important; border: 1.5px solid rgba(251, 191, 36, 0.75) !important; color: #fde68a !important;`;
-                } else if (r === 2) {
-                    return `background: linear-gradient(135deg, rgba(56, 189, 248, 0.20), rgba(56, 189, 248, 0.07)) !important; border: 1.5px solid rgba(125, 211, 252, 0.7) !important; color: #e0f2fe !important;`;
-                } else if (r === 3) {
-                    return `background: linear-gradient(135deg, rgba(251, 146, 60, 0.20), rgba(251, 146, 60, 0.07)) !important; border: 1.5px solid rgba(251, 146, 60, 0.7) !important; color: #fed7aa !important;`;
-                } else {
-                    return `background: rgba(148, 163, 184, 0.08) !important; border: 1px solid rgba(148, 163, 184, 0.28) !important; color: #cbd5e1 !important;`;
-                }
+            const uniquePlayers = Array.from(mergedMap.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
+            const rankedPlayers = typeof dedupeLeaderboardPlayers === 'function'
+                ? dedupeLeaderboardPlayers(uniquePlayers)
+                : uniquePlayers;
+
+            window.latestLeaderboardState = {
+                players: rankedPlayers,
+                myId: myMutanafisId
             };
+            if (typeof updateLeaderboardModalGreeting === 'function') {
+                updateLeaderboardModalGreeting();
+            }
 
-            listEl.innerHTML = top10.map((p, idx) => {
-                const rank = idx + 1;
-                const isMe = Boolean(myMutanafisId && p.id === myMutanafisId);
-                const icon = rank === 1 ? '💎' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}`;
+            const myIndex = rankedPlayers.findIndex(p => myMutanafisId && p.id === myMutanafisId);
+            if (myIndex !== -1 && rankedPlayers[myIndex].points > 0) {
+                if (rankEl) rankEl.innerText = getArabicRankText(myIndex + 1);
+                if (pointsEl) pointsEl.innerText = fmt(rankedPlayers[myIndex].points);
+            } else {
+                if (rankEl) rankEl.innerText = "غير مصنف";
+                if (pointsEl) pointsEl.innerText = "0";
+            }
 
-                let medal = `<span class="w-8 h-8 rounded-full text-slate-300 font-black text-xs flex items-center justify-center shrink-0" style="background: rgba(148, 163, 184, 0.08) !important; border: 1px solid rgba(148, 163, 184, 0.3) !important;">${rank}</span>`;
-                let cardStyle = `background: linear-gradient(180deg, rgba(148, 163, 184, 0.06) 0%, rgba(148, 163, 184, 0.02) 100%) !important; border: 1px solid rgba(148, 163, 184, 0.25) !important;`;
-                let rankNumColor = `#94a3b8`;
-
-                if (rank === 1) {
-                    medal = `<span class="w-9 h-9 rounded-full text-xl flex items-center justify-center shrink-0" style="background: rgba(245, 158, 11, 0.16) !important; border: 1.5px solid rgba(251, 191, 36, 0.75) !important;">💎</span>`;
-                    cardStyle = `background: linear-gradient(110deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.04) 65%, transparent 100%) !important; border: 1.5px solid rgba(251, 191, 36, 0.65) !important;`;
-                    rankNumColor = `#fbbf24`;
-                } else if (rank === 2) {
-                    medal = `<span class="w-9 h-9 rounded-full text-xl flex items-center justify-center shrink-0" style="background: rgba(56, 189, 248, 0.15) !important; border: 1.5px solid rgba(125, 211, 252, 0.7) !important;">🥈</span>`;
-                    cardStyle = `background: linear-gradient(110deg, rgba(56, 189, 248, 0.13) 0%, rgba(56, 189, 248, 0.04) 65%, transparent 100%) !important; border: 1.5px solid rgba(125, 211, 252, 0.6) !important;`;
-                    rankNumColor = `#7dd3fc`;
-                } else if (rank === 3) {
-                    medal = `<span class="w-9 h-9 rounded-full text-xl flex items-center justify-center shrink-0" style="background: rgba(251, 146, 60, 0.15) !important; border: 1.5px solid rgba(251, 146, 60, 0.7) !important;">🥉</span>`;
-                    cardStyle = `background: linear-gradient(110deg, rgba(251, 146, 60, 0.13) 0%, rgba(251, 146, 60, 0.04) 65%, transparent 100%) !important; border: 1.5px solid rgba(251, 146, 60, 0.6) !important;`;
-                    rankNumColor = `#fdba74`;
+            if (listEl) {
+                const top10 = rankedPlayers.slice(0, 10);
+                if (top10.length === 0) {
+                    listEl.innerHTML = `<div class="text-center text-slate-400 py-8 text-xs">لا توجد نقاط مسجلة بعد.. ابدأ الآن وتصدّر القائمة! 🚀</div>`;
+                    return;
                 }
 
-                return `
-                    <div data-rank="${rank}" style="${cardStyle}" class="lb-rank-card rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div class="flex items-center gap-3">
-                            ${medal}
-                            <div>
-                                <div class="font-black text-sm text-white flex flex-wrap items-center gap-2">
-                                    <span class="px-2.5 py-0.5 rounded-lg text-white font-black text-xs sm:text-sm" style="background: rgba(255, 255, 255, 0.05) !important; border: 1px solid rgba(255, 255, 255, 0.16) !important;">${escapeHtmlSafe(p.name)}</span>
-                                    ${isMe ? '<span class="text-[10px] rounded-full px-2.5 py-0.5 font-bold" style="background: rgba(45, 212, 191, 0.14) !important; border: 1px solid rgba(45, 212, 191, 0.55) !important; color: #5eead4 !important;">أنت</span>' : ''}
-                                </div>
-                                <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
-                                    <span style="color:${rankNumColor}; font-weight:700;">#${rank}</span>
-                                    <span>✨ ${fmt(p.verses)} آية</span>
-                                    ${p.readingVerses > 0 ? `<span class="text-sky-300">📘 ${fmt(p.readingVerses)} قراءة</span>` : ''}
-                                    <span>📖 ${fmt(p.reviewSurahs)} سورة</span>
-                                    <span>🏆 ${fmt(p.khatmat)} ختمة</span>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="shrink-0 self-end sm:self-center">
-                            <div data-rank="${rank}" class="lb-rank-pill" style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; border-radius: 9999px; font-size: 12px; font-weight: 900; ${getModalBadgeStyle(rank)}">
-                                <span>${icon} ${getArabicRankText(rank)} • ${fmt(p.points)} نقطة</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-    });
+                if (!document.getElementById("lbRankGlowStyle")) {
+                    const styleEl = document.createElement("style");
+                    styleEl.id = "lbRankGlowStyle";
+                    styleEl.textContent = `
+                        @keyframes lbGoldPulse {
+                            0%, 100% { box-shadow: 0 0 6px rgba(251, 191, 36, 0.14), inset 0 0 10px rgba(245, 158, 11, 0.05); }
+                            50% { box-shadow: 0 0 18px rgba(251, 191, 36, 0.34), inset 0 0 18px rgba(245, 158, 11, 0.12); }
+                        }
+                        @keyframes lbSkyPulse {
+                            0%, 100% { box-shadow: 0 0 6px rgba(125, 211, 252, 0.12), inset 0 0 10px rgba(56, 189, 248, 0.05); }
+                            50% { box-shadow: 0 0 18px rgba(125, 211, 252, 0.30), inset 0 0 18px rgba(56, 189, 248, 0.11); }
+                        }
+                        @keyframes lbBronzePulse {
+                            0%, 100% { box-shadow: 0 0 6px rgba(251, 146, 60, 0.12), inset 0 0 10px rgba(251, 146, 60, 0.05); }
+                            50% { box-shadow: 0 0 18px rgba(251, 146, 60, 0.30), inset 0 0 18px rgba(251, 146, 60, 0.11); }
+                        }
+                        @keyframes lbNeutralPulse {
+                            0%, 100% { box-shadow: 0 0 4px rgba(148, 163, 184, 0.06); }
+                            50% { box-shadow: 0 0 12px rgba(148, 163, 184, 0.16); }
+                        }
+                        #top10LeaderboardList .lb-rank-card[data-rank="1"] {
+                            animation: lbGoldPulse 3.6s ease-in-out infinite !important;
+                            border-color: rgba(251, 191, 36, 0.78) !important;
+                        }
+                        #top10LeaderboardList .lb-rank-card[data-rank="2"] {
+                            animation: lbSkyPulse 3.6s ease-in-out infinite !important;
+                            border-color: rgba(125, 211, 252, 0.72) !important;
+                        }
+                        #top10LeaderboardList .lb-rank-card[data-rank="3"] {
+                            animation: lbBronzePulse 3.6s ease-in-out infinite !important;
+                            border-color: rgba(251, 146, 60, 0.72) !important;
+                        }
+                        #top10LeaderboardList .lb-rank-card:not([data-rank="1"]):not([data-rank="2"]):not([data-rank="3"]) {
+                            animation: lbNeutralPulse 4.2s ease-in-out infinite !important;
+                            border-color: rgba(148, 163, 184, 0.28) !important;
+                        }
+                        @media (prefers-reduced-motion: reduce) {
+                            #top10LeaderboardList .lb-rank-card {
+                                animation: none !important;
+                            }
+                        }
+                    `;
+                    document.head.appendChild(styleEl);
+                }
 
-    initLeaderboardIdentity().then(() => {
-        if (window.latestUserStats) {
-            window.syncUserLeaderboard(window.latestUserStats);
-        }
-    }).catch(() => {});
+                const getModalBadgeStyle = (r) => {
+                    if (r === 1) {
+                        return `background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(245, 158, 11, 0.08)) !important; border: 1.5px solid rgba(251, 191, 36, 0.75) !important; color: #fde68a !important;`;
+                    } else if (r === 2) {
+                        return `background: linear-gradient(135deg, rgba(56, 189, 248, 0.20), rgba(56, 189, 248, 0.07)) !important; border: 1.5px solid rgba(125, 211, 252, 0.7) !important; color: #e0f2fe !important;`;
+                    } else if (r === 3) {
+                        return `background: linear-gradient(135deg, rgba(251, 146, 60, 0.20), rgba(251, 146, 60, 0.07)) !important; border: 1.5px solid rgba(251, 146, 60, 0.7) !important; color: #fed7aa !important;`;
+                    } else {
+                        return `background: rgba(148, 163, 184, 0.08) !important; border: 1px solid rgba(148, 163, 184, 0.28) !important; color: #cbd5e1 !important;`;
+                    }
+                };
+
+                listEl.innerHTML = top10.map((p, idx) => {
+                    const rank = idx + 1;
+                    const isMe = Boolean(myMutanafisId && p.id === myMutanafisId);
+                    const icon = rank === 1 ? '💎' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `${rank}`;
+
+                    let medal = `<span class="w-8 h-8 rounded-full text-slate-300 font-black text-xs flex items-center justify-center shrink-0" style="background: rgba(148, 163, 184, 0.08) !important; border: 1px solid rgba(148, 163, 184, 0.3) !important;">${rank}</span>`;
+                    let cardStyle = `background: linear-gradient(180deg, rgba(148, 163, 184, 0.06) 0%, rgba(148, 163, 184, 0.02) 100%) !important; border: 1px solid rgba(148, 163, 184, 0.25) !important;`;
+                    let rankNumColor = `#94a3b8`;
+
+                    if (rank === 1) {
+                        medal = `<span class="w-9 h-9 rounded-full text-xl flex items-center justify-center shrink-0" style="background: rgba(245, 158, 11, 0.16) !important; border: 1.5px solid rgba(251, 191, 36, 0.75) !important;">💎</span>`;
+                        cardStyle = `background: linear-gradient(110deg, rgba(245, 158, 11, 0.14) 0%, rgba(245, 158, 11, 0.04) 65%, transparent 100%) !important; border: 1.5px solid rgba(251, 191, 36, 0.65) !important;`;
+                        rankNumColor = `#fbbf24`;
+                    } else if (rank === 2) {
+                        medal = `<span class="w-9 h-9 rounded-full text-xl flex items-center justify-center shrink-0" style="background: rgba(56, 189, 248, 0.15) !important; border: 1.5px solid rgba(125, 211, 252, 0.7) !important;">🥈</span>`;
+                        cardStyle = `background: linear-gradient(110deg, rgba(56, 189, 248, 0.13) 0%, rgba(56, 189, 248, 0.04) 65%, transparent 100%) !important; border: 1.5px solid rgba(125, 211, 252, 0.6) !important;`;
+                        rankNumColor = `#7dd3fc`;
+                    } else if (rank === 3) {
+                        medal = `<span class="w-9 h-9 rounded-full text-xl flex items-center justify-center shrink-0" style="background: rgba(251, 146, 60, 0.15) !important; border: 1.5px solid rgba(251, 146, 60, 0.7) !important;">🥉</span>`;
+                        cardStyle = `background: linear-gradient(110deg, rgba(251, 146, 60, 0.13) 0%, rgba(251, 146, 60, 0.04) 65%, transparent 100%) !important; border: 1.5px solid rgba(251, 146, 60, 0.6) !important;`;
+                        rankNumColor = `#fdba74`;
+                    }
+
+                    return `
+                        <div data-rank="${rank}" style="${cardStyle}" class="lb-rank-card rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                            <div class="flex items-center gap-3">
+                                ${medal}
+                                <div>
+                                    <div class="font-black text-sm text-white flex flex-wrap items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-lg text-white font-black text-xs sm:text-sm" style="background: rgba(255, 255, 255, 0.05) !important; border: 1px solid rgba(255, 255, 255, 0.16) !important;">${escapeHtmlSafe(p.name)}</span>
+                                        ${isMe ? '<span class="text-[10px] rounded-full px-2.5 py-0.5 font-bold" style="background: rgba(45, 212, 191, 0.14) !important; border: 1px solid rgba(45, 212, 191, 0.55) !important; color: #5eead4 !important;">أنت</span>' : ''}
+                                    </div>
+                                    <div class="text-[11px] text-slate-400 flex flex-wrap gap-x-3 gap-y-0.5 mt-1.5">
+                                        <span style="color:${rankNumColor}; font-weight:700;">#${rank}</span>
+                                        <span>✨ ${fmt(p.verses)} آية</span>
+                                        ${p.readingVerses > 0 ? `<span class="text-sky-300">📘 ${fmt(p.readingVerses)} قراءة</span>` : ''}
+                                        <span>📖 ${fmt(p.reviewSurahs)} سورة</span>
+                                        <span>🏆 ${fmt(p.khatmat)} ختمة</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="shrink-0 self-end sm:self-center">
+                                <div data-rank="${rank}" class="lb-rank-pill" style="display: inline-flex; align-items: center; justify-content: center; padding: 6px 14px; border-radius: 9999px; font-size: 12px; font-weight: 900; ${getModalBadgeStyle(rank)}">
+                                    <span>${icon} ${getArabicRankText(rank)} • ${fmt(p.points)} نقطة</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        });
+
+        initLeaderboardIdentity().then(() => {
+            if (window.latestUserStats) {
+                window.syncUserLeaderboard(window.latestUserStats);
+            }
+        }).catch(() => {});
+    }
+
+    let __rtScheduled = false;
+    function scheduleRealtimeListeners(delayMs = 1200) {
+        if (__rtScheduled || window.__rtListenersStarted) return;
+        __rtScheduled = true;
+        setTimeout(() => {
+            startRealtimeListeners();
+        }, delayMs);
+    }
+
+    window.addEventListener('load', () => {
+        scheduleRealtimeListeners(1200);
+    }, { once: true });
+
+    ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach((ev) => {
+        window.addEventListener(ev, () => {
+            startRealtimeListeners();
+        }, { once: true, passive: true });
+    });
 
     // =========================================================
     // 🔐 4. كود المزامنة السريع (6 أرقام) عبر Firebase (صالح 10 دقائق)
@@ -10440,38 +10501,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btn) btn.disabled = false;
         }
     };
-
-    function dedupeLeaderboardPlayers(list) {
-        if (!Array.isArray(list)) return [];
-        const norm = (s) => String(s || "").trim().replace(/\s+/g, " ").toLowerCase();
-        const myIdVal = (typeof state !== "undefined" && state && state.myId) ? String(state.myId) : myMutanafisId;
-        const map = new Map();
-        for (const item of list) {
-            if (!item || typeof item !== "object") continue;
-            const rawName = String(item.name || "").trim();
-            const key = norm(rawName);
-            if (!key) continue;
-            const prev = map.get(key);
-            if (!prev) {
-                map.set(key, Object.assign({}, item, { name: rawName }));
-            } else {
-                const pPts = Number(prev.points || 0);
-                const cPts = Number(item.points || 0);
-                const keepPrevId = (myIdVal && String(prev.id || "") === myIdVal) ? prev.id : null;
-                const keepCurId  = (myIdVal && String(item.id || "") === myIdVal) ? item.id : null;
-                const best = cPts >= pPts ? Object.assign({}, prev, item, { name: rawName || prev.name }) : Object.assign({}, item, prev, { name: prev.name || rawName });
-                best.id = keepPrevId || keepCurId || best.id;
-                best.points = Math.max(pPts, cPts);
-                best.verses = Math.max(Number(prev.verses || 0), Number(item.verses || 0));
-                best.readingVerses = Math.max(Number(prev.readingVerses || 0), Number(item.readingVerses || 0));
-                best.salawat = Math.max(Number(prev.salawat || 0), Number(item.salawat || 0));
-                best.reviewSurahs = Math.max(Number(prev.reviewSurahs || 0), Number(item.reviewSurahs || 0));
-                best.khatmat = Math.max(Number(prev.khatmat || 0), Number(item.khatmat || 0));
-                map.set(key, best);
-            }
-        }
-        return Array.from(map.values()).sort((a, b) => Number(b.points || 0) - Number(a.points || 0));
-    }
 
     window.shareLeaderboardAchievement = async function() {
         const btn = document.getElementById('btnShareLeaderboard');
