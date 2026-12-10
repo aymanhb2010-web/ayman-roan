@@ -38,41 +38,8 @@
     <link rel="apple-touch-icon" href="./preview.png">
     <link rel="manifest" href="manifest.json">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        slate: {
-                            50: 'rgb(var(--slate-50) / <alpha-value>)',
-                            100: 'rgb(var(--slate-100) / <alpha-value>)',
-                            200: 'rgb(var(--slate-200) / <alpha-value>)',
-                            300: 'rgb(var(--slate-300) / <alpha-value>)',
-                            400: 'rgb(var(--slate-400) / <alpha-value>)',
-                            500: 'rgb(var(--slate-500) / <alpha-value>)',
-                            600: 'rgb(var(--slate-600) / <alpha-value>)',
-                            700: 'rgb(var(--slate-700) / <alpha-value>)',
-                            800: 'rgb(var(--slate-800) / <alpha-value>)',
-                            900: 'rgb(var(--slate-900) / <alpha-value>)',
-                            950: 'rgb(var(--slate-950) / <alpha-value>)',
-                        },
-                        emerald: {
-                            300: 'rgb(var(--em-300) / <alpha-value>)',
-                            400: 'rgb(var(--em-400) / <alpha-value>)',
-                            500: 'rgb(var(--em-500) / <alpha-value>)',
-                            600: 'rgb(var(--em-600) / <alpha-value>)',
-                            800: 'rgb(var(--em-800) / <alpha-value>)',
-                            900: 'rgb(var(--em-900) / <alpha-value>)',
-                            950: 'rgb(var(--em-950) / <alpha-value>)',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind CSS (Compiled) -->
+<link rel="stylesheet" href="./tailwind.min.css">
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -173,10 +140,13 @@
     </div>
 
     <header class="w-full max-w-3xl mx-auto text-center px-3 mt-1 mb-2">
-    <h1 class="text-lg md:text-2xl font-black text-amber-400 tracking-wide leading-snug">
-        قراءة واستماع القرآن الكريم كاملاً (114 سورة)
+    <div class="text-sm sm:text-base font-extrabold text-amber-300 tracking-wide">
+        114 سورة
+    </div>
+    <h1 class="mt-0.5 text-lg md:text-2xl font-black text-amber-400 tracking-wide leading-snug">
+        قراءة واستماع القرآن الكريم كاملاً
     </h1>
-    <p class="mt-1 text-[11px] md:text-sm text-slate-300 leading-normal">
+    <p class="mt-1 text-xs md:text-sm text-slate-300 leading-normal">
         تصفح سور القرآن الكريم الـ 114 بالرسم العثماني، واستمع للتلاوات، وتابع وردك اليومي وإنجازك في صفحة واحدة مجاناً وبدون أي إعلانات.
     </p>
 </header>
