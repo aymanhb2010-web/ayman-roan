@@ -41,10 +41,13 @@
     <!-- Tailwind CSS (Compiled) -->
 <link rel="stylesheet" href="./tailwind.min.css">
 
-    <!-- Google Fonts -->
+    <!-- Google Fonts (Non-blocking) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700;900&display=swap">
+    </noscript>
 
     <style>
         #badgesContainer [class*="title"],
@@ -726,7 +729,23 @@ mask-composite: exclude;
     0% { --spectrum-angle: 0deg; }
     100% { --spectrum-angle: 360deg; }
 }
+/* تثبيت أبعاد العدادات لمنع قفز التصميم عند تحديث الأرقام */
+#onlineCountersContent {
+    min-height: 54px;
+}
 
+#totalMutanafisunCount,
+#onlineMutanafisunCount,
+#totalSalawatCounter,
+#totalReviewSurahsCounter,
+#totalHifzKhatamatCounter,
+#totalCombinedVersesCounter {
+    display: inline-block;
+    min-width: 3.5rem;
+    min-height: 1.75rem;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
 .spectrum-glow-box {
     position: relative;
     border-radius: 0.75rem;
