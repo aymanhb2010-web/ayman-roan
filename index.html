@@ -1216,7 +1216,15 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
 .badge-diamond-glow {
     animation: borderGlowDiamond 3s infinite ease-in-out;
 }
-        body { font-family: 'Cairo', sans-serif; }
+        @font-face {
+    font-family: 'Cairo Fallback';
+    src: local('Arial'), local('Tahoma');
+    size-adjust: 105%;
+    ascent-override: 98%;
+    descent-override: 34%;
+    line-gap-override: 0%;
+}
+body { font-family: 'Cairo', 'Cairo Fallback', sans-serif; }
         select option { background-color: #0f172a; color: #f8fafc; }
         @media print {
             body { background: white !important; color: black !important; }
