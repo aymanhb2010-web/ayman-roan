@@ -750,7 +750,8 @@ section.glowing-card.bg-gradient-to-r {
 }
 @media (min-width: 1024px) {
     #mainActionButtonsBar {
-        min-height: 120px;
+        min-height: 250px;
+        contain: layout style;
     }
 }
 /* تثبيت أبعاد العدادات لمنع قفز التصميم عند تحديث الأرقام */
@@ -2816,6 +2817,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <button onclick="toggleServicesModal()" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>⚙️</span><span>خدمات المتنافسون</span>
         </button>
+        <button type="button" id="openGiftAppBtn" onclick="event.stopPropagation(); if(typeof window.openGiftGeneratorModal==='function') window.openGiftGeneratorModal();" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-950/85 hover:bg-amber-900 text-amber-300 border border-amber-400/50 px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap"><span>🎁</span><span>إهداء التطبيق</span></button>
         <button onclick="toggleSmartAddonsModal()" id="btnSmartAddons" class="relative shrink-0 min-h-[28px] inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-300 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 border border-amber-400/80 rounded-xl animate-pulse-amber hover:brightness-110 transition-transform active:scale-95 gap-1.5">
             <span>✨</span><span>الإضافات الذكية</span>
             <span id="smartAddonsAlertDot" class="hidden absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full bg-red-500 border border-slate-950"></span>
@@ -12875,7 +12877,7 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
 <script id="giftButtonInjector">
 (function(){
   function placeInTopBar(){
-    if(document.getElementById('openGiftAppBtn')) return true;
+    if(document.getElementById('openGiftAppBtn')) { if(typeof ensureGiftButtonWorks === 'function') ensureGiftButtonWorks(); return true; }
     const all = Array.from(document.querySelectorAll('button, a, span, div'));
     const anchorEl = all.find(el => {
       const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
