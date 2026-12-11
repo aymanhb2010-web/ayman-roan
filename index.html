@@ -2808,36 +2808,36 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <div class="name-shine-wrap flex items-center bg-slate-950 border border-cyan-500/60 rounded-xl animate-pulse-cyan">
             <div class="name-shine-inner flex items-center px-3 py-1.5">
                 <span id="labelReader" class="text-xs text-slate-400 ms-1">القارئ:</span>
-                <input type="text" id="usernameInput" oninput="saveUsername()" placeholder="اكتب اسمك هنا..." class="bg-transparent text-slate-200 font-bold text-xs focus:outline-none w-24 placeholder-slate-500" aria-label="اسم المستخدم">
+                <input type="text" id="usernameInput" oninput="saveUsername()" placeholder="اكتب اسمك هنا..." class="bg-transparent text-slate-200 font-bold text-xs focus:outline-none shrink-0 min-w-[6.5rem] w-28 placeholder-slate-500" aria-label="اسم المستخدم">
             </div>
         </div>
-        <button onclick="toggleQuranModal()" id="btnOpenQuran" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="toggleQuranModal()" id="btnOpenQuran" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>📖</span><span>تصفح المصحف</span>
         </button>
-        <button onclick="toggleServicesModal()" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="toggleServicesModal()" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>⚙️</span><span>خدمات المتنافسون</span>
         </button>
-        <button type="button" id="openGiftAppBtn" onclick="event.stopPropagation(); if(typeof window.openGiftGeneratorModal==='function') window.openGiftGeneratorModal();" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-950/85 hover:bg-amber-900 text-amber-300 border border-amber-400/50 px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap"><span>🎁</span><span>إهداء التطبيق</span></button>
+        <button type="button" id="openGiftAppBtn" onclick="event.stopPropagation(); if(typeof window.openGiftGeneratorModal==='function') window.openGiftGeneratorModal();" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-950/85 hover:bg-amber-900 text-amber-300 border border-amber-400/50 px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap"><span>🎁</span><span>إهداء التطبيق</span></button>
         <button onclick="toggleSmartAddonsModal()" id="btnSmartAddons" class="relative shrink-0 min-h-[28px] inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-300 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 border border-amber-400/80 rounded-xl animate-pulse-amber hover:brightness-110 transition-transform active:scale-95 gap-1.5">
             <span>✨</span><span>الإضافات الذكية</span>
             <span id="smartAddonsAlertDot" class="hidden absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full bg-red-500 border border-slate-950"></span>
         </button>
-        <button onclick="toggleTourModal(true)" id="btnGuidedTour" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="toggleTourModal(true)" id="btnGuidedTour" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>🧭</span><span>جولة تعريفية</span>
         </button>
-        <select id="appThemeSelect" onchange="changeAppTheme(this.value)" class="bg-slate-950 text-slate-200 border border-cyan-500/60 px-3 py-1.5 rounded-xl text-xs font-bold focus:outline-none cursor-pointer animate-pulse-cyan" aria-label="اختيار مظهر التطبيق">
+        <select id="appThemeSelect" onchange="changeAppTheme(this.value)" class="shrink-0 bg-slate-950 text-slate-200 border border-cyan-500/60 px-3 py-1.5 rounded-xl text-xs font-bold focus:outline-none cursor-pointer animate-pulse-cyan" aria-label="اختيار مظهر التطبيق">
             <option value="dark">🌙 الثيم الفخم (الافتراضي)</option>
             <option value="light">☀️ الثيم الفاتح (واضح لكبار السن)</option>
             <option value="sepia">📜 الثيم الورقي (مريح للمراجعة)</option>
         </select>
-        <button onclick="printReport()" id="btnPrint" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-400 bg-slate-950 border border-amber-500/70 rounded-xl animate-pulse-amber hover:bg-slate-800 transition-colors">🖨️ تقرير PDF</button>
-        <button onclick="exportData()" id="btnExport" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors">تصدير</button>
-        <label class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors cursor-pointer">
+        <button onclick="printReport()" id="btnPrint" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-400 bg-slate-950 border border-amber-500/70 rounded-xl animate-pulse-amber hover:bg-slate-800 transition-colors">🖨️ تقرير PDF</button>
+        <button onclick="exportData()" id="btnExport" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors">تصدير</button>
+        <label class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors cursor-pointer">
             <span id="btnImport">استيراد</span>
             <input type="file" id="importFile" onchange="importData(event)" class="hidden" accept=".json, .xlsx, .xls, .csv" aria-label="استيراد ملف البيانات">
         </label>
-        <button onclick="resetDataDrawer()" id="btnReset" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
-        <button type="button" id="btnHisnMuslim" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openHisnModal==='function') window.openHisnModal();" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-300 bg-slate-950 border border-cyan-400/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="resetDataDrawer()" id="btnReset" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
+        <button type="button" id="btnHisnMuslim" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openHisnModal==='function') window.openHisnModal();" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-300 bg-slate-950 border border-cyan-400/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors gap-1.5">
             <span>🕌</span><span>حصن المسلم</span>
         </button>
     </div>
