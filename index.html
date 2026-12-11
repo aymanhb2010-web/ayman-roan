@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden theme-dark">
 <head>
     <meta charset="UTF-8">
@@ -7379,6 +7379,7 @@ function renderTable() {
                 return;
             }
 
+            const fragment = document.createDocumentFragment();
             filteredEntries.slice().reverse().forEach((item) => {
     const origIndex = entries.indexOf(item);
     const tr = document.createElement('tr');
@@ -7435,8 +7436,9 @@ function renderTable() {
             </td>
         `;
     }
-    tbody.appendChild(tr);
+    fragment.appendChild(tr);
 });
+            tbody.appendChild(fragment);
         }
 
         let hifzChartRange = 'all';
@@ -15670,3 +15672,4 @@ if (typeof clearGiftAndReload === "undefined") {
 </script>
 </body>
 </html>
+
