@@ -50,6 +50,23 @@
     </noscript>
 
     <style>
+        @font-face {
+            font-family: 'Cairo Fallback';
+            src: local('Arial'), local('Tahoma');
+            size-adjust: 105%;
+            ascent-override: 98%;
+            descent-override: 32%;
+            line-gap-override: 0%;
+        }
+
+        @font-face {
+            font-family: 'Amiri Quran Fallback';
+            src: local('Traditional Arabic'), local('Arial');
+            size-adjust: 112%;
+            ascent-override: 110%;
+            descent-override: 45%;
+            line-gap-override: 0%;
+        }
         #badgesContainer [class*="title"],
         #badgesContainer h3,
         #badgesContainer h4 {
@@ -1192,7 +1209,7 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
 .badge-diamond-glow {
     animation: borderGlowDiamond 3s infinite ease-in-out;
 }
-        body { font-family: 'Cairo', sans-serif; }
+        body { font-family: 'Cairo', 'Cairo Fallback', sans-serif; }
         select option { background-color: #0f172a; color: #f8fafc; }
         @media print {
             body { background: white !important; color: black !important; }
@@ -2477,7 +2494,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 }
 
 .jdt-verse-box {
-    font-family: 'Amiri Quran', 'Amiri', serif !important;
+    font-family: 'Amiri Quran', 'Amiri Quran Fallback', 'Amiri', serif !important;
     font-weight: 400 !important;
     font-size: 21px !important;
     line-height: 2.3 !important;
