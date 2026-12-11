@@ -734,6 +734,16 @@ mask-composite: exclude;
     0%, 100% { opacity: 0.92; transform: translateZ(0); }
     50% { opacity: 1; transform: translateZ(0); }
 }
+/* تثبيت ارتفاع شريط الأزرار الرئيسي لمنع إزاحة التصميم عند التفاف العناصر أو تحميل الخط */
+#mainActionButtonsBar {
+    min-height: 92px;
+    contain: layout style;
+}
+@media (min-width: 1024px) {
+    #mainActionButtonsBar {
+        min-height: 48px;
+    }
+}
 /* تثبيت أبعاد العدادات لمنع قفز التصميم عند تحديث الأرقام */
 #onlineCountersContent {
     min-height: 112px;
@@ -746,13 +756,13 @@ mask-composite: exclude;
     }
 
 .max-w-7xl.mx-auto.space-y-8 {
-    min-height: 520px;
+    min-height: 760px;
     overflow-anchor: none;
 }
 
 @media (min-width: 1024px) {
     .max-w-7xl.mx-auto.space-y-8 {
-        min-height: 420px;
+        min-height: 680px;
     }
 }
 }
