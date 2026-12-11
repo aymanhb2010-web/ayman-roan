@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden">
 <head>
     <meta charset="UTF-8">
@@ -739,17 +739,15 @@ mask-composite: exclude;
     #onlineCountersContent {
         min-height: 62px;
     }
+}
 
 .max-w-7xl.mx-auto.space-y-8 {
-    min-height: 520px;
     overflow-anchor: none;
 }
 
-@media (min-width: 1024px) {
-    .max-w-7xl.mx-auto.space-y-8 {
-        min-height: 420px;
-    }
-}
+html.theme-dark body {
+    background-color: #020617;
+    color: #f1f5f9;
 }
 
 #totalMutanafisunCount,
@@ -9698,12 +9696,14 @@ function changeAppTheme(themeName) {
             Chart.defaults.color = chartTextColor;
             Chart.defaults.borderColor = chartGridColor;
         }
-        if (typeof murajaahChartInstance !== 'undefined' && murajaahChartInstance) {
-            murajaahChartInstance.update();
-        }
-        if (typeof hifzChartInstance !== 'undefined' && hifzChartInstance) {
-            hifzChartInstance.update();
-        }
+        requestAnimationFrame(() => {
+            if (typeof murajaahChartInstance !== 'undefined' && murajaahChartInstance) {
+                murajaahChartInstance.update('none');
+            }
+            if (typeof hifzChartInstance !== 'undefined' && hifzChartInstance) {
+                hifzChartInstance.update('none');
+            }
+        });
     } catch(error) {}
 }
 
