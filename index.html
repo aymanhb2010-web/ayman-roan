@@ -1167,30 +1167,38 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
     box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
 }
 
-@keyframes pulseGlowEmerald {
-    0%, 100% { box-shadow: 0 0 4px rgba(16, 185, 129, 0.4), inset 0 0 2px rgba(16, 185, 129, 0.2); }
-    50% { box-shadow: 0 0 22px rgba(16, 185, 129, 0.95), inset 0 0 8px rgba(16, 185, 129, 0.5); }
+@keyframes pulseGlowComposited {
+    0%, 100% { opacity: 0.45; transform: translateZ(0) scale(1); }
+    50% { opacity: 1; transform: translateZ(0) scale(1.015); }
 }
 
-@keyframes pulseGlowCyan {
-    0%, 100% { box-shadow: 0 0 4px rgba(6, 182, 212, 0.4), inset 0 0 2px rgba(6, 182, 212, 0.2); }
-    50% { box-shadow: 0 0 22px rgba(6, 182, 212, 0.95), inset 0 0 8px rgba(6, 182, 212, 0.5); }
+[class*="animate-pulse-"] {
+    position: relative;
+    isolation: isolate;
 }
-
-@keyframes pulseGlowAmber {
-    0%, 100% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.4), inset 0 0 2px rgba(245, 158, 11, 0.2); }
-    50% { box-shadow: 0 0 22px rgba(245, 158, 11, 0.95), inset 0 0 8px rgba(245, 158, 11, 0.5); }
+[class*="animate-pulse-"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    opacity: 0.65;
+    will-change: opacity, transform;
+    animation: pulseGlowComposited 2.5s infinite ease-in-out;
 }
-
-@keyframes pulseGlowRed {
-    0%, 100% { box-shadow: 0 0 4px rgba(239, 68, 68, 0.4), inset 0 0 2px rgba(239, 68, 68, 0.2); }
-    50% { box-shadow: 0 0 22px rgba(239, 68, 68, 0.95), inset 0 0 8px rgba(239, 68, 68, 0.5); }
+.animate-pulse-emerald::after {
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.85), inset 0 0 6px rgba(16, 185, 129, 0.45);
 }
-
-.animate-pulse-emerald { animation: pulseGlowEmerald 2.5s infinite ease-in-out; }
-.animate-pulse-cyan { animation: pulseGlowCyan 2.5s infinite ease-in-out; }
-.animate-pulse-amber { animation: pulseGlowAmber 2.5s infinite ease-in-out; }
-.animate-pulse-red { animation: pulseGlowRed 2.5s infinite ease-in-out; }
+.animate-pulse-cyan::after {
+    box-shadow: 0 0 20px rgba(6, 182, 212, 0.85), inset 0 0 6px rgba(6, 182, 212, 0.45);
+}
+.animate-pulse-amber::after {
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.85), inset 0 0 6px rgba(245, 158, 11, 0.45);
+}
+.animate-pulse-red::after {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.85), inset 0 0 6px rgba(239, 68, 68, 0.45);
+}
 
 .badge-gold-glow {
     animation: borderGlowGold 3s infinite ease-in-out;
