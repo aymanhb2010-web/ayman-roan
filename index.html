@@ -701,7 +701,7 @@ mask-composite: exclude;
     border: 1.5px solid rgba(248, 113, 113, 0.85) !important;
     color: #fca5a5 !important;
     animation: smartClosePulse 2s ease-in-out infinite;
-    will-change: transform, box-shadow, border-color;
+    will-change: opacity, transform;
 }
 
 .smart-close-pulse:hover {
@@ -2024,7 +2024,7 @@ html.perf-lite *::after {
     box-shadow: none !important;
     border-radius: 0.75rem;
     animation: quranBorderFlow 3.4s ease-in-out infinite;
-    will-change: border-color, outline-offset;
+    will-change: opacity, transform;
 }
 
 #appBadge::after {
@@ -2100,7 +2100,7 @@ html.perf-lite *::after {
     position: relative;
     overflow: hidden;
     animation: khatmahReviewFlow 3.4s ease-in-out infinite;
-    will-change: border-color, outline-offset;
+    will-change: opacity, transform;
 }
 #murWerdKhatmatBadge::after {
     content: "";
@@ -2126,7 +2126,7 @@ html.perf-lite *::after {
     position: relative;
     overflow: hidden;
     animation: khatmahHifzFlow 3.4s ease-in-out infinite;
-    will-change: border-color, outline-offset;
+    will-change: opacity, transform;
 }
 #hifzKhatmatBadge::after {
     content: "";
@@ -2182,7 +2182,7 @@ html.perf-lite *::after {
     position: relative !important;
     overflow: hidden !important;
     animation: totalKhatmahBorderPulse 3.4s ease-in-out infinite !important;
-    will-change: border-color, outline-offset;
+    will-change: opacity, transform;
 }
 
 #totalKhatmatBadge::after {
@@ -2237,7 +2237,7 @@ html.perf-lite #totalKhatmatBadge::after {
     position: relative !important;
     overflow: hidden !important;
     animation: streakPillBorderFlow 3.4s ease-in-out infinite !important;
-    will-change: border-color, outline-offset;
+    will-change: opacity, transform;
 }
 
 .streak-pill-glow::after {
@@ -2268,20 +2268,29 @@ html.perf-lite #totalKhatmatBadge::after {
 /* ===== لمعة داخلية وحركة إطار ناعمة للشارات الصغيرة داخل بطاقات الإنجاز ===== */
 @keyframes achievementPillFlow {
     0%, 100% {
-        outline: 1px solid rgba(255, 255, 255, 0.14);
-        outline-offset: 0px;
+        opacity: 0.45;
+        transform: translateZ(0) scale(1);
     }
     50% {
-        outline: 1px solid rgba(255, 255, 255, 0.34);
-        outline-offset: 1px;
+        opacity: 1;
+        transform: translateZ(0) scale(1.015);
     }
 }
 
 .achievement-pill-shine {
     position: relative !important;
     overflow: hidden !important;
+}
+
+.achievement-pill-shine::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    border-radius: inherit !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+    pointer-events: none !important;
+    will-change: opacity, transform;
     animation: achievementPillFlow 3.4s ease-in-out infinite !important;
-    will-change: outline-offset;
 }
 
 .achievement-pill-shine::after {
