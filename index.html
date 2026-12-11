@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden theme-dark">
 <head>
     <meta charset="UTF-8">
@@ -746,11 +746,11 @@ section.glowing-card.bg-gradient-to-r {
 }
 /* تثبيت ارتفاع شريط الأزرار الرئيسي لمنع إزاحة التصميم عند التفاف العناصر أو تحميل الخط */
 #mainActionButtonsBar {
-    min-height: 132px;
+    min-height: 250px;
 }
 @media (min-width: 1024px) {
     #mainActionButtonsBar {
-        min-height: 68px;
+        min-height: 120px;
     }
 }
 /* تثبيت أبعاد العدادات لمنع قفز التصميم عند تحديث الأرقام */
@@ -2775,7 +2775,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 <header class="flex flex-col bg-slate-900 border border-sky-500/40 p-5 rounded-2xl gap-4 shadow-lg">
     
     <!-- القسم العلوي: الشعار واسم التطبيق يميناً + الحديث في المنتصف والراوي بجانبه -->
-    <div class="w-full flex flex-col lg:flex-row justify-between items-center gap-4 border-b border-slate-800/80 pb-4">
+    <div class="w-full flex flex-col lg:flex-row justify-between items-center gap-4 border-b border-slate-800/80 pb-4 lg:min-h-[135px]">
         
         <!-- أقصى اليمين: الشعار واسم التطبيق -->
         <div class="flex items-center gap-3 w-full lg:w-auto justify-start">
@@ -2795,9 +2795,9 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         </div>
 
         <!-- جهة اليسار: نص الحديث وتحته سطر موحّد للراوي والمصدر -->
-        <div class="flex flex-col items-center text-center max-w-xl">
-            <p class="text-xs md:text-sm text-emerald-300 font-bold leading-relaxed">«تَعَاهَدُوا هَذَا الْقُرْآنَ، فَوَالَّذِي نَفْسُ مُحَمَّدٍ بِيَدِهِ لَهُوَ أَشَدُّ تَفَصِّيًا مِنَ الإِبِلِ فِي عُقُلِهَا»</p>
-            <p class="mt-1.5 text-[11px] text-emerald-400/90 font-semibold border-t border-emerald-500/20 pt-1 px-3">عن أبي موسى الأشعري رضي الله عنه — رواه مسلم</p>
+        <div class="flex flex-col items-center text-center max-w-xl min-h-[115px] justify-center">
+            <p class="text-xs md:text-sm text-emerald-300 font-bold leading-relaxed min-h-[64px]">«تَعَاهَدُوا هَذَا الْقُرْآنَ، فَوَالَّذِي نَفْسُ مُحَمَّدٍ بِيَدِهِ لَهُوَ أَشَدُّ تَفَصِّيًا مِنَ الإِبِلِ فِي عُقُلِهَا»</p>
+            <p class="mt-1.5 text-[11px] text-emerald-400/90 font-semibold border-t border-emerald-500/20 pt-1 px-3 min-h-[24px]">عن أبي موسى الأشعري رضي الله عنه — رواه مسلم</p>
         </div>
 
     </div>
@@ -2841,7 +2841,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     </div>
 
     <!-- قسم الأدعية والتعاويذ القرآنية -->
-    <div id="quranDuaTaawudhBar" class="w-full flex flex-wrap items-center justify-center gap-2.5 pt-1">
+    <div id="quranDuaTaawudhBar" class="w-full flex flex-wrap items-center justify-center gap-2.5 pt-1 min-h-[38px]">
         <button type="button" id="btnQuranDua" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openQuranDuaModal==='function') window.openQuranDuaModal('dua');" class="inline-flex items-center justify-center px-4 py-1.5 text-xs font-extrabold text-amber-300 bg-emerald-950/45 border border-emerald-500/60 rounded-xl hover:bg-emerald-900/50 transition-colors gap-1.5">
             <span>🌿</span><span>دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</span>
         </button>
@@ -2851,7 +2851,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     </div>
 
     <!-- شريط الانتقال السريع للأقسام (مناسب للجوال واللاب توب) -->
-<div id="quickSectionNavBar" class="w-full mt-2.5 pt-2.5 border-t border-slate-800/80 flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1">
+<div id="quickSectionNavBar" class="w-full mt-2.5 pt-2.5 border-t border-slate-800/80 flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 min-h-[42px]">
     <span class="text-[11px] font-bold text-slate-400 whitespace-nowrap shrink-0">انتقال سريع:</span>
     <button type="button" onclick="jumpToAppSection('khatmatSection', 'tracksGridContent')" class="px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-emerald-500/20 text-emerald-300 border border-slate-700 hover:border-emerald-400/40 transition cursor-pointer">🎯 الختمات</button>
     <button type="button" onclick="jumpToAppSection('badgesSection', 'badgesContainer')" class="px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 bg-slate-800/90 hover:bg-amber-500/20 text-amber-300 border border-slate-700 hover:border-amber-400/40 transition cursor-pointer">🏅 الأوسمة</button>
@@ -2866,7 +2866,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 
         <!-- Mutanafisun Active Glowing Badge / Counter (Dual Real-Time & Salawat) -->
 
-<section class="bg-gradient-to-r from-emerald-900/40 via-emerald-800/20 to-teal-900/40 border border-emerald-500/40 rounded-2xl p-4 md:p-6 shadow-2xl glowing-card flex flex-col lg:flex-row items-center justify-between gap-4 backdrop-blur-sm mb-6">
+<section class="bg-gradient-to-r from-emerald-900/40 via-emerald-800/20 to-teal-900/40 border border-emerald-500/40 rounded-2xl p-4 md:p-6 shadow-2xl glowing-card flex flex-col lg:flex-row items-center justify-between gap-4 backdrop-blur-sm mb-6 min-h-[160px]">
     <div class="flex items-center gap-3 text-right w-full lg:w-auto justify-between lg:justify-start">
         <div class="flex items-center gap-3">
             <button onclick="toggleSectionCollapse('onlineCountersContent', this)" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0" title="طي / إظهار النافذة">➖</button>
@@ -15672,4 +15672,3 @@ if (typeof clearGiftAndReload === "undefined") {
 </script>
 </body>
 </html>
-
