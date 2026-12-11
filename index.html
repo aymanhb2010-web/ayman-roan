@@ -2067,14 +2067,12 @@ html.perf-lite *::after {
 
 @keyframes khatmahHifzFlow {
     0%, 100% {
-        border-color: rgba(129, 140, 248, 0.55);
-        outline: 1px solid rgba(165, 180, 252, 0.14);
-        outline-offset: 0px;
+        opacity: 0.45;
+        transform: translateZ(0) scale(1);
     }
     50% {
-        border-color: rgba(165, 180, 252, 0.92);
-        outline: 1px solid rgba(165, 180, 252, 0.34);
-        outline-offset: 1px;
+        opacity: 1;
+        transform: translateZ(0) scale(1.015);
     }
 }
 
@@ -3255,16 +3253,16 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                     <label id="labelType" class="block text-xs text-slate-400 mb-1">نوع الإنجاز</label>
                     <input type="hidden" id="entryType" value="مراجعة">
                     <div id="entryTypePills" class="grid grid-cols-4 gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-700/80">
-                        <button type="button" data-type="حفظ" onclick="selectEntryTypePill('حفظ')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all border border-transparent text-slate-300 hover:bg-slate-800">
+                        <button type="button" data-type="حفظ" onclick="selectEntryTypePill('حفظ')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-[opacity,transform] duration-150 border border-transparent text-slate-300 hover:bg-slate-800">
                             <span>⭐</span><span id="optHifz">حفظ</span>
                         </button>
-                        <button type="button" data-type="مراجعة" onclick="selectEntryTypePill('مراجعة')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all border border-amber-500/70 bg-amber-500/20 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.25)]">
+                        <button type="button" data-type="مراجعة" onclick="selectEntryTypePill('مراجعة')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-[opacity,transform] duration-150 border border-amber-500/70 bg-amber-500/20 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.25)]">
                             <span>🔄</span><span id="optReview">مراجعة</span>
                         </button>
-                        <button type="button" data-type="قراءة" onclick="selectEntryTypePill('قراءة')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all border border-transparent text-slate-300 hover:bg-slate-800">
+                        <button type="button" data-type="قراءة" onclick="selectEntryTypePill('قراءة')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-[opacity,transform] duration-150 border border-transparent text-slate-300 hover:bg-slate-800">
                             <span>📖</span><span id="optReading">قراءة</span>
                         </button>
-                        <button type="button" data-type="صلاة على النبي" onclick="selectEntryTypePill('صلاة على النبي')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold transition-all border border-transparent text-slate-300 hover:bg-slate-800">
+                        <button type="button" data-type="صلاة على النبي" onclick="selectEntryTypePill('صلاة على النبي')" class="entry-type-pill flex items-center justify-center gap-1 py-1.5 px-1.5 rounded-lg text-[11px] font-extrabold transition-[opacity,transform] duration-150 border border-transparent text-slate-300 hover:bg-slate-800">
                             <span>✨</span><span id="optPrayer">صلاة ﷺ</span>
                         </button>
                     </div>
@@ -5454,7 +5452,7 @@ window.dedupeLeaderboardPlayers = function(list) {
 
             document.querySelectorAll('#entryTypePills .entry-type-pill').forEach(btn => {
                 const btnType = btn.getAttribute('data-type');
-                btn.className = 'entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-all border ' +
+                btn.className = 'entry-type-pill flex items-center justify-center gap-1 py-1.5 px-2 rounded-lg text-xs font-extrabold transition-[opacity,transform] duration-150 border ' +
                     (btnType === type ? (pillStyles[btnType] || pillStyles['مراجعة']) : 'border-transparent text-slate-300 hover:bg-slate-800');
             });
 
@@ -9636,13 +9634,11 @@ function changeAppTheme(themeName) {
     if (starfieldEl) {
         starfieldEl.style.display = isDarkTheme ? '' : 'none';
         starfieldEl.style.opacity = isDarkTheme ? '1' : '0';
-        starfieldEl.style.visibility = isDarkTheme ? 'visible' : 'hidden';
     }
 
     shootingStarEls.forEach(star => {
         star.style.display = isDarkTheme ? '' : 'none';
         star.style.opacity = isDarkTheme ? '' : '0';
-        star.style.visibility = isDarkTheme ? 'visible' : 'hidden';
     });
     }, 50);
 
