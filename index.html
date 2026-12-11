@@ -1364,7 +1364,7 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
     border-radius: 0.75rem;
     padding: 1.5px;
     background: conic-gradient(
-        from var(--spectrum-angle),
+        from 0deg,
         rgba(16, 185, 129, 0.85),
         rgba(6, 182, 212, 0.85),
         rgba(99, 102, 241, 0.85),
@@ -1372,7 +1372,6 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         rgba(245, 158, 11, 0.85),
         rgba(16, 185, 129, 0.85)
     );
-    animation: spectrumSpinCalm 7s linear infinite;
     box-shadow: 0 0 10px rgba(16, 185, 129, 0.18), 0 0 16px rgba(99, 102, 241, 0.12);
 }
 .rainbow-pill-wrap.pill-round {
@@ -1388,18 +1387,28 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
 }
 
 /* === توهج ونبض مستمر للأزرار النشطة في الواجهة وزر التنبيه الشرعي من نفس لون الإطار === */
-@keyframes pulseGlowPurple {
-    0%, 100% { box-shadow: 0 0 5px rgba(168, 85, 247, 0.35), inset 0 0 3px rgba(168, 85, 247, 0.15); }
-    50% { box-shadow: 0 0 20px rgba(168, 85, 247, 0.85), inset 0 0 8px rgba(168, 85, 247, 0.4); }
+.animate-pulse-purple::after {
+    box-shadow: 0 0 20px rgba(168, 85, 247, 0.85), inset 0 0 8px rgba(168, 85, 247, 0.4);
 }
-.animate-pulse-purple { animation: pulseGlowPurple 2.6s infinite ease-in-out; }
 
 /* === إطارات العناوين المتوهجة النابضة في الإضافات الذكية بنفس لون الإطار === */
 .smart-title-glow-emerald {
+    position: relative;
+    isolation: isolate;
     border-radius: 0.85rem;
     padding: 1.5px;
     background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(20, 184, 166, 0.75));
-    animation: pulseGlowEmerald 2.6s infinite ease-in-out;
+}
+.smart-title-glow-emerald::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.85), inset 0 0 6px rgba(16, 185, 129, 0.45);
+    will-change: opacity, transform;
+    animation: pulseGlowComposited 2.6s infinite ease-in-out;
 }
 .smart-title-glow-cyan {
     border-radius: 0.85rem;
