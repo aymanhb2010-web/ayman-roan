@@ -734,6 +734,15 @@ mask-composite: exclude;
     0%, 100% { opacity: 0.92; transform: translateZ(0); }
     50% { opacity: 1; transform: translateZ(0); }
 }
+/* تثبيت ارتفاع قسم المتنافسين الزمردي لمنع قفز التخطيط على الجوال وسطح المكتب */
+section.glowing-card.bg-gradient-to-r {
+    min-height: 220px;
+}
+@media (min-width: 1024px) {
+    section.glowing-card.bg-gradient-to-r {
+        min-height: 104px;
+    }
+}
 /* تثبيت ارتفاع شريط الأزرار الرئيسي لمنع إزاحة التصميم عند التفاف العناصر أو تحميل الخط */
 #mainActionButtonsBar {
     min-height: 132px;
