@@ -341,6 +341,11 @@ body.light #backToTopBtn.back-to-top-gold::after,
   }
 }
 
+html:not(.stars-ready) #starfieldBg::before,
+html:not(.stars-ready) #starfieldBg::after,
+html:not(.stars-ready) .shooting-star {
+  animation-play-state: paused !important;
+}
 /* شهب ومذنبات تنزل من الأعلى للأسفل مع ذيل خلف الرأس عكس اتجاه السقوط */
 .shooting-star {
   position: absolute;
@@ -15619,6 +15624,20 @@ if (typeof clearGiftAndReload === "undefined") {
             }
         } catch (_) {}
     };
+})();
+</script>
+<script id="starsMotionGate">
+(function(){
+  function enableStarsMotion(){
+    document.documentElement.classList.add('stars-ready');
+  }
+  if (document.readyState === 'complete') {
+    requestAnimationFrame(function(){ setTimeout(enableStarsMotion, 300); });
+  } else {
+    window.addEventListener('load', function(){
+      requestAnimationFrame(function(){ setTimeout(enableStarsMotion, 300); });
+    }, { once: true });
+  }
 })();
 </script>
 </body>
