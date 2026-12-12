@@ -155,7 +155,7 @@
     <h1 class="mt-0.5 text-sm sm:text-base font-black text-amber-400 tracking-wide leading-snug">
         قراءة واستماع القرآن الكريم كاملاً
     </h1>
-    <p class="mt-1 text-sm sm:text-base text-slate-300 leading-normal">
+    <p class="mt-1 min-h-[44px] sm:min-h-[28px] text-sm sm:text-base text-slate-300 leading-normal">
         تصفح سور القرآن الكريم الـ 114 بالرسم العثماني، واستمع للتلاوات، وتابع وردك اليومي وإنجازك في صفحة واحدة مجاناً وبدون أي إعلانات.
     </p>
 </header>
@@ -750,7 +750,8 @@ section.glowing-card.bg-gradient-to-r {
 }
 @media (min-width: 1024px) {
     #mainActionButtonsBar {
-        min-height: 120px;
+        min-height: 250px;
+        contain: layout style;
     }
 }
 /* تثبيت أبعاد العدادات لمنع قفز التصميم عند تحديث الأرقام */
@@ -1229,10 +1230,10 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
         @font-face {
     font-family: 'Cairo Fallback';
     src: local('Arial'), local('Tahoma');
-    size-adjust: 105%;
-    ascent-override: 98%;
-    descent-override: 34%;
-    line-gap-override: 0%;
+    size-adjust: 102%;
+    ascent-override: 112%;
+    descent-override: 42%;
+    line-gap-override: 5%;
 }
 body { font-family: 'Cairo', 'Cairo Fallback', sans-serif; }
         select option { background-color: #0f172a; color: #f8fafc; }
@@ -2807,35 +2808,36 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <div class="name-shine-wrap flex items-center bg-slate-950 border border-cyan-500/60 rounded-xl animate-pulse-cyan">
             <div class="name-shine-inner flex items-center px-3 py-1.5">
                 <span id="labelReader" class="text-xs text-slate-400 ms-1">القارئ:</span>
-                <input type="text" id="usernameInput" oninput="saveUsername()" placeholder="اكتب اسمك هنا..." class="bg-transparent text-slate-200 font-bold text-xs focus:outline-none w-24 placeholder-slate-500" aria-label="اسم المستخدم">
+                <input type="text" id="usernameInput" oninput="saveUsername()" placeholder="اكتب اسمك هنا..." class="bg-transparent text-slate-200 font-bold text-xs focus:outline-none shrink-0 min-w-[6.5rem] w-28 placeholder-slate-500" aria-label="اسم المستخدم">
             </div>
         </div>
-        <button onclick="toggleQuranModal()" id="btnOpenQuran" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="toggleQuranModal()" id="btnOpenQuran" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>📖</span><span>تصفح المصحف</span>
         </button>
-        <button onclick="toggleServicesModal()" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="toggleServicesModal()" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>⚙️</span><span>خدمات المتنافسون</span>
         </button>
+        <button type="button" id="openGiftAppBtn" onclick="event.stopPropagation(); if(typeof window.openGiftGeneratorModal==='function') window.openGiftGeneratorModal();" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-950/85 hover:bg-amber-900 text-amber-300 border border-amber-400/50 px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap"><span>🎁</span><span>إهداء التطبيق</span></button>
         <button onclick="toggleSmartAddonsModal()" id="btnSmartAddons" class="relative shrink-0 min-h-[28px] inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-300 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 border border-amber-400/80 rounded-xl animate-pulse-amber hover:brightness-110 transition-transform active:scale-95 gap-1.5">
             <span>✨</span><span>الإضافات الذكية</span>
             <span id="smartAddonsAlertDot" class="hidden absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full bg-red-500 border border-slate-950"></span>
         </button>
-        <button onclick="toggleTourModal(true)" id="btnGuidedTour" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="toggleTourModal(true)" id="btnGuidedTour" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>🧭</span><span>جولة تعريفية</span>
         </button>
-        <select id="appThemeSelect" onchange="changeAppTheme(this.value)" class="bg-slate-950 text-slate-200 border border-cyan-500/60 px-3 py-1.5 rounded-xl text-xs font-bold focus:outline-none cursor-pointer animate-pulse-cyan" aria-label="اختيار مظهر التطبيق">
+        <select id="appThemeSelect" onchange="changeAppTheme(this.value)" class="shrink-0 bg-slate-950 text-slate-200 border border-cyan-500/60 px-3 py-1.5 rounded-xl text-xs font-bold focus:outline-none cursor-pointer animate-pulse-cyan" aria-label="اختيار مظهر التطبيق">
             <option value="dark">🌙 الثيم الفخم (الافتراضي)</option>
             <option value="light">☀️ الثيم الفاتح (واضح لكبار السن)</option>
             <option value="sepia">📜 الثيم الورقي (مريح للمراجعة)</option>
         </select>
-        <button onclick="printReport()" id="btnPrint" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-400 bg-slate-950 border border-amber-500/70 rounded-xl animate-pulse-amber hover:bg-slate-800 transition-colors">🖨️ تقرير PDF</button>
-        <button onclick="exportData()" id="btnExport" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors">تصدير</button>
-        <label class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors cursor-pointer">
+        <button onclick="printReport()" id="btnPrint" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-400 bg-slate-950 border border-amber-500/70 rounded-xl animate-pulse-amber hover:bg-slate-800 transition-colors">🖨️ تقرير PDF</button>
+        <button onclick="exportData()" id="btnExport" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors">تصدير</button>
+        <label class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-400 bg-slate-950 border border-cyan-500/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors cursor-pointer">
             <span id="btnImport">استيراد</span>
             <input type="file" id="importFile" onchange="importData(event)" class="hidden" accept=".json, .xlsx, .xls, .csv" aria-label="استيراد ملف البيانات">
         </label>
-        <button onclick="resetDataDrawer()" id="btnReset" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
-        <button type="button" id="btnHisnMuslim" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openHisnModal==='function') window.openHisnModal();" class="inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-300 bg-slate-950 border border-cyan-400/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors gap-1.5">
+        <button onclick="resetDataDrawer()" id="btnReset" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
+        <button type="button" id="btnHisnMuslim" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openHisnModal==='function') window.openHisnModal();" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-300 bg-slate-950 border border-cyan-400/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors gap-1.5">
             <span>🕌</span><span>حصن المسلم</span>
         </button>
     </div>
@@ -12872,57 +12874,6 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
 })();
 </script>
 
-<script id="giftButtonInjector">
-(function(){
-  function placeInTopBar(){
-    if(document.getElementById('openGiftAppBtn')) return true;
-    const all = Array.from(document.querySelectorAll('button, a, span, div'));
-    const anchorEl = all.find(el => {
-      const t = (el.textContent || '').replace(/\s+/g, ' ').trim();
-      return (
-        t.includes('\u0627\u0644\u0625\u0636\u0627\u0641\u0627\u062a \u0627\u0644\u0630\u0643\u064a\u0629') ||
-        t.includes('\u062c\u0648\u0644\u0629 \u062a\u0639\u0631\u064a\u0641\u064a\u0629') ||
-        t.includes('\u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0645\u062a\u0646\u0627\u0641\u0633\u0648\u0646') ||
-        t.includes('\u0625\u0639\u0627\u062f\u0629 \u0636\u0628\u0637')
-      ) && t.length <= 45 && el.querySelectorAll('button, a').length === 0;
-    });
-    if(!anchorEl) return false;
-    const btnAnchor = anchorEl.closest('button, a') || anchorEl;
-    if(!btnAnchor || !btnAnchor.parentElement) return false;
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'openGiftAppBtn';
-    btn.className = 'inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-950/85 hover:bg-amber-900 text-amber-300 border border-amber-400/50 px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap';
-    btn.innerHTML = '<span>\u{1F381}</span><span>\u0625\u0647\u062f\u0627\u0621 \u0627\u0644\u062a\u0637\u0628\u064a\u0642</span>';
-    btn.addEventListener('click', function(e){
-      e.stopPropagation();
-      if(typeof window.openGiftGeneratorModal === 'function') {
-        window.openGiftGeneratorModal();
-      }
-    });
-
-    btnAnchor.insertAdjacentElement('afterend', btn);
-    return true;
-  }
-
-  function startTopInjection(){
-    if(placeInTopBar()) return;
-    const mo = new MutationObserver(function(){
-      if(placeInTopBar()) mo.disconnect();
-    });
-    mo.observe(document.documentElement, { childList: true, subtree: true });
-    let ticks = 0;
-    const iv = setInterval(function(){
-      ticks++;
-      if(placeInTopBar() || ticks >= 30) clearInterval(iv);
-    }, 200);
-  }
-
-  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startTopInjection);
-  else startTopInjection();
-})();
-</script>
 
 <script id="giftModalHadith">
 (function(){
