@@ -5653,28 +5653,36 @@ window.dedupeLeaderboardPlayers = function(list) {
                 reader.onload = function(e) {
                     try {
                         const importedData = JSON.parse(e.target.result);
-                        
+                        if (!Array.isArray(importedData)) {
+                            alert('ملف JSON غير صالح!');
+                            event.target.value = '';
+                            return;
+                        }
+
+                        const currentList = Array.isArray(window.entries)
+                            ? window.entries
+                            : (typeof entries !== 'undefined' && Array.isArray(entries) ? entries : []);
+
                         // 1. حساب الإحصائيات القديمة قبل الاستيراد لمعرفة الفارق (للصلوات والآيات فقط)
                         let oldSalawat = 0, oldVerses = 0;
-        let entries = Array.isArray(window.entries) ? window.entries : (typeof records !== 'undefined' && Array.isArray(records) ? records : []);
-                        entries.forEach(item => {
+                        currentList.forEach(item => {
                             const c = Math.abs(item.count || 0);
                             if (item.type === 'صلاة على النبي') oldSalawat += c;
                             else oldVerses += c;
                         });
 
                         // 2. معالجة البيانات المستوردة وتصحيح نطاقاتها
-                        entries = importedData.map(item => {
+                        const updatedEntries = importedData.map(item => {
                             const sObj = surahsData.find(s => s.name === item.surah);
                             let originalFrom = item.from !== undefined ? parseInt(item.from) : 1;
                             let originalTo = item.to !== undefined ? parseInt(item.to) : originalFrom;
-                            
+
                             if (isNaN(originalFrom)) originalFrom = 1;
                             if (isNaN(originalTo)) originalTo = originalFrom;
-                            
+
                             let f = Math.min(originalFrom, originalTo);
                             let t = Math.max(originalFrom, originalTo);
-                            
+
                             let c = item.type === 'صلاة على النبي' ? Math.abs(item.count || originalTo) : Math.abs((t - f) + 1);
                             if (item.type !== 'صلاة على النبي' && sObj && c > sObj.total) c = sObj.total;
 
@@ -5687,15 +5695,21 @@ window.dedupeLeaderboardPlayers = function(list) {
                             };
                         });
 
+                        // تحديث المصفوفة العامة و window.entries معاً
+                        window.entries = updatedEntries;
+                        if (typeof entries !== 'undefined') {
+                            entries = updatedEntries;
+                        }
+
                         // 3. حساب الإحصائيات الجديدة بعد الاستيراد
                         let newSalawat = 0, newVerses = 0;
-                        entries.forEach(item => {
+                        updatedEntries.forEach(item => {
                             const c = Math.abs(item.count || 0);
                             if (item.type === 'صلاة على النبي') newSalawat += c;
                             else newVerses += c;
                         });
 
-                        // 4. 🌟 رفع الفارق تلقائياً إلى سحابة Firebase (أما سور المراجعة والختمات فسترفعها renderAll تلقائياً)
+                        // 4. رفع الفارق تلقائياً إلى سحابة Firebase (أما سور المراجعة والختمات فسترفعها renderAll تلقائياً)
                         const diffSalawat = newSalawat - oldSalawat;
                         const diffVerses = newVerses - oldVerses;
 
@@ -5708,10 +5722,12 @@ window.dedupeLeaderboardPlayers = function(list) {
 
                         saveToLocalStorage();
                         renderAll();
+                        event.target.value = '';
                         alert('تم استيراد ملف JSON ومزامنة الأرقام مع السحابة بنجاح!');
                     } catch (err) {
                         console.error(err);
                         alert('ملف JSON غير صالح!');
+                        event.target.value = '';
                     }
                 };
                 reader.readAsText(file);
