@@ -5735,6 +5735,7 @@ function renderStats() {
     let hifzCount = entries.filter(e => e.type === 'حفظ').length;
     
     let totalLetters = entries.reduce((acc, curr) => {
+        if (curr.type === 'صلاة على النبي') return acc;
         if (curr.letters) return acc + curr.letters;
         const sObj = surahsData.find(s => s.name === curr.surah);
         const count = Math.abs(curr.count || 5);
