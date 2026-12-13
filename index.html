@@ -1238,9 +1238,18 @@ html { transition: background-color 0.5s ease, color 0.5s ease; }
 body { font-family: 'Cairo', 'Cairo Fallback', sans-serif; }
         select option { background-color: #0f172a; color: #f8fafc; }
         @media print {
-            body { background: white !important; color: black !important; }
-            no-print { display: none !important; }
-        }
+    section,
+    section *,
+    .spectrum-card-wrap,
+    .khatmah-card,
+    [class*="opacity-"],
+    [class*="animate-"] {
+        opacity: 1 !important;
+        visibility: visible !important;
+        transform: none !important;
+        animation: none !important;
+    }
+}
         /* Custom Scrollbar */
         .quran-scroll::-webkit-scrollbar { width: 6px; }
         .quran-scroll::-webkit-scrollbar-track { background: transparent; }
