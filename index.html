@@ -4342,13 +4342,27 @@ async function updateAllGroupCounters() {
     });
     if (userCompletedKhatmat === Infinity) userCompletedKhatmat = 0;
 
-    // 3. مزامنة سور المراجعة المكتملة مع السحاب (بمعرّف ثابت لمنع التكرار عند تعدد الجلسات بنفس الاسم)
+    // 3. مزامنة سور المراجعة المكتملة مع السحاب (مرتبط مباشرة بمعرّف لوحة المتصدرين عند توفره)
+    const leaderboardId = (window.latestLeaderboardState && window.latestLeaderboardState.myId)
+        ? String(window.latestLeaderboardState.myId).trim()
+        : '';
+
     const uidKey = 'mutanafisun_stable_uid';
-    let reviewActorId = localStorage.getItem(uidKey);
-    if (!reviewActorId) {
-        reviewActorId = (window.latestLeaderboardState && window.latestLeaderboardState.myId)
-            ? String(window.latestLeaderboardState.myId)
-            : ('u_' + Math.random().toString(36).slice(2, 11));
+    let reviewActorId = localStorage.getItem(uidKey) || '';
+
+    if (leaderboardId) {
+        if (reviewActorId && reviewActorId !== leaderboardId) {
+            const oldKey = 'mutanafisun_last_review_' + reviewActorId;
+            const newKey = 'mutanafisun_last_review_' + leaderboardId;
+            const oldVal = localStorage.getItem(oldKey);
+            if (oldVal !== null && localStorage.getItem(newKey) === null) {
+                localStorage.setItem(newKey, oldVal);
+            }
+        }
+        reviewActorId = leaderboardId;
+        localStorage.setItem(uidKey, reviewActorId);
+    } else if (!reviewActorId) {
+        reviewActorId = 'u_' + Math.random().toString(36).slice(2, 11);
         localStorage.setItem(uidKey, reviewActorId);
     }
 
