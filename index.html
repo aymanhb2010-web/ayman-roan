@@ -4368,10 +4368,11 @@ async function updateAllGroupCounters() {
 
     const actorPrevKey = 'mutanafisun_last_review_' + reviewActorId;
     const fallbackPrev = localStorage.getItem('mutanafisun_synced_review');
-    const lastSyncedReview = parseInt(
-        localStorage.getItem(actorPrevKey) ?? (fallbackPrev !== null ? fallbackPrev : '0'),
-        10
-    ) || 0;
+    const rawPrev = localStorage.getItem(actorPrevKey) ?? fallbackPrev;
+
+    const lastSyncedReview = rawPrev !== null
+        ? (parseInt(rawPrev, 10) || 0)
+        : totalReviewSurahCompletions;
 
     const diffReview = totalReviewSurahCompletions - lastSyncedReview;
     if (diffReview !== 0 && typeof window.updateCloudReview === 'function') {
@@ -4381,12 +4382,16 @@ async function updateAllGroupCounters() {
     localStorage.setItem('mutanafisun_synced_review', String(totalReviewSurahCompletions));
 
     // 4. مزامنة الختمات الكاملة مع السحاب
-    const lastSyncedKhatmat = parseInt(localStorage.getItem('mutanafisun_synced_khatmat') || '0', 10);
+    const rawKhatmatPrev = localStorage.getItem('mutanafisun_synced_khatmat');
+    const lastSyncedKhatmat = rawKhatmatPrev !== null
+        ? (parseInt(rawKhatmatPrev, 10) || 0)
+        : userCompletedKhatmat;
+
     const diffKhatmat = userCompletedKhatmat - lastSyncedKhatmat;
     if (diffKhatmat !== 0 && typeof window.updateCloudKhatmat === 'function') {
         window.updateCloudKhatmat(diffKhatmat);
-        localStorage.setItem('mutanafisun_synced_khatmat', userCompletedKhatmat.toString());
     }
+    localStorage.setItem('mutanafisun_synced_khatmat', userCompletedKhatmat.toString());
 
     // 5. حساب إحصائيات المستخدم الشخصية ومزامنتها مع لوحة المتصدرين (Leaderboard - يشمل الحفظ والمراجعة والقراءة)
     let myPersonalVerses = 0;
@@ -5644,39 +5649,25 @@ window.dedupeLeaderboardPlayers = function(list) {
         }
 
         function resetDataDrawer() {
-            if (confirm('هل تريد إعادة تعيين البيانات وإفراغ السجل بالكامل؟')) {
-                const currentList = Array.isArray(window.entries)
-                    ? window.entries
-                    : (typeof entries !== 'undefined' && Array.isArray(entries) ? entries : []);
-
-                // 1. حساب الصلوات والآيات الموجودة في السجل لخصمها من السحاب
-                let totalSalawatToDeduct = 0, totalVersesToDeduct = 0;
-                currentList.forEach(item => {
-                    const c = Math.abs(item.count || 0);
-                    if (item.type === 'صلاة على النبي') {
-                        totalSalawatToDeduct += c;
-                    } else {
-                        totalVersesToDeduct += c;
-                    }
-                });
-
-                if (totalSalawatToDeduct > 0 && typeof window.updateCloudSalawat === 'function') {
-                    window.updateCloudSalawat(-totalSalawatToDeduct);
-                }
-                if (totalVersesToDeduct > 0 && typeof window.updateCloudVerses === 'function') {
-                    window.updateCloudVerses(-totalVersesToDeduct);
-                }
-
-                // 2. إفراغ المصفوفة العامة و window.entries معاً
-                window.entries = [];
-                if (typeof entries !== 'undefined') {
-                    entries = [];
-                }
-
-                saveToLocalStorage();
-                renderAll();
-            }
+    if (confirm('هل تريد إعادة تعيين البيانات وإفراغ السجل بالكامل؟')) {
+        // 1. إفراغ المصفوفة العامة و window.entries معاً دون خصم من العدادات السحابية
+        window.entries = [];
+        if (typeof entries !== 'undefined') {
+            entries = [];
         }
+
+        // 2. مواءمة مرجع مزامنة سور المراجعة والختمات محلياً حتى لا يُحسب تفريغ المحلي كخصم سحابي
+        const uid = localStorage.getItem('mutanafisun_stable_uid');
+        if (uid) {
+            localStorage.setItem('mutanafisun_last_review_' + uid, '0');
+        }
+        localStorage.setItem('mutanafisun_synced_review', '0');
+        localStorage.setItem('mutanafisun_synced_khatmat', '0');
+
+        saveToLocalStorage();
+        renderAll();
+    }
+}
 
         function printReport() {
             window.print();
