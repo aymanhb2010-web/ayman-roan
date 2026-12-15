@@ -9961,6 +9961,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         return { ok: true, name: cleanName };
     }
+
     function canApplyCloudDelta(amount, notifyOnBlock = false) {
         const num = Number(amount);
         if (!Number.isFinite(num) || num === 0) return false;
@@ -10144,6 +10145,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    function bindLiveStatCounter(statRef, elementId, fallbackValue = 0) {
+        onValue(statRef, (snap) => {
+            const val = snap.exists() ? snap.val() : fallbackValue;
+            const num = Number(val);
+            const safeVal = Number.isFinite(num) && num >= 0 ? num : fallbackValue;
+            const el = document.getElementById(elementId);
+            if (el) {
+                el.innerText = typeof formatLargeNumber === 'function'
+                    ? formatLargeNumber(safeVal)
+                    : safeVal.toLocaleString('en-US');
+            }
+        });
+    }
+
     // تشغيل المستمعات الحية بعد استقرار الصفحة لتخفيف الحمل الابتدائي على الجوال
     function startRealtimeListeners() {
         if (window.__rtListenersStarted) return;
@@ -10204,39 +10219,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }).catch(err => console.error("Transaction failed:", err));
         }
 
-        onValue(totalVisitorsRef, (snap) => {
-            const total = snap.val() || 1;
-            const totalEl = document.getElementById("totalMutanafisunCount");
-            if (totalEl) totalEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(total) : total.toLocaleString('en-US');
-        });
+        bindLiveStatCounter(totalVisitorsRef, "totalMutanafisunCount", 1);
 
         // 3. 🌟 عداد الصلاة على النبي الإجمالي
-        onValue(totalSalawatRef, (snap) => {
-            const totalSalawat = snap.val() || 0;
-            const salawatEl = document.getElementById("totalSalawatCounter");
-            if (salawatEl) salawatEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalSalawat) : totalSalawat.toLocaleString('en-US');
-        });
+        bindLiveStatCounter(totalSalawatRef, "totalSalawatCounter", 0);
 
         // 4. 🌟 عداد إجمالي الآيات الشاملة (جماعي سحابي)
-        onValue(totalVersesRef, (snap) => {
-            const totalVerses = snap.val() || 0;
-            const versesEl = document.getElementById("totalCombinedVersesCounter");
-            if (versesEl) versesEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalVerses) : totalVerses.toLocaleString('en-US');
-        });
+        bindLiveStatCounter(totalVersesRef, "totalCombinedVersesCounter", 0);
 
         // 5. 🌟 عداد سور المراجعة (جماعي سحابي)
-        onValue(totalReviewRef, (snap) => {
-            const totalReview = snap.val() || 0;
-            const reviewEl = document.getElementById("totalReviewSurahsCounter");
-            if (reviewEl) reviewEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalReview) : totalReview.toLocaleString('en-US');
-        });
+        bindLiveStatCounter(totalReviewRef, "totalReviewSurahsCounter", 0);
 
         // 6. 🌟 عداد ختم القرآن كاملاً (114 سورة كاملة الآيات)
-        onValue(totalKhatmatRef, (snap) => {
-            const totalKhatmat = snap.val() || 0;
-            const khatamatEl = document.getElementById("totalHifzKhatamatCounter");
-            if (khatamatEl) khatamatEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(totalKhatmat) : totalKhatmat.toLocaleString('en-US');
-        });
+        bindLiveStatCounter(totalKhatmatRef, "totalHifzKhatamatCounter", 0);
 
         // مستمع لوحة المتصدرين
         onValue(leaderboardRef, (snap) => {
