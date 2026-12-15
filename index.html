@@ -4280,7 +4280,7 @@ function formatLargeNumber(num) {
 }
 
 // دالة تحديث العدادات الجماعية
-function updateAllGroupCounters() {
+async function updateAllGroupCounters() {
     const sourceEntries = (typeof entries !== 'undefined' && Array.isArray(entries))
         ? entries
         : (Array.isArray(window.entries)
@@ -4342,12 +4342,29 @@ function updateAllGroupCounters() {
     });
     if (userCompletedKhatmat === Infinity) userCompletedKhatmat = 0;
 
-    // 3. مزامنة سور المراجعة المكتملة مع السحاب
-    const lastSyncedReview = parseInt(localStorage.getItem('mutanafisun_synced_review') || '0', 10);
+    // 3. مزامنة سور المراجعة المكتملة مع السحاب (بمعرّف ثابت لمنع التكرار عند تعدد الجلسات بنفس الاسم)
+    const uidKey = 'mutanafisun_stable_uid';
+    let reviewActorId = localStorage.getItem(uidKey);
+    if (!reviewActorId) {
+        reviewActorId = (window.latestLeaderboardState && window.latestLeaderboardState.myId)
+            ? String(window.latestLeaderboardState.myId)
+            : ('u_' + Math.random().toString(36).slice(2, 11));
+        localStorage.setItem(uidKey, reviewActorId);
+    }
+
+    const actorPrevKey = 'mutanafisun_last_review_' + reviewActorId;
+    const fallbackPrev = localStorage.getItem('mutanafisun_synced_review');
+    const lastSyncedReview = parseInt(
+        localStorage.getItem(actorPrevKey) ?? (fallbackPrev !== null ? fallbackPrev : '0'),
+        10
+    ) || 0;
+
     const diffReview = totalReviewSurahCompletions - lastSyncedReview;
     if (diffReview !== 0 && typeof window.updateCloudReview === 'function') {
-        window.updateCloudReview(diffReview, totalReviewSurahCompletions);
+        await window.updateCloudReview(diffReview, totalReviewSurahCompletions);
     }
+    localStorage.setItem(actorPrevKey, String(totalReviewSurahCompletions));
+    localStorage.setItem('mutanafisun_synced_review', String(totalReviewSurahCompletions));
 
     // 4. مزامنة الختمات الكاملة مع السحاب
     const lastSyncedKhatmat = parseInt(localStorage.getItem('mutanafisun_synced_khatmat') || '0', 10);
