@@ -9924,12 +9924,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let heartbeatTimer = null;
 
+    function getRegisteredCloudNameStatus() {
+        const rawInput = document.getElementById('usernameInput')?.value;
+        const rawStorage = localStorage.getItem('quran_username') || '';
+        const cleanName = String((rawInput !== undefined && rawInput !== null && String(rawInput).trim() !== '') ? rawInput : rawStorage)
+            .trim()
+            .replace(/\s+/g, ' ');
+
+        if (!cleanName || cleanName.length < 2) {
+            return { ok: false, reason: 'تم الحفظ محلياً فقط. للمشاركة في السحابة سجّل اسماً غير مكرر.' };
+        }
+
+        const isPlaceholder = (typeof isPlaceholderLeaderboardName === 'function')
+            ? isPlaceholderLeaderboardName(cleanName)
+            : /^(متنافس|منافس|مستخدم|ضيف|تجربة|زائر|مجهول)(\s*\d*)?$/i.test(cleanName);
+
+        if (isPlaceholder) {
+            return { ok: false, reason: 'تم الحفظ محلياً فقط. للمشاركة في السحابة سجّل اسماً غير مكرر.' };
+        }
+
+        const state = window.latestLeaderboardState || {};
+        const myId = String(state.myId || localStorage.getItem('mutanafisun_stable_uid') || localStorage.getItem('mutanafisun_user_id') || '').trim();
+        const players = Array.isArray(state.players) ? state.players : [];
+
+        const isDuplicate = players.some(p => {
+            if (!p) return false;
+            const pid = String(p.id || p.uid || '').trim();
+            if (myId && pid && pid === myId) return false;
+            const pname = String(p.name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+            return pname && pname === cleanName.toLowerCase();
+        });
+
+        if (isDuplicate) {
+            return { ok: false, reason: 'الاسم مكرر (تم الحفظ محلياً فقط). غيّر الاسم للمشاركة في السحابة.' };
+        }
+
+        return { ok: true, name: cleanName };
+    }
+    function canApplyCloudDelta(amount, notifyOnBlock = false) {
+        const num = Number(amount);
+        if (!Number.isFinite(num) || num === 0) return false;
+        if (num < 0) return true;
+
+        const status = getRegisteredCloudNameStatus();
+        if (!status.ok) {
+            if (notifyOnBlock && !window.__cloudNameAlertShown) {
+                window.__cloudNameAlertShown = true;
+                alert(status.reason);
+                setTimeout(() => { window.__cloudNameAlertShown = false; }, 1500);
+            }
+            return false;
+        }
+        return true;
+    }
+
     // دوال التحديث السحابي (متاحة عند الطلب الفعلي)
     window.updateCloudSalawat = async function(amount) {
+        const delta = Number(amount);
+        if (!canApplyCloudDelta(delta, true)) return;
         try {
             await ensureAnonAuth();
             await runTransaction(totalSalawatRef, (currentVal) => {
-                return Math.max(0, (currentVal || 0) + amount);
+                return Math.max(0, (currentVal || 0) + delta);
             });
         } catch (err) {
             console.warn('Cloud sync skipped:', err);
@@ -9937,10 +9993,12 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.updateCloudVerses = async function(amount) {
+        const delta = Number(amount);
+        if (!canApplyCloudDelta(delta, true)) return;
         try {
             await ensureAnonAuth();
             await runTransaction(totalVersesRef, (currentVal) => {
-                return Math.max(0, (currentVal || 0) + amount);
+                return Math.max(0, (currentVal || 0) + delta);
             });
         } catch (err) {
             console.warn('Cloud sync skipped:', err);
@@ -9948,24 +10006,28 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     window.updateCloudReview = async function(amount, syncedTotal) {
-    try {
-        await ensureAnonAuth();
-        await runTransaction(totalReviewRef, (currentVal) => {
-            return Math.max(0, (currentVal || 0) + amount);
-        });
-        if (typeof syncedTotal !== 'undefined') {
-            localStorage.setItem('mutanafisun_synced_review', String(syncedTotal));
+        const delta = Number(amount);
+        if (!canApplyCloudDelta(delta, false)) return;
+        try {
+            await ensureAnonAuth();
+            await runTransaction(totalReviewRef, (currentVal) => {
+                return Math.max(0, (currentVal || 0) + delta);
+            });
+            if (typeof syncedTotal !== 'undefined') {
+                localStorage.setItem('mutanafisun_synced_review', String(syncedTotal));
+            }
+        } catch (err) {
+            console.warn('Cloud sync skipped:', err);
         }
-    } catch (err) {
-        console.warn('Cloud sync skipped:', err);
-    }
-};
+    };
 
     window.updateCloudKhatmat = async function(amount) {
+        const delta = Number(amount);
+        if (!canApplyCloudDelta(delta, false)) return;
         try {
             await ensureAnonAuth();
             await runTransaction(totalKhatmatRef, (currentVal) => {
-                return Math.max(0, (currentVal || 0) + amount);
+                return Math.max(0, (currentVal || 0) + delta);
             });
         } catch (err) {
             console.warn('Cloud sync skipped:', err);
@@ -10570,6 +10632,52 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.mutafallitDays) localStorage.setItem('mutanafisun_mutafallit_days', data.mutafallitDays);
 
             try { await remove(activeCodeRef); } catch (e) {}
+
+            try {
+                let syncedReviewCount = 0;
+                let khatmatCount = 0;
+                if (typeof surahsData !== 'undefined' && Array.isArray(surahsData) && Array.isArray(entries)) {
+                    const allTrackSurahCompletions = {};
+                    surahsData.forEach(s => {
+                        const reviewCounts = new Array(s.total + 1).fill(0);
+                        const allCounts = new Array(s.total + 1).fill(0);
+                        entries.forEach(entry => {
+                            const type = (entry.type || '').trim();
+                            if (entry.surah === s.name) {
+                                const f = Math.max(1, parseInt(entry.from, 10) || 1);
+                                const t = Math.min(s.total, parseInt(entry.to, 10) || s.total);
+                                if (type.includes('مراجعة') || type === 'Review') {
+                                    for (let i = f; i <= t; i++) reviewCounts[i]++;
+                                }
+                                if (type.includes('حفظ') || type.includes('مراجعة') || type === 'Hifz' || type === 'Review') {
+                                    for (let i = f; i <= t; i++) allCounts[i]++;
+                                }
+                            }
+                        });
+                        let minReview = Infinity;
+                        let minAll = Infinity;
+                        for (let i = 1; i <= s.total; i++) {
+                            if (reviewCounts[i] < minReview) minReview = reviewCounts[i];
+                            if (allCounts[i] < minAll) minAll = allCounts[i];
+                        }
+                        syncedReviewCount += (minReview === Infinity ? 0 : minReview);
+                        allTrackSurahCompletions[s.name] = (minAll === Infinity ? 0 : minAll);
+                    });
+
+                    let minKhatmat = Infinity;
+                    surahsData.forEach(s => {
+                        if (allTrackSurahCompletions[s.name] < minKhatmat) {
+                            minKhatmat = allTrackSurahCompletions[s.name];
+                        }
+                    });
+                    khatmatCount = (minKhatmat === Infinity ? 0 : minKhatmat);
+                }
+
+                localStorage.setItem('mutanafisun_synced_review', String(syncedReviewCount));
+                localStorage.setItem('mutanafisun_synced_khatmat', String(khatmatCount));
+                const uid = localStorage.getItem('mutanafisun_stable_uid') || localStorage.getItem('mutanafisun_user_id');
+                if (uid) localStorage.setItem('mutanafisun_last_review_' + uid, String(syncedReviewCount));
+            } catch (e) {}
 
             if (typeof renderAll === 'function') renderAll();
             if (typeof renderSmartAddonsDashboard === 'function') renderSmartAddonsDashboard();
