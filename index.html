@@ -4370,6 +4370,7 @@ async function updateAllGroupCounters() {
     const fallbackPrev = localStorage.getItem('mutanafisun_synced_review');
     const rawPrev = localStorage.getItem(actorPrevKey) ?? fallbackPrev;
 
+    // عند أول فتح في أصل/متصفح جديد بدون مرجع سابق، نعتمد القيمة الحالية كنقطة بداية دون قفزة وهمية
     const lastSyncedReview = rawPrev !== null
         ? (parseInt(rawPrev, 10) || 0)
         : totalReviewSurahCompletions;
@@ -4393,7 +4394,7 @@ async function updateAllGroupCounters() {
     }
     localStorage.setItem('mutanafisun_synced_khatmat', userCompletedKhatmat.toString());
 
-    // 5. حساب إحصائيات المستخدم الشخصية ومزامنتها مع لوحة المتصدرين (Leaderboard - يشمل الحفظ والمراجعة والقراءة)
+    // 5. حساب إحصائيات المستخدم الشخصية ومزامنتها مع لوحة المتصدرين
     let myPersonalVerses = 0;
     let myPersonalSalawat = 0;
     let myReadingVerses = 0;
@@ -9145,7 +9146,9 @@ function renderAll() {
     renderKhatmahCards();
     renderTable();
     renderCharts();
-    updateAllGroupCounters();
+    if (typeof updateAllGroupCounters === 'function') {
+        updateAllGroupCounters();
+    }
 }
 
 // التهيئة عند تحميل الصفحة واسترجاع آخر نوع إدخال مفضل
