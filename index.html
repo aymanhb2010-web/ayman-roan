@@ -88,7 +88,10 @@
         }
     /* GPU_OFFSCREEN_THROTTLE */
 .hidden *, .hidden { animation-play-state: paused !important; }
-.offscreen-paused, .offscreen-paused * { animation-play-state: paused !important; }
+.offscreen-paused:not(.marquee-container):not(.animate-marquee),
+.offscreen-paused:not(.marquee-container):not(.animate-marquee) *:not(.animate-marquee):not(.marquee-container *) {
+    animation-play-state: paused !important;
+}
 /* LCP_CLS_STABILITY */
 #totalMutanafisunCount, #onlineMutanafisunCount,
 #totalSalawatCounter, #totalReviewSurahsCounter,
@@ -2769,14 +2772,6 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
   }
 }
 
-/* GPU_OFFSCREEN_THROTTLE */
-.hidden *, .hidden { animation-play-state: paused !important; }
-.offscreen-paused, .offscreen-paused * { animation-play-state: paused !important; }
-/* LCP_CLS_STABILITY */
-#totalMutanafisunCount, #onlineMutanafisunCount,
-#totalSalawatCounter, #totalReviewSurahsCounter,
-#totalHifzKhatamatCounter, #totalCombinedVersesCounter,
-.stat-unified-number { min-height: 1.75rem; display: inline-flex; align-items: center; justify-content: center; }
 </style>
 
     <div class="max-w-7xl mx-auto space-y-8">
