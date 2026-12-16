@@ -11294,15 +11294,19 @@ ${window.location.href}`;
     }
 
     function getCompletedTiwalSurahs() {
-        const listData = Array.isArray(window.surahsData) ? window.surahsData : [];
-        const allEntries = Array.isArray(window.entries) ? window.entries : [];
+        const listData = (typeof surahsData !== 'undefined' && Array.isArray(surahsData))
+            ? surahsData
+            : (Array.isArray(window.surahsData) ? window.surahsData : []);
+        const allEntries = (typeof entries !== 'undefined' && Array.isArray(entries))
+            ? entries
+            : (Array.isArray(window.entries) ? window.entries : []);
         const result = [];
 
         listData.forEach((s, idx) => {
-            const surahNum = s.number || s.num || s.id || (idx + 1);
-            if (!TIWAL_SURAH_NUMS.has(Number(surahNum))) return;
+            const surahNum = Number(s.number || s.num || s.id || (idx + 1));
+            if (!TIWAL_SURAH_NUMS.has(surahNum)) return;
 
-            const totalVerses = Number(s.total || s.verses || TIWAL_FALLBACK_TOTALS[Number(surahNum)] || 1);
+            const totalVerses = Number(s.total || s.verses || TIWAL_FALLBACK_TOTALS[surahNum] || 1);
             const hifzSet = new Set();
             const hifzReviewSet = new Set();
             let lastEntryDate = '';
@@ -11312,17 +11316,14 @@ ${window.location.href}`;
                 if (e.date && (!lastEntryDate || e.date > lastEntryDate)) {
                     lastEntryDate = e.date;
                 }
+                if (e.type !== 'حفظ' && e.type !== 'مراجعة') return;
                 const fromV = Math.max(1, parseInt(e.from || e.startVerse || 1, 10) || 1);
                 const toV = Math.min(totalVerses, parseInt(e.to || e.endVerse || totalVerses, 10) || totalVerses);
-                if (e.type === 'حفظ') {
-                    for (let i = fromV; i <= toV; i++) {
+                for (let i = fromV; i <= toV; i++) {
+                    if (e.type === 'حفظ') {
                         hifzSet.add(i);
-                        hifzReviewSet.add(i);
                     }
-                } else if (e.type === 'مراجعة') {
-                    for (let i = fromV; i <= toV; i++) {
-                        hifzReviewSet.add(i);
-                    }
+                    hifzReviewSet.add(i);
                 }
             });
 
@@ -11333,7 +11334,7 @@ ${window.location.href}`;
             if (isCompleted) {
                 result.push({
                     id: `surah_${surahNum}`,
-                    num: Number(surahNum),
+                    num: surahNum,
                     name: s.name,
                     total: totalVerses,
                     lastEntryDate
@@ -11371,6 +11372,8 @@ ${window.location.href}`;
         const state = loadTiwalState();
         const today = getTodayDateStr();
         const verseInput = document.getElementById(`tiwalVerseInput_${surahId}`);
+        const noteInput = document.getElementById(`tiwalNoteInput_${surahId}`);
+
         let reachedVerse = verseInput ? parseInt(verseInput.value, 10) : totalVerses;
         if (isNaN(reachedVerse) || reachedVerse < 1) reachedVerse = 1;
         if (reachedVerse > totalVerses) reachedVerse = totalVerses;
@@ -11378,6 +11381,9 @@ ${window.location.href}`;
         const current = state[surahId] || { lastReviewed: '', reachedVerse: 0, note: '', weekDone: false };
         current.lastReviewed = today;
         current.reachedVerse = reachedVerse;
+        if (noteInput) {
+            current.note = noteInput.value;
+        }
         current.weekDone = true;
         state[surahId] = current;
         saveTiwalState(state);
