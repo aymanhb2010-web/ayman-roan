@@ -11260,6 +11260,25 @@ ${window.location.href}`;
         return `${yyyy}-${mm}-${dd}`;
     }
 
+    function formatArabicDays(days, options = {}) {
+        const n = Math.max(0, Math.abs(parseInt(days, 10) || 0));
+        if (typeof formatArabicDaysPhrase === 'function' && !options.singleAsOneWord) {
+            return formatArabicDaysPhrase(n);
+        }
+        if (n === 1) return options.singleAsOneWord ? 'يوم واحد' : 'يوم';
+        if (n === 2) return 'يومان';
+        if (n >= 3 && n <= 10) return `${n} أيام`;
+        return `${n} يوماً`;
+    }
+
+    function formatArabicDaysCountOnly(days) {
+        const n = Math.max(0, Math.abs(parseInt(days, 10) || 0));
+        if (n === 1) return 'يوم';
+        if (n === 2) return 'يومان';
+        if (n >= 3 && n <= 10) return `${n} أيام`;
+        return `${n} يوماً`;
+    }
+
     function getThresholdDaysSafe() {
         if (typeof getMutafallitThresholdDays === 'function') {
             const v = parseInt(getMutafallitThresholdDays(), 10);
@@ -11433,6 +11452,7 @@ ${window.location.href}`;
 
         const completedSurahs = getCompletedSurahs();
         const thresholdDays = getThresholdDaysSafe();
+        const thresholdPhrase = formatArabicDays(thresholdDays, { singleAsOneWord: true });
         const state = loadTiwalState();
         const today = getTodayDateStr();
 
@@ -11443,7 +11463,7 @@ ${window.location.href}`;
                         السور المكتملة المشمولة: <strong class="text-emerald-400">0</strong>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        حد المتفلت الحالي: <strong class="text-cyan-300">${thresholdDays}</strong> يوم
+                        حد المتفلت الحالي: <strong class="text-cyan-300">${thresholdPhrase}</strong>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
                         تحتاج تعاهداً عاجلاً: <strong class="text-amber-300">0</strong>
@@ -11453,7 +11473,7 @@ ${window.location.href}`;
             container.innerHTML = `
                 <div class="col-span-full bg-slate-950/90 border border-slate-800 rounded-xl p-5 text-center space-y-1.5">
                     <div class="text-sm font-black text-emerald-300">لا توجد سور مسجلة مكتملة (100%) في خريطة الختمة حالياً</div>
-                    <p class="text-xs text-slate-400">بمجرد تسجيل إكمال أي سورة في خريطة الختمة ستظهر هنا تلقائياً مع حساب ورد التعاهد والمتبقي من مهلة المتفلت (${thresholdDays} أيام).</p>
+                    <p class="text-xs text-slate-400">بمجرد تسجيل إكمال أي سورة في خريطة الختمة ستظهر هنا تلقائياً مع حساب ورد التعاهد والمتبقي من مهلة المتفلت (${thresholdPhrase}).</p>
                 </div>
             `;
             return;
@@ -11480,7 +11500,7 @@ ${window.location.href}`;
         const cardsHtml = enrichedSurahs.map(({ surah, info, daysAgo, remainingDaysToThreshold }) => {
             const dailyTargetVerses = Math.max(1, Math.ceil(surah.total / thresholdDays));
 
-            let countdownText = `المتبقي قبل حد المتفلت (${thresholdDays} أيام): غير محدد بعد`;
+            let countdownText = `المتبقي قبل حد المتفلت (${thresholdPhrase}): غير محدد بعد`;
             let countdownClass = 'text-slate-300';
             let isMutafallitNow = false;
             let isNearMutafallit = false;
@@ -11491,16 +11511,18 @@ ${window.location.href}`;
                     overdueCount++;
                     urgentCount++;
                     const extraDays = Math.abs(remainingDaysToThreshold);
+                    const extraPhrase = formatArabicDays(extraDays, { singleAsOneWord: true });
                     countdownText = extraDays === 0
-                        ? `بلغ حد المتفلت اليوم (${thresholdDays} أيام) — بادر بالتعاهد`
-                        : `متجاوز لحد المتفلت بـ ${extraDays} يوم (من أصل ${thresholdDays} أيام)`;
+                        ? `بلغ حد المتفلت اليوم (${thresholdPhrase}) — بادر بالتعاهد`
+                        : `متجاوز لحد المتفلت بـ ${extraPhrase} (من أصل ${thresholdPhrase})`;
                     countdownClass = 'text-red-300 font-bold';
                 } else {
                     if (remainingDaysToThreshold <= Math.max(1, Math.min(2, Math.floor(thresholdDays / 3)))) {
                         isNearMutafallit = true;
                         urgentCount++;
                     }
-                    countdownText = `يتبقى ${remainingDaysToThreshold} يوم قبل حد المتفلت (${thresholdDays} أيام)`;
+                    const remPhrase = formatArabicDays(remainingDaysToThreshold, { singleAsOneWord: true });
+                    countdownText = `يتبقى ${remPhrase} قبل حد المتفلت (${thresholdPhrase})`;
                     countdownClass = isNearMutafallit ? 'text-amber-300 font-bold' : 'text-cyan-300 font-semibold';
                 }
             }
@@ -11515,7 +11537,8 @@ ${window.location.href}`;
                 badgeText = '✅ تمت اليوم';
                 badgeClass = 'bg-emerald-950 text-emerald-300 border-emerald-500/40';
             } else if (isNearMutafallit) {
-                badgeText = `🔔 متبقٍ ${remainingDaysToThreshold} يوم`;
+                const remShort = formatArabicDaysCountOnly(remainingDaysToThreshold);
+                badgeText = `🔔 متبقٍ ${remShort}`;
                 badgeClass = 'bg-amber-950 text-amber-300 border-amber-500/40';
             } else if (info.weekDone) {
                 badgeText = '✔ متعاهدة هذا الأسبوع';
@@ -11525,6 +11548,10 @@ ${window.location.href}`;
             const reached = Math.min(surah.total, Math.max(0, parseInt(info.reachedVerse || 0, 10) || 0));
             const sessionPct = reached > 0 ? Math.min(100, Math.round((reached / surah.total) * 100)) : 0;
             const remainingVerses = Math.max(0, surah.total - reached);
+
+            const agoText = (daysAgo === null)
+                ? 'بانتظار أول سجل'
+                : (daysAgo === 0 ? 'مُحدّث اليوم' : `مضى ${formatArabicDays(daysAgo, { singleAsOneWord: true })}`);
 
             return `
                 <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
@@ -11542,7 +11569,7 @@ ${window.location.href}`;
 
                     <div class="text-[11px] text-slate-400 flex flex-wrap justify-between gap-1">
                         <span>آخر مراجعة: <span class="text-slate-200 font-semibold">${escapeHtmlAttr(info.lastReviewed || surah.lastEntryDate) || 'لم تُسجّل بعد'}</span></span>
-                        <span>${daysAgo === null ? 'بانتظار أول سجل' : (daysAgo === 0 ? 'مُحدّث اليوم' : `مضى ${daysAgo} يوم`)}</span>
+                        <span>${agoText}</span>
                     </div>
 
                     <div class="text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
@@ -11597,7 +11624,7 @@ ${window.location.href}`;
                     السور المكتملة المشمولة: <strong class="text-emerald-400">${completedSurahs.length}</strong> سورة
                 </div>
                 <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300">
-                    مهلة المتفلت المحددة: <strong class="text-cyan-300">${thresholdDays}</strong> يوم (قابل للتغيير)
+                    مهلة المتفلت المحددة: <strong class="text-cyan-300">${thresholdPhrase}</strong> (قابل للتغيير)
                 </div>
                 <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 text-xs text-slate-300">
                     تنبيهات التعاهد والمتفلت: <strong class="text-amber-300">${urgentCount}</strong> <span class="text-slate-400">(متفلتة فعلياً: ${overdueCount})</span>
