@@ -11261,13 +11261,13 @@ ${window.location.href}`;
     }
 
     function getThresholdDaysSafe() {
+        if (typeof getMutafallitThresholdDays === 'function') {
+            const v = parseInt(getMutafallitThresholdDays(), 10);
+            if (!isNaN(v) && v >= 1) return v;
+        }
         const inp = document.getElementById('mutafallitDaysInput');
         if (inp) {
             const v = parseInt(inp.value, 10);
-            if (!isNaN(v) && v >= 1) return v;
-        }
-        if (typeof getMutafallitThresholdDays === 'function') {
-            const v = parseInt(getMutafallitThresholdDays(), 10);
             if (!isNaN(v) && v >= 1) return v;
         }
         return 7;
@@ -11425,16 +11425,6 @@ ${window.location.href}`;
         }
         return bar;
     }
-
-    window.recordTiwalFullSurah = function (surahId, totalVerses) {
-        const verseInput = document.getElementById(`tiwalVerseInput_${surahId}`);
-        if (verseInput) {
-            verseInput.value = totalVerses;
-        }
-        if (typeof window.recordTiwalProgress === 'function') {
-            window.recordTiwalProgress(surahId, totalVerses);
-        }
-    };
 
     function renderTiwalReviewGrid() {
         const container = document.getElementById('tiwalReviewCardsGrid');
@@ -11623,8 +11613,18 @@ ${window.location.href}`;
     const daysInp = document.getElementById('mutafallitDaysInput');
     if (daysInp && !daysInp.dataset.tiwalBound) {
         daysInp.dataset.tiwalBound = '1';
-        daysInp.addEventListener('input', renderTiwalReviewGrid);
-        daysInp.addEventListener('change', renderTiwalReviewGrid);
+        daysInp.addEventListener('input', () => setTimeout(renderTiwalReviewGrid, 0));
+        daysInp.addEventListener('change', () => setTimeout(renderTiwalReviewGrid, 0));
+    }
+
+    if (typeof window.checkMutafallitSurahs === 'function' && !window.checkMutafallitSurahs._tiwalWrapped) {
+        const origCheckMutafallit = window.checkMutafallitSurahs;
+        window.checkMutafallitSurahs = function (...args) {
+            const res = origCheckMutafallit.apply(this, args);
+            renderTiwalReviewGrid();
+            return res;
+        };
+        window.checkMutafallitSurahs._tiwalWrapped = true;
     }
 
     if (document.readyState === 'loading') {
