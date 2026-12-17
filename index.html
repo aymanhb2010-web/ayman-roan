@@ -11575,7 +11575,7 @@ ${window.location.href}`;
                         : (item.isBelowDailyTarget
                             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-950/85 text-red-300 border border-red-500/40">أقل من الورد (${item.reached}/${item.effectiveDailyGoal})</span>`
                             : (item.isNearMutafallit
-                                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">متبقٍ ${formatArabicDaysCountOnly(item.remainingDaysToThreshold)}</span>`
+                                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-950/85 text-red-300 border border-red-500/40">متبقٍ ${formatArabicDaysCountOnly(item.remainingDaysToThreshold)}</span>`
                                 : '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">ورد اليوم</span>'));
 
                     const rangeText = item.planSpanCount > 0
@@ -11645,7 +11645,7 @@ ${window.location.href}`;
                     }
                     const remPhrase = formatArabicDays(remainingDaysToThreshold, { singleAsOneWord: true });
                     countdownText = `يتبقى ${remPhrase} قبل حد المتفلت (${thresholdPhrase})`;
-                    countdownClass = isNearMutafallit ? 'text-amber-300 font-bold' : 'text-cyan-300 font-semibold';
+                    countdownClass = isNearMutafallit ? 'text-red-300 font-bold' : 'text-cyan-300 font-semibold';
                 }
             }
 
@@ -11664,7 +11664,7 @@ ${window.location.href}`;
             } else if (isNearMutafallit) {
                 const remShort = formatArabicDaysCountOnly(remainingDaysToThreshold);
                 badgeText = `🔔 متبقٍ ${remShort}`;
-                badgeClass = 'bg-amber-950 text-amber-300 border-amber-500/40';
+                badgeClass = 'bg-red-950/85 text-red-300 border-red-500/40';
             } else if (daysAgo !== null) {
                 badgeText = '✔ متعاهدة مؤخراً';
                 badgeClass = 'bg-cyan-950 text-cyan-300 border-cyan-500/40';
