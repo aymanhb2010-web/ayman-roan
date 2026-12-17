@@ -11675,12 +11675,12 @@ ${window.location.href}`;
             let cardBorderClass = 'border border-slate-800';
             if (isBelowDailyTarget || isMutafallitNow) {
                 cardBorderClass = 'border-2 border-red-500/75';
-            } else if (doneToday || reached >= surah.total) {
+            } else if (doneToday) {
                 cardBorderClass = 'border-2 border-emerald-500/70';
             } else if (isNearMutafallit) {
                 cardBorderClass = 'border-2 border-amber-500/65';
             } else if (daysAgo !== null) {
-                cardBorderClass = 'border-2 border-cyan-500/60';
+                cardBorderClass = 'border border-cyan-500/40';
             }
 
             return `
