@@ -11496,9 +11496,9 @@ ${window.location.href}`;
             const isMutafallitNow = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold <= 0);
             const isNearMutafallit = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold > 0 && remainingDaysToThreshold <= nearThresholdLimit);
 
-            const doneToday = Boolean(surah.reviewedTodayInEntries);
+            const doneTodayEntry = Boolean(surah.reviewedTodayInEntries);
             const rawReached = Math.min(surah.total, Math.max(0, surah.reachedFromEntries || 0));
-            const reached = (!doneToday && isMutafallitNow) ? 0 : rawReached;
+            const reached = (!doneTodayEntry && isMutafallitNow) ? 0 : rawReached;
             const remainingVerses = Math.max(0, surah.total - reached);
 
             const effectiveRemainingDays = (daysAgo === null)
@@ -11509,7 +11509,8 @@ ${window.location.href}`;
                 ? Math.min(remainingVerses, Math.max(1, Math.ceil(remainingVerses / effectiveRemainingDays)))
                 : 0;
 
-            const isBelowDailyTarget = (!doneToday && remainingVerses > 0 && reached < effectiveDailyGoal);
+            const isBelowDailyTarget = (remainingVerses > 0 && reached < effectiveDailyGoal);
+            const doneToday = (remainingVerses === 0) || (doneTodayEntry && !isBelowDailyTarget);
 
             const startVersePlan = reached > 0 ? Math.min(surah.total, reached + 1) : 1;
             const endVersePlan = remainingVerses > 0
