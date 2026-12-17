@@ -11492,20 +11492,32 @@ ${window.location.href}`;
             const effectiveLastDate = surah.lastEntryDate || '';
             const daysAgo = computeDaysAgoSafe(effectiveLastDate);
             const remainingDaysToThreshold = (daysAgo !== null) ? (thresholdDays - daysAgo) : Infinity;
-            const dailyTargetVerses = Math.max(1, Math.ceil(surah.total / thresholdDays));
-            const effectiveDailyGoal = Math.min(surah.total, dailyTargetVerses);
-
-            const reached = Math.min(surah.total, Math.max(0, surah.reachedFromEntries || 0));
-            const isBelowDailyTarget = (reached < surah.total && reached < effectiveDailyGoal);
-            const doneToday = Boolean(surah.reviewedTodayInEntries);
-
-            const startVersePlan = reached > 0 ? Math.min(surah.total, reached + 1) : 1;
-            const endVersePlan = Math.min(surah.total, startVersePlan + dailyTargetVerses - 1);
-            const planSpanCount = reached >= surah.total ? 0 : Math.max(0, endVersePlan - startVersePlan + 1);
 
             const isMutafallitNow = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold <= 0);
             const isNearMutafallit = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold > 0 && remainingDaysToThreshold <= nearThresholdLimit);
-            const isDueTodayByCadence = (daysAgo === null || isBelowDailyTarget || (daysAgo > 0 && daysAgo % Math.max(1, Math.floor(thresholdDays / Math.min(thresholdDays, completedSurahs.length))) === 0));
+
+            const doneToday = Boolean(surah.reviewedTodayInEntries);
+            const rawReached = Math.min(surah.total, Math.max(0, surah.reachedFromEntries || 0));
+            const reached = (!doneToday && isMutafallitNow) ? 0 : rawReached;
+            const remainingVerses = Math.max(0, surah.total - reached);
+
+            const effectiveRemainingDays = (daysAgo === null)
+                ? thresholdDays
+                : (isMutafallitNow ? 1 : Math.max(1, remainingDaysToThreshold));
+
+            const effectiveDailyGoal = remainingVerses > 0
+                ? Math.min(remainingVerses, Math.max(1, Math.ceil(remainingVerses / effectiveRemainingDays)))
+                : 0;
+
+            const isBelowDailyTarget = (!doneToday && remainingVerses > 0 && reached < effectiveDailyGoal);
+
+            const startVersePlan = reached > 0 ? Math.min(surah.total, reached + 1) : 1;
+            const endVersePlan = remainingVerses > 0
+                ? Math.min(surah.total, startVersePlan + effectiveDailyGoal - 1)
+                : 0;
+            const planSpanCount = remainingVerses > 0 ? Math.max(0, endVersePlan - startVersePlan + 1) : 0;
+
+            const isDueTodayByCadence = (daysAgo === null || isBelowDailyTarget || isMutafallitNow || (daysAgo > 0 && daysAgo % Math.max(1, Math.floor(thresholdDays / Math.min(thresholdDays, completedSurahs.length))) === 0));
 
             return {
                 surah,
@@ -11515,6 +11527,7 @@ ${window.location.href}`;
                 remainingDaysToThreshold,
                 effectiveDailyGoal,
                 reached,
+                remainingVerses,
                 isBelowDailyTarget,
                 doneToday,
                 startVersePlan,
