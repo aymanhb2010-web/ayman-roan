@@ -11327,7 +11327,7 @@ ${window.location.href}`;
             let lastEntryDate = '';
             let lastReviewDate = '';
             let reviewedTodayInEntries = false;
-            let maxReviewVerseFromEntries = 0;
+            let latestDayMaxVerse = 0;
 
             allEntries.forEach((e) => {
                 if (!e || e.surah !== s.name) return;
@@ -11346,14 +11346,11 @@ ${window.location.href}`;
                 }
 
                 if (e.type === 'مراجعة') {
-                    if (e.date && (!lastReviewDate || e.date >= lastReviewDate)) {
+                    if (e.date && (!lastReviewDate || e.date > lastReviewDate)) {
                         lastReviewDate = e.date;
                     }
                     if (e.date === today) {
                         reviewedTodayInEntries = true;
-                    }
-                    if (toV > maxReviewVerseFromEntries) {
-                        maxReviewVerseFromEntries = toV;
                     }
                 }
             });
@@ -11363,6 +11360,9 @@ ${window.location.href}`;
                     if (!e || e.surah !== s.name || e.type !== 'مراجعة' || e.date !== lastReviewDate) return;
                     const fromV = Math.max(1, parseInt(e.from || e.startVerse || 1, 10) || 1);
                     const toV = Math.min(totalVerses, parseInt(e.to || e.endVerse || totalVerses, 10) || totalVerses);
+                    if (toV > latestDayMaxVerse) {
+                        latestDayMaxVerse = toV;
+                    }
                     for (let i = fromV; i <= toV; i++) {
                         latestReviewVersesSet.add(i);
                     }
@@ -11374,13 +11374,14 @@ ${window.location.href}`;
             const isCompleted = (hifzPct >= 100 || pct >= 100);
 
             if (isCompleted) {
-                const autoReachedFromEntries = Math.max(maxReviewVerseFromEntries, latestReviewVersesSet.size);
+                const autoReachedFromEntries = Math.max(latestDayMaxVerse, latestReviewVersesSet.size);
                 result.push({
                     id: `surah_${surahNum}`,
                     num: surahNum,
                     name: s.name,
                     total: totalVerses,
                     lastEntryDate: lastReviewDate || lastEntryDate,
+                    lastReviewDate,
                     reviewedTodayInEntries,
                     autoReachedFromEntries
                 });
@@ -11535,14 +11536,19 @@ ${window.location.href}`;
         const enrichedSurahs = completedSurahs.map((surah) => {
             const info = state[surah.id] || { lastReviewed: '', reachedVerse: 0, note: '', weekDone: false };
             const effectiveLastDate = (info.lastReviewed && surah.lastEntryDate)
-                ? (info.lastReviewed >= surah.lastEntryDate ? info.lastReviewed : surah.lastEntryDate)
-                : (info.lastReviewed || surah.lastEntryDate || '');
+                ? (info.lastReviewed > surah.lastEntryDate ? info.lastReviewed : surah.lastEntryDate)
+                : (surah.lastEntryDate || info.lastReviewed || '');
             const daysAgo = computeDaysAgoSafe(effectiveLastDate);
             const remainingDaysToThreshold = (daysAgo !== null) ? (thresholdDays - daysAgo) : Infinity;
             const dailyTargetVerses = Math.max(1, Math.ceil(surah.total / thresholdDays));
 
-            const manualReached = Math.min(surah.total, Math.max(0, parseInt(info.reachedVerse || 0, 10) || 0));
-            const reached = Math.max(manualReached, surah.autoReachedFromEntries || 0);
+            const manualReached = (info.lastReviewed === effectiveLastDate)
+                ? Math.min(surah.total, Math.max(0, parseInt(info.reachedVerse || 0, 10) || 0))
+                : 0;
+            const reached = (surah.lastReviewDate === effectiveLastDate && surah.autoReachedFromEntries > 0)
+                ? surah.autoReachedFromEntries
+                : manualReached;
+
             const doneToday = Boolean(surah.reviewedTodayInEntries || (info.lastReviewed === today && info.weekDone));
 
             const startVersePlan = reached > 0 ? Math.min(surah.total, reached + 1) : 1;
