@@ -11672,15 +11672,11 @@ ${window.location.href}`;
                 ? 'بانتظار أول سجل'
                 : (daysAgo === 0 ? 'مُحدّث اليوم' : `مضى ${formatArabicDays(daysAgo, { singleAsOneWord: true })}`);
 
-            let cardBorderStyle = 'border: 1px solid rgba(51, 65, 85, 0.8);';
+            let cardBorderStyle = 'border: 1px solid rgba(51, 65, 85, 0.85);';
             if (isBelowDailyTarget || isMutafallitNow) {
                 cardBorderStyle = 'border: 2px solid #ef4444; box-shadow: 0 0 12px rgba(239, 68, 68, 0.45);';
             } else if (doneToday) {
                 cardBorderStyle = 'border: 2px solid #10b981; box-shadow: 0 0 12px rgba(16, 185, 129, 0.45);';
-            } else if (isNearMutafallit) {
-                cardBorderStyle = 'border: 2px solid #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, 0.35);';
-            } else if (daysAgo !== null) {
-                cardBorderStyle = 'border: 2px solid #06b6d4; box-shadow: 0 0 10px rgba(6, 182, 212, 0.30);';
             }
 
             return `
