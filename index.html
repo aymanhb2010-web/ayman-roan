@@ -11672,19 +11672,19 @@ ${window.location.href}`;
                 ? 'بانتظار أول سجل'
                 : (daysAgo === 0 ? 'مُحدّث اليوم' : `مضى ${formatArabicDays(daysAgo, { singleAsOneWord: true })}`);
 
-            let cardBorderClass = 'border-slate-800';
+            let cardBorderClass = 'border border-slate-800';
             if (isBelowDailyTarget || isMutafallitNow) {
-                cardBorderClass = 'border-red-500/45';
+                cardBorderClass = 'border-2 border-red-500/75';
             } else if (doneToday || reached >= surah.total) {
-                cardBorderClass = 'border-emerald-500/40';
+                cardBorderClass = 'border-2 border-emerald-500/70';
             } else if (isNearMutafallit) {
-                cardBorderClass = 'border-amber-500/35';
+                cardBorderClass = 'border-2 border-amber-500/65';
             } else if (daysAgo !== null) {
-                cardBorderClass = 'border-cyan-500/35';
+                cardBorderClass = 'border-2 border-cyan-500/60';
             }
 
             return `
-                <div class="bg-slate-950/90 border ${cardBorderClass} rounded-xl p-3.5 space-y-2.5">
+                <div class="bg-slate-950/90 ${cardBorderClass} rounded-xl p-3.5 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="font-black text-sm text-white">${surah.num}. ${surah.name} <span class="text-[11px] text-slate-400 font-normal">(${surah.total} آية)</span></div>
