@@ -11187,9 +11187,6 @@ ${window.location.href}`;
             </div>
             <p class="text-xs text-slate-400 mt-1">متابعة هادئة للسور المكتملة مع حساب ورد التعاهد والعد التنازلي قبل حد المتفلت</p>
         </div>
-        <button type="button" onclick="resetTiwalWeekMarks()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-xl border border-slate-700 transition cursor-pointer">
-            ↺ إعادة ضبط علامات الأسبوع
-        </button>
     </div>
 
     <div id="tiwalSummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
@@ -11415,21 +11412,13 @@ ${window.location.href}`;
 
     window.updateTiwalNote = function (surahId, value) {
         const state = loadTiwalState();
-        const current = state[surahId] || { note: '', weekResetDate: '' };
+        const current = state[surahId] || { note: '' };
         current.note = value;
         state[surahId] = current;
         saveTiwalState(state);
     };
 
     window.resetTiwalWeekMarks = function () {
-        const state = loadTiwalState();
-        const today = getTodayDateStr();
-        Object.keys(state).forEach((key) => {
-            if (state[key]) {
-                state[key].weekResetDate = today;
-            }
-        });
-        saveTiwalState(state);
         renderTiwalReviewGrid();
     };
 
@@ -11465,7 +11454,6 @@ ${window.location.href}`;
         const thresholdDays = getThresholdDaysSafe();
         const thresholdPhrase = formatArabicDays(thresholdDays, { singleAsOneWord: true });
         const state = loadTiwalState();
-        const today = getTodayDateStr();
 
         if (!completedSurahs.length) {
             if (summaryBar) {
@@ -11500,7 +11488,7 @@ ${window.location.href}`;
         const nearThresholdLimit = Math.max(1, Math.min(2, Math.floor(thresholdDays / 3)));
 
         const enrichedSurahs = completedSurahs.map((surah) => {
-            const info = state[surah.id] || { note: '', weekResetDate: '' };
+            const info = state[surah.id] || { note: '' };
             const effectiveLastDate = surah.lastEntryDate || '';
             const daysAgo = computeDaysAgoSafe(effectiveLastDate);
             const remainingDaysToThreshold = (daysAgo !== null) ? (thresholdDays - daysAgo) : Infinity;
@@ -11509,8 +11497,7 @@ ${window.location.href}`;
 
             const reached = Math.min(surah.total, Math.max(0, surah.reachedFromEntries || 0));
             const isBelowDailyTarget = (reached < surah.total && reached < effectiveDailyGoal);
-            const isResetToday = (info.weekResetDate === today && effectiveLastDate === today);
-            const doneToday = Boolean(surah.reviewedTodayInEntries && !isResetToday);
+            const doneToday = Boolean(surah.reviewedTodayInEntries);
 
             const startVersePlan = reached > 0 ? Math.min(surah.total, reached + 1) : 1;
             const endVersePlan = Math.min(surah.total, startVersePlan + dailyTargetVerses - 1);
