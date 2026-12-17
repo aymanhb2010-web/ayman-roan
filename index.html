@@ -11511,7 +11511,7 @@ ${window.location.href}`;
                         حد المتفلت الحالي: <strong class="text-cyan-300">${thresholdPhrase}</strong>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        تحتاج تعاهداً عاجلاً: <strong class="text-amber-300">0</strong>
+                        أقل من الورد اليومي: <strong class="text-red-400">0</strong>
                     </div>
                 `;
             }
@@ -11541,6 +11541,7 @@ ${window.location.href}`;
             const daysAgo = computeDaysAgoSafe(effectiveLastDate);
             const remainingDaysToThreshold = (daysAgo !== null) ? (thresholdDays - daysAgo) : Infinity;
             const dailyTargetVerses = Math.max(1, Math.ceil(surah.total / thresholdDays));
+            const effectiveDailyGoal = Math.min(surah.total, dailyTargetVerses);
 
             const manualReached = (info.lastReviewed === effectiveLastDate)
                 ? Math.min(surah.total, Math.max(0, parseInt(info.reachedVerse || 0, 10) || 0))
@@ -11549,6 +11550,7 @@ ${window.location.href}`;
                 ? surah.autoReachedFromEntries
                 : manualReached;
 
+            const isBelowDailyTarget = (reached < surah.total && reached < effectiveDailyGoal);
             const doneToday = Boolean(surah.reviewedTodayInEntries || (info.lastReviewed === today && info.weekDone));
 
             const startVersePlan = reached > 0 ? Math.min(surah.total, reached + 1) : 1;
@@ -11557,7 +11559,7 @@ ${window.location.href}`;
 
             const isMutafallitNow = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold <= 0);
             const isNearMutafallit = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold > 0 && remainingDaysToThreshold <= nearThresholdLimit);
-            const isDueTodayByCadence = (daysAgo === null || (daysAgo > 0 && daysAgo % Math.max(1, Math.floor(thresholdDays / Math.min(thresholdDays, completedSurahs.length))) === 0));
+            const isDueTodayByCadence = (daysAgo === null || isBelowDailyTarget || (daysAgo > 0 && daysAgo % Math.max(1, Math.floor(thresholdDays / Math.min(thresholdDays, completedSurahs.length))) === 0));
 
             return {
                 surah,
@@ -11566,7 +11568,9 @@ ${window.location.href}`;
                 daysAgo,
                 remainingDaysToThreshold,
                 dailyTargetVerses,
+                effectiveDailyGoal,
                 reached,
+                isBelowDailyTarget,
                 doneToday,
                 startVersePlan,
                 endVersePlan,
@@ -11581,14 +11585,18 @@ ${window.location.href}`;
             if (a.remainingDaysToThreshold !== b.remainingDaysToThreshold) {
                 return a.remainingDaysToThreshold - b.remainingDaysToThreshold;
             }
+            if (a.isBelowDailyTarget !== b.isBelowDailyTarget) {
+                return a.isBelowDailyTarget ? -1 : 1;
+            }
             return a.surah.num - b.surah.num;
         });
 
         let urgentCount = 0;
         let overdueCount = 0;
+        let belowDailyCount = 0;
 
         const planItems = enrichedSurahs.filter((item) => {
-            return !item.doneToday && (item.isMutafallitNow || item.isNearMutafallit || item.isDueTodayByCadence);
+            return item.isMutafallitNow || item.isNearMutafallit || item.isBelowDailyTarget || (!item.doneToday && item.isDueTodayByCadence);
         });
 
         const activePlanList = planItems.length ? planItems : enrichedSurahs.filter((item) => !item.doneToday).slice(0, 3);
@@ -11605,9 +11613,11 @@ ${window.location.href}`;
                 const itemsHtml = activePlanList.slice(0, 4).map((item) => {
                     const tag = item.isMutafallitNow
                         ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-950 text-red-300 border border-red-500/40">عاجل / متفلتة</span>'
-                        : (item.isNearMutafallit
-                            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">متبقٍ ${formatArabicDaysCountOnly(item.remainingDaysToThreshold)}</span>`
-                            : '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">ورد اليوم</span>');
+                        : (item.isBelowDailyTarget
+                            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-950 text-red-300 border border-red-500/40">أقل من الورد (${item.reached}/${item.effectiveDailyGoal})</span>`
+                            : (item.isNearMutafallit
+                                ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">متبقٍ ${formatArabicDaysCountOnly(item.remainingDaysToThreshold)}</span>`
+                                : '<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">ورد اليوم</span>'));
 
                     const rangeText = item.planSpanCount > 0
                         ? `آية ${item.startVersePlan} ← ${item.endVersePlan} (${item.planSpanCount} آية)`
@@ -11643,7 +11653,9 @@ ${window.location.href}`;
             daysAgo,
             remainingDaysToThreshold,
             dailyTargetVerses,
+            effectiveDailyGoal,
             reached,
+            isBelowDailyTarget,
             doneToday,
             startVersePlan,
             endVersePlan,
@@ -11651,6 +11663,11 @@ ${window.location.href}`;
             isMutafallitNow,
             isNearMutafallit
         }) => {
+            if (isBelowDailyTarget) {
+                belowDailyCount++;
+                urgentCount++;
+            }
+
             let countdownText = `المتبقي قبل حد المتفلت (${thresholdPhrase}): غير محدد بعد`;
             let countdownClass = 'text-slate-300';
 
@@ -11680,6 +11697,9 @@ ${window.location.href}`;
             if (isMutafallitNow) {
                 badgeText = `⚠️ متفلتة (${daysAgo}/${thresholdDays} يوم)`;
                 badgeClass = 'bg-red-950 text-red-300 border-red-500/50';
+            } else if (isBelowDailyTarget) {
+                badgeText = `🔴 أقل من الورد (${reached}/${effectiveDailyGoal})`;
+                badgeClass = 'bg-red-950 text-red-300 border-red-500/50';
             } else if (doneToday && effectiveLastDate === today) {
                 badgeText = '✅ تمت اليوم';
                 badgeClass = 'bg-emerald-950 text-emerald-300 border-emerald-500/40';
@@ -11695,6 +11715,14 @@ ${window.location.href}`;
             const sessionPct = reached > 0 ? Math.min(100, Math.round((reached / surah.total) * 100)) : 0;
             const remainingVerses = Math.max(0, surah.total - reached);
 
+            const progressNumClass = isBelowDailyTarget ? 'text-red-400 font-black' : 'text-emerald-300';
+            const progressBoxClass = isBelowDailyTarget
+                ? 'text-[11px] text-red-200 bg-red-950/35 border border-red-500/40 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2'
+                : 'text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2';
+            const inputNumberClass = isBelowDailyTarget
+                ? 'w-20 bg-red-950/40 border border-red-500/60 focus:border-red-400 rounded-lg px-2 py-1 text-xs text-red-300 font-black text-center outline-none'
+                : 'w-20 bg-slate-900 border border-slate-700 focus:border-emerald-500/60 rounded-lg px-2 py-1 text-xs text-white font-bold text-center outline-none';
+
             const planRangeLabel = planSpanCount > 0
                 ? `${startVersePlan} ← ${endVersePlan} (${planSpanCount} آية)`
                 : 'مكتملة الجلسة';
@@ -11704,7 +11732,7 @@ ${window.location.href}`;
                 : (daysAgo === 0 ? 'مُحدّث اليوم' : `مضى ${formatArabicDays(daysAgo, { singleAsOneWord: true })}`);
 
             return `
-                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                <div class="bg-slate-950/90 border ${isBelowDailyTarget ? 'border-red-500/35' : 'border-slate-800'} rounded-xl p-3.5 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="font-black text-sm text-white">${surah.num}. ${surah.name} <span class="text-[11px] text-slate-400 font-normal">(${surah.total} آية)</span></div>
@@ -11722,9 +11750,9 @@ ${window.location.href}`;
                         <span>${agoText}</span>
                     </div>
 
-                    <div class="text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
-                        <span>تقدم الجلسة (من السجلات): <strong class="text-emerald-300">${reached} / ${surah.total}</strong> (${sessionPct}%)</span>
-                        <span class="text-slate-400">متبقٍ: <strong class="text-amber-300">${remainingVerses}</strong></span>
+                    <div class="${progressBoxClass}">
+                        <span>تقدم الجلسة (من السجلات): <strong class="${progressNumClass}">${reached} / ${surah.total}</strong> (${sessionPct}%)</span>
+                        <span class="text-slate-400">متبقٍ: <strong class="${isBelowDailyTarget ? 'text-red-300' : 'text-amber-300'}">${remainingVerses}</strong></span>
                     </div>
 
                     <div class="space-y-2">
@@ -11737,7 +11765,7 @@ ${window.location.href}`;
                                 max="${surah.total}"
                                 value="${reached}"
                                 placeholder="${dailyTargetVerses}"
-                                class="w-20 bg-slate-900 border border-slate-700 focus:border-emerald-500/60 rounded-lg px-2 py-1 text-xs text-white font-bold text-center outline-none"
+                                class="${inputNumberClass}"
                             />
                             <button
                                 type="button"
@@ -11777,8 +11805,8 @@ ${window.location.href}`;
                 <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300">
                     مهلة المتفلت المحددة: <strong class="text-cyan-300">${thresholdPhrase}</strong> (قابل للتغيير)
                 </div>
-                <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 text-xs text-slate-300">
-                    تنبيهات التعاهد والمتفلت: <strong class="text-amber-300">${urgentCount}</strong> <span class="text-slate-400">(متفلتة فعلياً: ${overdueCount})</span>
+                <div class="bg-slate-950/90 border border-red-500/35 rounded-xl p-3 text-xs text-slate-300">
+                    أقل من الورد اليومي: <strong class="text-red-400">${belowDailyCount}</strong> <span class="text-slate-400">(تنبيهات/متفلتة: ${urgentCount} / ${overdueCount})</span>
                 </div>
             `;
         }
