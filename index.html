@@ -11672,8 +11672,19 @@ ${window.location.href}`;
                 ? 'بانتظار أول سجل'
                 : (daysAgo === 0 ? 'مُحدّث اليوم' : `مضى ${formatArabicDays(daysAgo, { singleAsOneWord: true })}`);
 
+            let cardBorderClass = 'border-slate-800';
+            if (isBelowDailyTarget || isMutafallitNow) {
+                cardBorderClass = 'border-red-500/45';
+            } else if (doneToday || reached >= surah.total) {
+                cardBorderClass = 'border-emerald-500/40';
+            } else if (isNearMutafallit) {
+                cardBorderClass = 'border-amber-500/35';
+            } else if (daysAgo !== null) {
+                cardBorderClass = 'border-cyan-500/35';
+            }
+
             return `
-                <div class="bg-slate-950/90 border ${isBelowDailyTarget ? 'border-red-500/45' : 'border-slate-800'} rounded-xl p-3.5 space-y-2.5">
+                <div class="bg-slate-950/90 border ${cardBorderClass} rounded-xl p-3.5 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div>
                             <div class="font-black text-sm text-white">${surah.num}. ${surah.name} <span class="text-[11px] text-slate-400 font-normal">(${surah.total} آية)</span></div>
@@ -11709,6 +11720,17 @@ ${window.location.href}`;
         }).join('');
 
         if (summaryBar) {
+            const hasDailyShortage = belowDailyCount > 0;
+            const shortageCardClass = hasDailyShortage
+                ? 'bg-red-950/60 border-red-500/40 text-red-200'
+                : 'bg-slate-950/90 border-slate-800 text-slate-300';
+            const shortageNumClass = hasDailyShortage
+                ? 'text-red-300 font-black'
+                : 'text-emerald-400 font-black';
+            const shortageSubClass = hasDailyShortage
+                ? 'text-red-300/75'
+                : 'text-slate-400';
+
             summaryBar.innerHTML = `
                 <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-xs text-slate-300">
                     السور المكتملة المشمولة: <strong class="text-emerald-400">${completedSurahs.length}</strong> سورة
@@ -11716,8 +11738,8 @@ ${window.location.href}`;
                 <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300">
                     مهلة المتفلت المحددة: <strong class="text-cyan-300">${thresholdPhrase}</strong> (قابل للتغيير)
                 </div>
-                <div class="bg-red-950/60 border border-red-500/40 rounded-xl p-3 text-xs text-red-200">
-                    أقل من الورد اليومي: <strong class="text-red-300 font-black">${belowDailyCount}</strong> <span class="text-red-300/75">(تنبيهات/متفلتة: ${urgentCount} / ${overdueCount})</span>
+                <div class="${shortageCardClass} border rounded-xl p-3 text-xs">
+                    أقل من الورد اليومي: <strong class="${shortageNumClass}">${belowDailyCount}</strong> <span class="${shortageSubClass}">(تنبيهات/متفلتة: ${urgentCount} / ${overdueCount})</span>
                 </div>
             `;
         }
