@@ -11496,9 +11496,9 @@ ${window.location.href}`;
             const isMutafallitNow = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold <= 0);
             const isNearMutafallit = (daysAgo !== null && Number.isFinite(remainingDaysToThreshold) && remainingDaysToThreshold > 0 && remainingDaysToThreshold <= nearThresholdLimit);
 
-            const doneTodayEntry = Boolean(surah.reviewedTodayInEntries);
+            const doneToday = Boolean(surah.reviewedTodayInEntries);
             const rawReached = Math.min(surah.total, Math.max(0, surah.reachedFromEntries || 0));
-            const reached = (!doneTodayEntry && isMutafallitNow) ? 0 : rawReached;
+            const reached = (!doneToday && isMutafallitNow) ? 0 : rawReached;
             const remainingVerses = Math.max(0, surah.total - reached);
 
             const effectiveRemainingDays = (daysAgo === null)
@@ -11509,8 +11509,7 @@ ${window.location.href}`;
                 ? Math.min(remainingVerses, Math.max(1, Math.ceil(remainingVerses / effectiveRemainingDays)))
                 : 0;
 
-            const isBelowDailyTarget = (remainingVerses > 0 && reached < effectiveDailyGoal);
-            const doneToday = (remainingVerses === 0) || (doneTodayEntry && !isBelowDailyTarget);
+            const isBelowDailyTarget = (!doneToday && remainingVerses > 0 && reached < effectiveDailyGoal);
 
             const startVersePlan = reached > 0 ? Math.min(surah.total, reached + 1) : 1;
             const endVersePlan = remainingVerses > 0
@@ -11678,9 +11677,15 @@ ${window.location.href}`;
                 ? 'text-[11px] text-red-200/90 bg-red-950/55 border border-red-500/35 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2'
                 : 'text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2';
 
+            const neededToday = isBelowDailyTarget ? Math.max(0, effectiveDailyGoal - reached) : 0;
+
             const planRangeLabel = planSpanCount > 0
                 ? `${startVersePlan} ← ${endVersePlan} (${planSpanCount} آية)`
                 : 'مكتملة الجلسة';
+
+            const neededTodayHtml = neededToday > 0
+                ? `<span class="text-red-400 font-black whitespace-nowrap">• مطلوب اليوم: ${neededToday} آية</span>`
+                : '';
 
             const agoText = (daysAgo === null)
                 ? 'بانتظار أول سجل'
@@ -11696,9 +11701,13 @@ ${window.location.href}`;
             return `
                 <div class="bg-slate-950/90 rounded-xl p-3.5 space-y-2.5" style="${cardBorderStyle}">
                     <div class="flex items-start justify-between gap-2">
-                        <div>
+                        <div class="min-w-0 flex-1">
                             <div class="font-black text-sm text-white">${surah.num}. ${surah.name} <span class="text-[11px] text-slate-400 font-normal">(${surah.total} آية)</span></div>
-                            <div class="text-[11px] text-emerald-400/90">خطة الورد الموصى بها اليوم: <span class="font-bold text-cyan-300">${planRangeLabel}</span></div>
+                            <div class="text-[11px] text-emerald-400/90 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                <span>خطة الورد الموصى بها اليوم:</span>
+                                <span class="font-bold text-cyan-300 whitespace-nowrap">${planRangeLabel}</span>
+                                ${neededTodayHtml}
+                            </div>
                         </div>
                         <span class="text-[10px] font-bold px-2 py-1 rounded-lg border shrink-0 ${badgeClass}">${badgeText}</span>
                     </div>
@@ -11714,7 +11723,7 @@ ${window.location.href}`;
 
                     <div class="${progressBoxClass}">
                         <span>تقدم الجلسة (من السجلات): <strong class="${progressNumClass}">${reached} / ${surah.total}</strong> (${sessionPct}%)</span>
-                        <span class="${isBelowDailyTarget ? 'text-red-300/90' : 'text-slate-400'}">متبقٍ: <strong class="${isBelowDailyTarget ? 'text-red-300 font-bold' : 'text-amber-300'}">${remainingVerses}</strong></span>
+                        <span class="${isBelowDailyTarget ? 'text-red-300/90' : 'text-slate-400'}">متبقٍ: <strong class="${isBelowDailyTarget ? 'text-red-400 font-black' : 'text-amber-300'}">${remainingVerses}</strong></span>
                     </div>
 
                     <input
@@ -11815,6 +11824,7 @@ ${window.location.href}`;
     }
 })();
 </script>
+
 <script>
     // =========================================================
     // 🧠 تحدي الحفظ المتقن (إخفاء أواخر الآيات في المصحف)
