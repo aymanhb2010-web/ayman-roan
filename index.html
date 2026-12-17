@@ -11738,45 +11738,61 @@ ${window.location.href}`;
         container.innerHTML = cardsHtml;
     }
 
+    function syncTiwalOnInteraction() {
+        renderTiwalReviewGrid();
+    }
+
     window.renderTiwalReviewGrid = renderTiwalReviewGrid;
 
     const daysInp = document.getElementById('mutafallitDaysInput');
     if (daysInp && !daysInp.dataset.tiwalBound) {
         daysInp.dataset.tiwalBound = '1';
-        daysInp.addEventListener('input', () => setTimeout(renderTiwalReviewGrid, 0));
-        daysInp.addEventListener('change', () => setTimeout(renderTiwalReviewGrid, 0));
+        daysInp.addEventListener('input', () => setTimeout(syncTiwalOnInteraction, 0));
+        daysInp.addEventListener('change', () => setTimeout(syncTiwalOnInteraction, 0));
     }
 
-    if (typeof window.checkMutafallitSurahs === 'function' && !window.checkMutafallitSurahs._tiwalWrapped) {
-        const origCheckMutafallit = window.checkMutafallitSurahs;
-        window.checkMutafallitSurahs = function (...args) {
-            const res = origCheckMutafallit.apply(this, args);
-            renderTiwalReviewGrid();
-            return res;
-        };
-        window.checkMutafallitSurahs._tiwalWrapped = true;
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', renderTiwalReviewGrid);
-    } else {
-        renderTiwalReviewGrid();
-    }
-    window.addEventListener('storage', (ev) => {
-        if (!ev || !ev.key) return;
-        if (ev.key.includes('entries') || ev.key.includes('mutafallit') || ev.key.includes('khatmah')) {
-            renderTiwalReviewGrid();
+    ['checkMutafallitSurahs', 'openSmartAddonsModal', 'renderEntries', 'renderDailyEntries', 'saveEntries'].forEach((fnName) => {
+        const origFn = window[fnName];
+        if (typeof origFn === 'function' && !origFn._tiwalWrapped) {
+            window[fnName] = function (...args) {
+                const res = origFn.apply(this, args);
+                setTimeout(syncTiwalOnInteraction, 20);
+                return res;
+            };
+            window[fnName]._tiwalWrapped = true;
         }
     });
 
-    if (typeof window.openSmartAddonsModal === 'function' && !window.openSmartAddonsModal._tiwalWrapped) {
-        const origOpenModal = window.openSmartAddonsModal;
-        window.openSmartAddonsModal = function (...args) {
-            const res = origOpenModal.apply(this, args);
-            setTimeout(renderTiwalReviewGrid, 30);
-            return res;
-        };
-        window.openSmartAddonsModal._tiwalWrapped = true;
+    document.addEventListener('click', (ev) => {
+        const target = ev && ev.target ? ev.target.closest('button, [onclick], [data-open-smart], #smartSecTiwal') : null;
+        if (target) {
+            setTimeout(syncTiwalOnInteraction, 40);
+        }
+    });
+
+    window.addEventListener('storage', (ev) => {
+        if (!ev || !ev.key) return;
+        if (ev.key.includes('entries') || ev.key.includes('mutafallit') || ev.key.includes('khatmah')) {
+            syncTiwalOnInteraction();
+        }
+    });
+
+    let lastEntriesSnapshot = '';
+    setInterval(() => {
+        const arr = (typeof entries !== 'undefined' && Array.isArray(entries))
+            ? entries
+            : (Array.isArray(window.entries) ? window.entries : []);
+        const snap = `${arr.length}:${arr.length ? JSON.stringify(arr[arr.length - 1]) : ''}`;
+        if (snap !== lastEntriesSnapshot) {
+            lastEntriesSnapshot = snap;
+            syncTiwalOnInteraction();
+        }
+    }, 600);
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', syncTiwalOnInteraction);
+    } else {
+        syncTiwalOnInteraction();
     }
 })();
 </script>
