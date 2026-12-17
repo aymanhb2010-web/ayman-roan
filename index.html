@@ -11752,14 +11752,14 @@ ${window.location.href}`;
                 : 'text-slate-400';
 
             summaryBar.innerHTML = `
-                <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-xs text-slate-300">
-                    السور المكتملة المشمولة: <strong class="text-emerald-400">${completedSurahs.length}</strong> سورة
+                <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
+                    <span>السور المكتملة المشمولة: <strong class="text-emerald-400">${completedSurahs.length}</strong> سورة</span>
                 </div>
-                <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300">
-                    مهلة المتفلت المحددة: <strong class="text-cyan-300">${thresholdPhrase}</strong> (قابل للتغيير)
+                <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
+                    <span>مهلة المتفلت المحددة: <strong class="text-cyan-300">${thresholdPhrase}</strong> (قابل للتغيير)</span>
                 </div>
-                <div class="${shortageCardClass} border rounded-xl p-3 text-xs">
-                    أقل من الورد اليومي: <strong class="${shortageNumClass}">${belowDailyCount}</strong> <span class="${shortageSubClass}">(تنبيهات/متفلتة: ${urgentCount} / ${overdueCount})</span>
+                <div class="${shortageCardClass} border rounded-xl p-3 text-xs flex items-center justify-center text-center min-h-[46px]">
+                    <span>أقل من الورد اليومي: <strong class="${shortageNumClass}">${belowDailyCount}</strong> <span class="${shortageSubClass}">(تنبيهات/متفلتة: ${urgentCount} / ${overdueCount})</span></span>
                 </div>
             `;
         }
