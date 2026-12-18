@@ -12656,28 +12656,28 @@ ${window.location.href}`;
 
             let badgeText = '🗓️ مُجدولة';
             let badgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
-            let cardBorderStyle = 'border: 1px solid rgba(51, 65, 85, 0.85);';
+            let cardBorderStyle = 'border: 1px solid rgba(51, 65, 85, 0.85); box-shadow: none;';
 
             if (doneToday) {
                 badgeText = completedFullSurahToday ? '✅ أُنجزت السورة' : '✅ أُنجزت اليوم';
                 badgeClass = 'bg-emerald-950 text-emerald-300 border-emerald-500/40';
-                cardBorderStyle = 'border: 2px solid rgba(16, 185, 129, 0.65);';
+                cardBorderStyle = 'border: 2px solid rgba(16, 185, 129, 0.85); box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.28), 0 0 16px rgba(16, 185, 129, 0.34), inset 0 0 8px rgba(16, 185, 129, 0.1);';
             } else if (hasAccumulated) {
                 badgeText = `📥 متراكم (${formatArabicDaysCountOnly(accumulatedDays)})`;
                 badgeClass = 'bg-zinc-950 text-red-300 border-red-500/60';
-                cardBorderStyle = 'border: 1.5px solid rgba(239, 68, 68, 0.75);';
+                cardBorderStyle = 'border: 1.5px solid rgba(239, 68, 68, 0.85); box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25), 0 0 16px rgba(239, 68, 68, 0.35);';
             } else if (coveredVersesToday > 0) {
                 badgeText = `🔸 متبقٍ ${remainingVersesInPlan} آية`;
-                badgeClass = 'bg-amber-950/85 text-amber-300 border-amber-500/40';
-                cardBorderStyle = 'border: 1.5px solid rgba(245, 158, 11, 0.75);';
+                badgeClass = 'bg-rose-950/95 text-rose-100 border-rose-400/70';
+                cardBorderStyle = 'border: 1.5px solid rgba(251, 113, 133, 0.95); box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35), 0 0 18px rgba(244, 63, 94, 0.42), inset 0 0 10px rgba(244, 63, 94, 0.14);';
             } else if (isNearWindow) {
                 badgeText = `⏳ متبقٍ ${formatArabicDaysCountOnly(Math.max(1, remainingDaysToWindow))}`;
-                badgeClass = 'bg-amber-950/85 text-amber-300 border-amber-500/40';
-                cardBorderStyle = 'border: 1.5px solid rgba(245, 158, 11, 0.6);';
+                badgeClass = 'bg-red-950/95 text-red-100 border-red-400/70';
+                cardBorderStyle = 'border: 1.5px solid rgba(248, 113, 113, 0.92); box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.32), 0 0 16px rgba(239, 68, 68, 0.36), inset 0 0 8px rgba(239, 68, 68, 0.12);';
             } else if (isAssignedToday) {
                 badgeText = '🎯 مهمة اليوم';
                 badgeClass = 'bg-cyan-950 text-cyan-300 border-cyan-500/40';
-                cardBorderStyle = 'border: 1.5px solid rgba(6, 182, 212, 0.65);';
+                cardBorderStyle = 'border: 1.5px solid rgba(6, 182, 212, 0.65); box-shadow: none;';
             }
 
             const taskPrefix = hasAccumulated ? 'المهمة المتراكمة' : 'مهمة اليوم';
@@ -13203,21 +13203,39 @@ ${window.location.href}`;
 
     window.applyTiwalPlanCollapse = applyTiwalPlanCollapse;
 
-    const origRender = window.renderTiwalReviewGrid;
-    if (typeof origRender === 'function' && !origRender._planCollapseBtnHooked) {
-        window.renderTiwalReviewGrid = function (...args) {
-            const res = origRender.apply(this, args);
-            setTimeout(applyTiwalPlanCollapse, 40);
-            return res;
-        };
-        window.renderTiwalReviewGrid._planCollapseBtnHooked = true;
+    function hookRender() {
+        const origRender = window.renderTiwalReviewGrid;
+        if (typeof origRender === 'function' && !origRender._planCollapseBtnHooked) {
+            window.renderTiwalReviewGrid = function (...args) {
+                const res = origRender.apply(this, args);
+                requestAnimationFrame(() => applyTiwalPlanCollapse());
+                setTimeout(applyTiwalPlanCollapse, 60);
+                return res;
+            };
+            window.renderTiwalReviewGrid._planCollapseBtnHooked = true;
+        }
     }
+
+    const boxTarget = document.getElementById('smartSecTiwal') || document.body;
+    if (typeof MutationObserver === 'function' && boxTarget) {
+        const obs = new MutationObserver(() => {
+            const box = document.getElementById('tiwalDailyPlanBox');
+            if (box && !box.querySelector('#tiwalPlanToggleBtn')) {
+                applyTiwalPlanCollapse();
+            }
+        });
+        obs.observe(boxTarget, { childList: true, subtree: true });
+    }
+
+    hookRender();
+    applyTiwalPlanCollapse();
 
     let tries = 0;
     const poll = setInterval(() => {
         tries++;
+        hookRender();
         applyTiwalPlanCollapse();
-        if (tries >= 20) clearInterval(poll);
+        if (tries >= 30) clearInterval(poll);
     }, 250);
 })();
 </script>
