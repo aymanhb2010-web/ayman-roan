@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden theme-dark">
 <head>
     <meta charset="UTF-8">
@@ -2757,10 +2757,6 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 #pwa-install-wrap:has(#pwa-install-btn.hidden),
 #pwa-install-wrap.pwa-installed-hide #pwa-install-close,
 #pwa-install-wrap:has(#pwa-install-btn.hidden) #pwa-install-close,
-#pwa-bottom-install-box {
-  display: none !important;
-  visibility: hidden !important;
-}
 
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
   #pwa-install-wrap,
@@ -12960,12 +12956,17 @@ function renderVisualKhatmahMap() {
         checkMutafallitSurahs();
     }
 
-    // 5. تثبيت التطبيق (PWA) وتفعيل sw.js
+    // 5. تثبيت التطبيق (PWA) وتفعيل sw.js — بدون تعارض مع بانر الرئيسية
     let deferredPwaPrompt = null;
+    window.pwaPromptReadyEvent = 'mutanafisoon:pwa-prompt-ready';
+
     window.addEventListener('beforeinstallprompt', (e) => {
-        deferredPwaPrompt = e; window.__pwaInstallPrompt = e;
+        e.preventDefault();
+        deferredPwaPrompt = e;
+        window.__pwaInstallPrompt = e;
         const btnText = document.getElementById('btnInstallPwaText');
         if (btnText) btnText.textContent = 'تثبيت التطبيق الآن (PWA)';
+        window.dispatchEvent(new CustomEvent(window.pwaPromptReadyEvent, { detail: e }));
     });
 
     if ('serviceWorker' in navigator) {
@@ -12976,22 +12977,26 @@ function renderVisualKhatmahMap() {
 
     async function triggerPwaInstall() {
         const promptEvt = deferredPwaPrompt || window.__pwaInstallPrompt;
-        if (promptEvt) {
-            promptEvt.prompt();
+        if (promptEvt && typeof promptEvt.prompt === 'function') {
+            await promptEvt.prompt();
             const choice = await promptEvt.userChoice;
             if (choice && choice.outcome === 'accepted') {
-                deferredPwaPrompt = null; window.__pwaInstallPrompt = null;
+                deferredPwaPrompt = null;
+                window.__pwaInstallPrompt = null;
             }
+            return choice;
         } else {
             alert('📲 لتثبيت التطبيق على الشاشة الرئيسية:\n• في الآيفون (Safari): اضغط على زر المشاركة ⬆️ ثم اختر «إضافة إلى الصفحة الرئيسية».\n• في الأندرويد والكمبيوتر (Chrome): اضغط على قائمة المتصفح (⋮) ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+            return null;
         }
     }
+    window.triggerPwaInstall = triggerPwaInstall;
 
     // ربط التحديث مع renderAll
     const _origRenderAll = typeof renderAll === 'function' ? renderAll : null;
-    if (_origRenderAll) {
-        renderAll = function() {
-            _origRenderAll();
+    if (_origRenderAll && !_origRenderAll._smartAddonsHooked) {
+        const wrappedRenderAll = function () {
+            _origRenderAll.apply(this, arguments);
             checkMutafallitSurahs();
             const smartModal = document.getElementById('smartAddonsModal');
             if (smartModal && !smartModal.classList.contains('hidden')) {
@@ -12999,6 +13004,8 @@ function renderVisualKhatmahMap() {
                 saveAndRenderKhatmahPlanner();
             }
         };
+        wrappedRenderAll._smartAddonsHooked = true;
+        renderAll = wrappedRenderAll;
     }
 
     document.addEventListener('DOMContentLoaded', () => {
@@ -16761,6 +16768,28 @@ if (typeof clearGiftAndReload === "undefined") {
       closeBtn.setAttribute('aria-label', 'إرجاع الزر إلى مكانه');
       closeBtn.textContent = '×';
 
+      const showBottomInstallBtn = () => {
+        if (document.getElementById('pwa-bottom-install-box')) return;
+        const bottomBox = document.createElement('button');
+        bottomBox.id = 'pwa-bottom-install-box';
+        bottomBox.type = 'button';
+        bottomBox.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-[9990] px-4 py-2.5 rounded-full bg-slate-900/95 text-amber-300 border border-amber-400/50 shadow-xl text-xs font-bold flex items-center gap-2 cursor-pointer';
+        bottomBox.textContent = '📲 تثبيت التطبيق';
+
+        bottomBox.addEventListener('click', async () => {
+          if (typeof window.triggerPwaInstall === 'function') {
+            const choice = await window.triggerPwaInstall();
+            if (choice && choice.outcome === 'accepted') {
+              hideInstalledControls();
+            }
+          } else {
+            installBtn.click();
+          }
+        });
+
+        document.body.appendChild(bottomBox);
+      };
+
       const dockNow = (e) => {
         if (e) {
           e.preventDefault();
@@ -16768,6 +16797,7 @@ if (typeof clearGiftAndReload === "undefined") {
           e.stopImmediatePropagation();
         }
         wrap.classList.add('pwa-docked');
+        showBottomInstallBtn();
       };
 
       closeBtn.addEventListener('click', dockNow, true);
@@ -16778,6 +16808,7 @@ if (typeof clearGiftAndReload === "undefined") {
     const hideInstalledControls = () => {
       wrap.classList.add('pwa-installed-hide');
       installBtn.classList.add('hidden');
+      document.getElementById('pwa-bottom-install-box')?.remove();
       window.__pwaInstallPrompt = null;
     };
 
