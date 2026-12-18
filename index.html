@@ -7434,6 +7434,27 @@ function renderTable() {
                 return;
             }
 
+            // تجميع آيات السورة في اليوم نفسه لكل نوع لتحديد الاكتمال المدمج بدون تكرار
+            const mergedCoverageSets = {};
+            entries.forEach(entry => {
+                if (!entry || !entry.surah || entry.type === 'صلاة على النبي') return;
+                const sObjEntry = surahsData.find(s => s.name === entry.surah);
+                if (!sObjEntry) return;
+
+                const dayKey = String(entry.date || '').slice(0, 10);
+                const groupKey = `${dayKey}__${entry.type}__${entry.surah}`;
+                const f = entry.from !== undefined ? parseInt(entry.from, 10) : 1;
+                const tVal = entry.to !== undefined ? parseInt(entry.to, 10) : sObjEntry.total;
+                if (isNaN(f) || isNaN(tVal)) return;
+
+                if (!mergedCoverageSets[groupKey]) mergedCoverageSets[groupKey] = new Set();
+                const start = Math.max(1, Math.min(f, tVal));
+                const end = Math.min(sObjEntry.total, Math.max(f, tVal));
+                for (let v = start; v <= end; v++) {
+                    mergedCoverageSets[groupKey].add(v);
+                }
+            });
+
             const fragment = document.createDocumentFragment();
             filteredEntries.slice().reverse().forEach((item) => {
     const origIndex = entries.indexOf(item);
@@ -7464,7 +7485,13 @@ function renderTable() {
         let countDisplay = Math.abs((displayTo - displayFrom) + 1);
         const sObj = surahsData.find(s => s.name === item.surah);
         if (sObj && countDisplay > sObj.total) countDisplay = sObj.total;
-            const isIncomplete = !!(sObj && (displayFrom > 1 || displayTo < sObj.total || countDisplay < sObj.total));
+
+        const dayKey = String(item.date || '').slice(0, 10);
+        const groupKey = `${dayKey}__${item.type}__${item.surah}`;
+        const mergedSet = mergedCoverageSets[groupKey];
+        const isMergedComplete = !!(sObj && mergedSet && mergedSet.size >= sObj.total);
+        const isSingleRecordComplete = !!(sObj && displayFrom === 1 && displayTo >= sObj.total && countDisplay >= sObj.total);
+        const isIncomplete = !!(sObj && !isMergedComplete && !isSingleRecordComplete && (displayFrom > 1 || displayTo < sObj.total || countDisplay < sObj.total));
 
         const formattedPages = (countDisplay / 6).toFixed(1);
 
