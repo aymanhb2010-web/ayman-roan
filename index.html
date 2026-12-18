@@ -2756,7 +2756,9 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 #pwa-install-wrap.pwa-installed-hide,
 #pwa-install-wrap:has(#pwa-install-btn.hidden),
 #pwa-install-wrap.pwa-installed-hide #pwa-install-close,
-#pwa-install-wrap:has(#pwa-install-btn.hidden) #pwa-install-close,
+#pwa-install-wrap:has(#pwa-install-btn.hidden) #pwa-install-close {
+  display: none !important;
+}
 
 @media (display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui) {
   #pwa-install-wrap,
