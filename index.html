@@ -11797,13 +11797,14 @@ ${window.location.href}`;
                 cardBorderStyle = 'border: 1.5px solid rgba(6, 182, 212, 0.65);';
             }
 
+            const taskPrefix = hasAccumulated ? 'المهمة المتراكمة' : 'مهمة اليوم';
             const taskLine = completedFullSurahToday
                 ? 'اكتملت السورة في السجلات — تبدأ دورة جديدة غداً من الآية 1'
                 : (doneToday
                     ? `اكتمل ورد اليوم في السجلات (${plannedStartVerse} ← ${requiredEndVerse})`
                     : (coveredVersesToday > 0
                         ? `سُجّل اليوم ${coveredVersesToday}/${totalRequiredInPlan} — المتبقي: ${nextUnreviewedVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${remainingVersesInPlan} آية)</span>`
-                        : `المهمة المتراكمة: آية ${plannedStartVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${totalRequiredInPlan} آية)</span>`));
+                        : `${taskPrefix}: آية ${plannedStartVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${totalRequiredInPlan} آية)</span>`));
 
             const agoText = (daysAgo === null)
                 ? 'بانتظار أول سجل'
