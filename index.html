@@ -11374,6 +11374,65 @@ ${window.location.href}`;
         return count;
     }
 
+    /**
+     * يحسب عدد تكرارات كل سورة من السجلات الفعلية (مراجعة/حفظ)
+     * ويُرجع أيضاً ختمات القرآن الكاملة (114 سورة فقط) وإجمالي التكرارات.
+     */
+    function computeSurahsRepeatStatsFromEntries(listData, allEntries) {
+        const repeatBySurahNum = {};
+        let totalSurahRepeats = 0;
+
+        listData.forEach((s, idx) => {
+            const surahNum = Number(s.number || s.num || s.id || (idx + 1));
+            const totalVerses = Number(s.total || s.verses || TIWAL_FALLBACK_TOTALS[surahNum] || 1);
+
+            // تجميع الآيات المنجزة لكل يوم/سجل لتقدير الدورات المكتملة من السجلات
+            const byDateSet = new Map();
+            let cumulativeVerses = 0;
+            let fullCompletions = 0;
+
+            allEntries.forEach((e) => {
+                if (!e || e.surah !== s.name) return;
+                if (e.type !== 'حفظ' && e.type !== 'مراجعة') return;
+                const fromV = Math.max(1, parseInt(e.from || e.startVerse || 1, 10) || 1);
+                const toV = Math.min(totalVerses, parseInt(e.to || e.endVerse || totalVerses, 10) || totalVerses);
+                const span = Math.max(0, toV - fromV + 1);
+
+                cumulativeVerses += span;
+
+                if (e.type === 'مراجعة') {
+                    const key = e.date || 'no-date';
+                    if (!byDateSet.has(key)) byDateSet.set(key, new Set());
+                    const set = byDateSet.get(key);
+                    for (let v = fromV; v <= toV; v++) set.add(v);
+                }
+            });
+
+            byDateSet.forEach((set) => {
+                if (set.size >= totalVerses) fullCompletions++;
+            });
+
+            // إذا لم تُسجل دورات كاملة بيوم واحد، نُقدّرها من التراكم الكلي للسجلات
+            const estimatedFromCum = Math.floor(cumulativeVerses / totalVerses);
+            const repeats = Math.max(fullCompletions, estimatedFromCum);
+
+            repeatBySurahNum[surahNum] = repeats;
+            totalSurahRepeats += repeats;
+        });
+
+        const counts114 = [];
+        for (let n = 1; n <= 114; n++) {
+            counts114.push(repeatBySurahNum[n] || 0);
+        }
+        const fullQuranKhatmas = listData.length >= 114 ? Math.min(...counts114) : 0;
+
+        return {
+            repeatBySurahNum,
+            totalSurahRepeats,
+            fullQuranKhatmas
+        };
+    }
+
     function getCompletedSurahs() {
         const listData = (typeof surahsData !== 'undefined' && Array.isArray(surahsData))
             ? surahsData
@@ -11382,6 +11441,7 @@ ${window.location.href}`;
             ? entries
             : (Array.isArray(window.entries) ? window.entries : []);
         const today = getTodayDateStr();
+        const repeatStats = computeSurahsRepeatStatsFromEntries(listData, allEntries);
         const result = [];
 
         listData.forEach((s, idx) => {
@@ -11455,6 +11515,7 @@ ${window.location.href}`;
                     num: surahNum,
                     name: s.name,
                     total: totalVerses,
+                    repeatCount: repeatStats.repeatBySurahNum[surahNum] || 0,
                     lastEntryDate: lastReviewDate || lastEntryDate,
                     previousReviewDate,
                     reviewedTodayInEntries,
@@ -11464,6 +11525,11 @@ ${window.location.href}`;
                 });
             }
         });
+
+        result._khatmaSummary = {
+            fullQuranKhatmas: repeatStats.fullQuranKhatmas,
+            totalSurahRepeats: repeatStats.totalSurahRepeats
+        };
 
         return result;
     }
@@ -11555,18 +11621,6 @@ ${window.location.href}`;
         });
     }
 
-    window.resetTiwalWeekMarks = function () {
-        const state = loadTiwalState();
-        Object.keys(state).forEach((k) => {
-            if (state[k] && typeof state[k] === 'object') {
-                state[k].anchorVerse = 0;
-                state[k].anchorDate = '';
-            }
-        });
-        saveTiwalState(state);
-        renderTiwalReviewGrid();
-    };
-
     function ensureToolbarContainer(gridEl) {
         let bar = document.getElementById('tiwalActionsToolbar');
         if (!bar && gridEl && gridEl.parentElement) {
@@ -11583,7 +11637,7 @@ ${window.location.href}`;
         if (!bar && gridEl && gridEl.parentElement) {
             bar = document.createElement('div');
             bar.id = 'tiwalSummaryBar';
-            bar.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2.5';
+            bar.className = 'grid grid-cols-1 sm:grid-cols-4 gap-2.5';
             gridEl.parentElement.insertBefore(bar, gridEl);
         }
         return bar;
@@ -11622,6 +11676,7 @@ ${window.location.href}`;
         const planBox = ensurePlanBannerContainer(container);
 
         const completedSurahs = getCompletedSurahs();
+        const khatmaSummary = completedSurahs._khatmaSummary || { fullQuranKhatmas: 0, totalSurahRepeats: 0 };
         const thresholdDays = getThresholdDaysSafe();
         const thresholdPhrase = formatArabicDays(thresholdDays, { singleAsOneWord: true });
         const state = loadTiwalState();
@@ -11669,10 +11724,13 @@ ${window.location.href}`;
                         السور المجدولة: <strong class="text-emerald-400">0</strong>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        نافذة الأمان الوقائية: <strong class="text-cyan-300">${thresholdPhrase}</strong>
+                        نافذة الأمان: <strong class="text-cyan-300">${thresholdPhrase}</strong>
                     </div>
                     <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        مهام اليوم المقترحة: <strong class="text-amber-300">0</strong>
+                        إجمالي تكرار السور: <strong class="text-violet-300">${khatmaSummary.totalSurahRepeats}</strong>
+                    </div>
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
+                        ختمات القرآن (114): <strong class="text-amber-300">${khatmaSummary.fullQuranKhatmas}</strong>
                     </div>
                 `;
             }
@@ -11805,7 +11863,7 @@ ${window.location.href}`;
             if (!assignedTasks.length) {
                 planBox.innerHTML = `
                     <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="font-bold text-emerald-300">✅ أُنجزت جميع مهام الطوال المجدولة لليوم حسب السجلات</span>
+                        <span class="font-bold text-emerald-300">✅ أُنجزت جميع مهام الطوال المجدولة لليوم — تبدأ الدورات الجديدة غداً من الآية 1</span>
                         <span class="text-slate-400">نافذة الأمان: ${thresholdPhrase}</span>
                     </div>
                 `;
@@ -11866,6 +11924,7 @@ ${window.location.href}`;
 
             const countdownInfo = formatLiveCountdown(deadlineMs, isCountdownAlert);
             const totalColor = getTaskTotalColorClass(item);
+            const repeatBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-violet-950/90 text-violet-200 border border-violet-500/40">تكررت: ${surah.repeatCount || 0}</span>`;
 
             let badgeText = '🗓️ مُجدولة';
             let badgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
@@ -11913,8 +11972,11 @@ ${window.location.href}`;
             return `
                 <div class="bg-slate-950/90 rounded-xl p-3.5 space-y-2.5" style="${cardBorderStyle}">
                     <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0 flex-1">
-                            <div class="font-black text-sm text-white">${surah.num}. ${surah.name} <span class="text-[11px] text-slate-400 font-normal">(${surah.total} آية)</span></div>
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="font-black text-sm text-white">${surah.num}. ${surah.name} <span class="text-[11px] text-slate-400 font-normal">(${surah.total} آية)</span></span>
+                                ${repeatBadge}
+                            </div>
                             <div class="text-[11px] text-emerald-400/90 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                                 <span>${taskLine}</span>
                             </div>
@@ -11950,13 +12012,16 @@ ${window.location.href}`;
         if (summaryBar) {
             summaryBar.innerHTML = `
                 <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
-                    <span>السور المجدولة: <strong class="text-emerald-400">${completedSurahs.length}</strong> سورة</span>
+                    <span>السور المجدولة: <strong class="text-emerald-400">${completedSurahs.length}</strong></span>
                 </div>
                 <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
                     <span>نافذة الأمان: <strong class="text-cyan-300">${thresholdPhrase}</strong></span>
                 </div>
+                <div class="bg-slate-950/90 border border-violet-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
+                    <span>إجمالي تكرار السور: <strong class="text-violet-300">${khatmaSummary.totalSurahRepeats}</strong></span>
+                </div>
                 <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
-                    <span>مهام اليوم المقترحة: <strong class="text-amber-300">${assignedTasks.length}</strong> <span class="text-slate-400">(مُنجزة: ${doneCount})</span></span>
+                    <span>ختمات القرآن (114): <strong class="text-amber-300">${khatmaSummary.fullQuranKhatmas}</strong> <span class="text-slate-400">(مُنجزة اليوم: ${doneCount})</span></span>
                 </div>
             `;
         }
