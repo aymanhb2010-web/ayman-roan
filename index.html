@@ -3567,7 +3567,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.5.5</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.6</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -11276,6 +11276,60 @@ ${window.location.href}`;
         return `${n} يوماً`;
     }
 
+    function pad2(n) {
+        return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+    }
+
+    function parseDeadlineMs(dateStr, thresholdDays) {
+        if (!dateStr) return null;
+        const parts = String(dateStr).split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return null;
+        const deadline = new Date(parts[0], parts[1] - 1, parts[2] + thresholdDays, 0, 0, 0, 0);
+        return isNaN(deadline.getTime()) ? null : deadline.getTime();
+    }
+
+    function formatLiveCountdown(deadlineMs, thresholdPhrase) {
+        if (deadlineMs === null || !Number.isFinite(deadlineMs)) {
+            return {
+                text: `المتبقي قبل حد المتفلت (${thresholdPhrase}): غير محدد بعد`,
+                shortClock: '--:--:--:--',
+                className: 'text-slate-300',
+                isOverdue: false,
+                isNear: false
+            };
+        }
+
+        const diffMs = deadlineMs - Date.now();
+        const isOverdue = diffMs <= 0;
+        const absSec = Math.max(0, Math.floor(Math.abs(diffMs) / 1000));
+
+        const days = Math.floor(absSec / 86400);
+        const hours = Math.floor((absSec % 86400) / 3600);
+        const mins = Math.floor((absSec % 3600) / 60);
+        const secs = absSec % 60;
+
+        const clock = `${days}ي : ${pad2(hours)}س : ${pad2(mins)}د : ${pad2(secs)}ث`;
+        const isNear = !isOverdue && diffMs <= 48 * 3600 * 1000;
+
+        if (isOverdue) {
+            return {
+                text: `متجاوز لحد المتفلت (${thresholdPhrase}) منذ: ${clock}`,
+                shortClock: clock,
+                className: 'text-red-300 font-bold',
+                isOverdue: true,
+                isNear: false
+            };
+        }
+
+        return {
+            text: `العد التنازلي قبل حد المتفلت (${thresholdPhrase}): ${clock}`,
+            shortClock: clock,
+            className: isNear ? 'text-red-300 font-bold' : 'text-cyan-300 font-semibold',
+            isOverdue: false,
+            isNear
+        };
+    }
+
     function getThresholdDaysSafe() {
         if (typeof getMutafallitThresholdDays === 'function') {
             const v = parseInt(getMutafallitThresholdDays(), 10);
@@ -11444,6 +11498,21 @@ ${window.location.href}`;
         return planBox;
     }
 
+    function tickTiwalCountdowns() {
+        const container = document.getElementById('tiwalReviewCardsGrid');
+        if (!container) return;
+        const thresholdDays = getThresholdDaysSafe();
+        const thresholdPhrase = formatArabicDays(thresholdDays, { singleAsOneWord: true });
+
+        container.querySelectorAll('[data-tiwal-deadline]').forEach((el) => {
+            const rawMs = Number(el.getAttribute('data-tiwal-deadline'));
+            const deadlineMs = Number.isFinite(rawMs) && rawMs > 0 ? rawMs : null;
+            const info = formatLiveCountdown(deadlineMs, thresholdPhrase);
+            el.textContent = info.text;
+            el.className = `text-[11px] bg-slate-900/80 border border-slate-800/90 rounded-lg px-2.5 py-1.5 font-mono tabular-nums ${info.className}`;
+        });
+    }
+
     function renderTiwalReviewGrid() {
         const container = document.getElementById('tiwalReviewCardsGrid');
         if (!container) return;
@@ -11454,6 +11523,13 @@ ${window.location.href}`;
         const thresholdDays = getThresholdDaysSafe();
         const thresholdPhrase = formatArabicDays(thresholdDays, { singleAsOneWord: true });
         const state = loadTiwalState();
+
+        const activeElement = document.activeElement;
+        const activeId = activeElement && activeElement.id && activeElement.id.startsWith('tiwalNoteInput_')
+            ? activeElement.id
+            : null;
+        const activeSelectionStart = activeId ? activeElement.selectionStart : null;
+        const activeSelectionEnd = activeId ? activeElement.selectionEnd : null;
 
         if (!completedSurahs.length) {
             if (summaryBar) {
@@ -11519,12 +11595,14 @@ ${window.location.href}`;
             const planSpanCount = remainingVerses > 0 ? Math.max(0, endVersePlan - startVersePlan + 1) : 0;
 
             const isDueTodayByCadence = (daysAgo === null || isBelowDailyTarget || isMutafallitNow || (daysAgo > 0 && daysAgo % Math.max(1, Math.floor(thresholdDays / Math.min(thresholdDays, completedSurahs.length))) === 0));
+            const deadlineMs = parseDeadlineMs(effectiveLastDate, thresholdDays);
 
             return {
                 surah,
                 info,
                 effectiveLastDate,
                 daysAgo,
+                deadlineMs,
                 remainingDaysToThreshold,
                 effectiveDailyGoal,
                 reached,
@@ -11610,6 +11688,7 @@ ${window.location.href}`;
             info,
             effectiveLastDate,
             daysAgo,
+            deadlineMs,
             remainingDaysToThreshold,
             effectiveDailyGoal,
             reached,
@@ -11626,28 +11705,16 @@ ${window.location.href}`;
                 urgentCount++;
             }
 
-            let countdownText = `المتبقي قبل حد المتفلت (${thresholdPhrase}): غير محدد بعد`;
-            let countdownClass = 'text-slate-300';
-
             if (daysAgo !== null && Number.isFinite(remainingDaysToThreshold)) {
                 if (remainingDaysToThreshold <= 0) {
                     overdueCount++;
                     urgentCount++;
-                    const extraDays = Math.abs(remainingDaysToThreshold);
-                    const extraPhrase = formatArabicDays(extraDays, { singleAsOneWord: true });
-                    countdownText = extraDays === 0
-                        ? `بلغ حد المتفلت اليوم (${thresholdPhrase}) — بادر بالتعاهد`
-                        : `متجاوز لحد المتفلت بـ ${extraPhrase} (من أصل ${thresholdPhrase})`;
-                    countdownClass = 'text-red-300 font-bold';
-                } else {
-                    if (isNearMutafallit) {
-                        urgentCount++;
-                    }
-                    const remPhrase = formatArabicDays(remainingDaysToThreshold, { singleAsOneWord: true });
-                    countdownText = `يتبقى ${remPhrase} قبل حد المتفلت (${thresholdPhrase})`;
-                    countdownClass = isNearMutafallit ? 'text-red-300 font-bold' : 'text-cyan-300 font-semibold';
+                } else if (isNearMutafallit) {
+                    urgentCount++;
                 }
             }
+
+            const countdownInfo = formatLiveCountdown(deadlineMs, thresholdPhrase);
 
             let badgeText = '⏳ بانتظار التعاهد';
             let badgeClass = 'bg-slate-800 text-slate-300 border-slate-700';
@@ -11677,6 +11744,12 @@ ${window.location.href}`;
             const progressBoxClass = isBelowDailyTarget
                 ? 'text-[11px] text-red-200/90 bg-red-950/55 border border-red-500/35 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2'
                 : 'text-[11px] text-slate-300 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2';
+
+            const progressBarClass = isBelowDailyTarget || isMutafallitNow
+                ? 'bg-gradient-to-r from-red-500 to-rose-400'
+                : (doneToday
+                    ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+                    : 'bg-gradient-to-r from-cyan-500 to-sky-400');
 
             const neededToday = isBelowDailyTarget ? Math.max(0, effectiveDailyGoal - reached) : 0;
 
@@ -11713,8 +11786,11 @@ ${window.location.href}`;
                         <span class="text-[10px] font-bold px-2 py-1 rounded-lg border shrink-0 ${badgeClass}">${badgeText}</span>
                     </div>
 
-                    <div class="text-[11px] bg-slate-900/80 border border-slate-800/90 rounded-lg px-2.5 py-1.5 ${countdownClass}">
-                        ${countdownText}
+                    <div
+                        data-tiwal-deadline="${deadlineMs !== null ? deadlineMs : ''}"
+                        class="text-[11px] bg-slate-900/80 border border-slate-800/90 rounded-lg px-2.5 py-1.5 font-mono tabular-nums ${countdownInfo.className}"
+                    >
+                        ${countdownInfo.text}
                     </div>
 
                     <div class="text-[11px] text-slate-400 flex flex-wrap justify-between gap-1">
@@ -11722,9 +11798,14 @@ ${window.location.href}`;
                         <span>${agoText}</span>
                     </div>
 
-                    <div class="${progressBoxClass}">
-                        <span>تقدم الجلسة (من السجلات): <strong class="${progressNumClass}">${reached} / ${surah.total}</strong> (${sessionPct}%)</span>
-                        <span class="${isBelowDailyTarget ? 'text-red-300/90' : 'text-slate-400'}">متبقٍ: <strong class="${isBelowDailyTarget ? 'text-red-400 font-black' : 'text-amber-300'}">${remainingVerses}</strong></span>
+                    <div class="space-y-1.5">
+                        <div class="${progressBoxClass}">
+                            <span>تقدم الجلسة (من السجلات): <strong class="${progressNumClass}">${reached} / ${surah.total}</strong> (${sessionPct}%)</span>
+                            <span class="${isBelowDailyTarget ? 'text-red-300/90' : 'text-slate-400'}">متبقٍ: <strong class="${isBelowDailyTarget ? 'text-red-400 font-black' : 'text-amber-300'}">${remainingVerses}</strong></span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-900 border border-slate-800 rounded-full overflow-hidden" dir="ltr" aria-label="نسبة إنجاز السورة ${sessionPct}%">
+                            <div class="h-full ${progressBarClass} transition-all duration-300" style="width: ${sessionPct}%;"></div>
+                        </div>
                     </div>
 
                     <input
@@ -11765,6 +11846,24 @@ ${window.location.href}`;
         }
 
         container.innerHTML = cardsHtml;
+
+        if (activeId) {
+            const restored = document.getElementById(activeId);
+            if (restored && typeof restored.focus === 'function') {
+                restored.focus();
+                if (activeSelectionStart !== null && activeSelectionEnd !== null && typeof restored.setSelectionRange === 'function') {
+                    try { restored.setSelectionRange(activeSelectionStart, activeSelectionEnd); } catch (e) {}
+                }
+            }
+        }
+    }
+
+    function isTiwalSectionVisible() {
+        const sec = document.getElementById('smartSecTiwal');
+        if (!sec) return false;
+        const rect = sec.getBoundingClientRect();
+        const style = window.getComputedStyle(sec);
+        return style.display !== 'none' && style.visibility !== 'hidden' && (rect.width > 0 || rect.height > 0);
     }
 
     function syncTiwalOnInteraction() {
@@ -11817,6 +11916,12 @@ ${window.location.href}`;
             syncTiwalOnInteraction();
         }
     }, 600);
+
+    setInterval(() => {
+        if (isTiwalSectionVisible()) {
+            tickTiwalCountdowns();
+        }
+    }, 1000);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', syncTiwalOnInteraction);
@@ -12855,7 +12960,7 @@ document.addEventListener('click', (e) => {
     }
 })();
 (() => {
-    const APP_VERSION = "v1.5.5";
+    const APP_VERSION = "v1.6";
     const STORAGE_KEY = "app_perf_mode";
     const VALID_MODES = ["auto", "full", "lite"];
 
@@ -13006,10 +13111,22 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v1.5.5";
+    const CURRENT_VERSION = window.APP_VERSION || "v1.6";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
+        {
+            version: "v1.6",
+            date: "2026-12-18",
+            title: "تطوير جدول مراجعات السور الطوال، توحيد تنبيهات المهلة، وإكمال ملفات البيانات للفرعيات",
+            summary: "توحيد لون شارات قرب المهلة في جدول مراجعات السور الطوال وبطاقاتها بالأحمر، وضبط توسيط عناوين الملخص، وإضافة ملفات حصن المسلم والمتشابهات لمجلدات القراء الفرعية.",
+            changes: [
+                "توحيد تلوين شارات «متبقٍ يوم» وقرب المهلة في خطة التعاهد اليومية وبطاقة السورة في جدول مراجعات السور الطوال باللون الأحمر المتناسق مع تنبيه النقص اليومي.",
+                "ضبط توسيط عناصر وعناوين بطاقات شريط الملخص العلوي لظهور أكثر تناسقاً ووضوحاً.",
+                "نسخ ملفات hisn_azkar.json وquran_mutashabihat.json إلى مجلدات القراء الفرعية لمعالجة أخطاء 404 وضمان عمل المزايا.",
+                "تحديث رقم الإصدار إلى v1.6 وتوثيق مستجدات التحديث في سجل الإصدارات."
+            ]
+        },
         {
             version: "v1.5.5",
             date: "2026-12-06",
