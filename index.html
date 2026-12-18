@@ -7735,317 +7735,374 @@ function shadeHexOrRgba(colorStr, percent) {
     }
 
     // 1. شارت المراجعة (تجميع تلقائي عند التكدس + زر تبديل عرض الكل / تجميع الزائد)
-    window.murajaahShowAllSurahs = typeof window.murajaahShowAllSurahs === 'boolean'
-        ? window.murajaahShowAllSurahs
-        : (localStorage.getItem('muntanafisun_murajaah_show_all') === 'true');
+window.murajaahShowAllSurahs = typeof window.murajaahShowAllSurahs === 'boolean'
+    ? window.murajaahShowAllSurahs
+    : (localStorage.getItem('muntanafisun_murajaah_show_all') === 'true');
 
-    window.syncMurajaahToggleButton = function syncMurajaahToggleButton() {
-        const btn = document.getElementById('toggleMurajaahAllBtn');
-        const labelEl = document.getElementById('toggleMurajaahAllLabel');
-        const isAll = Boolean(window.murajaahShowAllSurahs);
-        if (btn) {
-            btn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
-        }
-        if (labelEl) {
-            labelEl.textContent = isAll ? 'تجميع الزائد' : 'عرض كل السور';
-        }
-    };
+window.syncMurajaahToggleButton = function syncMurajaahToggleButton() {
+    const btn = document.getElementById('toggleMurajaahAllBtn');
+    const labelEl = document.getElementById('toggleMurajaahAllLabel');
+    const isAll = Boolean(window.murajaahShowAllSurahs);
+    if (btn) {
+        btn.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+    }
+    if (labelEl) {
+        labelEl.textContent = isAll ? 'تجميع الزائد' : 'عرض كل السور';
+    }
+};
 
-    window.toggleMurajaahAllSurahs = function toggleMurajaahAllSurahs() {
-        window.murajaahShowAllSurahs = !Boolean(window.murajaahShowAllSurahs);
-        localStorage.setItem('muntanafisun_murajaah_show_all', String(window.murajaahShowAllSurahs));
-        window.syncMurajaahToggleButton();
-        if (typeof renderCharts === 'function') {
-            renderCharts();
-        }
-    };
-
+window.toggleMurajaahAllSurahs = function toggleMurajaahAllSurahs() {
+    window.murajaahShowAllSurahs = !Boolean(window.murajaahShowAllSurahs);
+    localStorage.setItem('muntanafisun_murajaah_show_all', String(window.murajaahShowAllSurahs));
     window.syncMurajaahToggleButton();
+    if (typeof renderCharts === 'function') {
+        renderCharts();
+    }
+};
 
-    const murajaahDataObj = {};
-    const murajaahMetaObj = {};
+window.syncMurajaahToggleButton();
 
-    entries.filter(e => e.type === 'مراجعة').forEach(e => {
-        if (!e.surah) return;
-        const res = evaluateSurahEntry(e);
+const murajaahDataObj = {};
+const murajaahMetaObj = {};
+const murajaahCoverageSets = {};
 
-        if (!murajaahMetaObj[e.surah]) {
-            murajaahMetaObj[e.surah] = {
-                totalVerses: res.totalVerses,
-                repeats: 0,
-                remainingVerses: 0,
-                hasIncomplete: false
-            };
+function addEntryVersesToSet(set, entry, totalVerses) {
+    if (!set || !entry) return false;
+    const rawFrom = entry.from ?? entry.startVerse;
+    const rawTo = entry.to ?? entry.endVerse;
+    const fromV = parseInt(rawFrom, 10);
+    const toV = parseInt(rawTo, 10);
+
+    if (!isNaN(fromV) && !isNaN(toV)) {
+        const safeTotal = totalVerses > 0 ? totalVerses : Math.max(fromV, toV);
+        const start = Math.max(1, Math.min(fromV, toV));
+        const end = Math.min(safeTotal, Math.max(fromV, toV));
+        for (let v = start; v <= end; v++) {
+            set.add(v);
         }
+        return true;
+    }
+    return false;
+}
 
-        const meta = murajaahMetaObj[e.surah];
-        if (res.completed) {
-            meta.repeats += res.repeats;
-        } else {
-            meta.hasIncomplete = true;
-            meta.remainingVerses = res.remainingVerses;
+entries.filter(e => e.type === 'مراجعة').forEach(e => {
+    if (!e.surah) return;
+    const res = evaluateSurahEntry(e);
+    const surahName = e.surah;
+
+    if (!murajaahMetaObj[surahName]) {
+        const fallbackTotal = Number(res.totalVerses) || (typeof getTotalSurahVerses === 'function' ? Number(getTotalSurahVerses(surahName)) : 0) || 0;
+        murajaahMetaObj[surahName] = {
+            totalVerses: fallbackTotal,
+            repeats: 0,
+            remainingVerses: fallbackTotal,
+            hasIncomplete: false,
+            coveredVersesCount: 0
+        };
+        murajaahCoverageSets[surahName] = new Set();
+    }
+
+    const meta = murajaahMetaObj[surahName];
+    const totalV = meta.totalVerses || Number(res.totalVerses) || 0;
+    if (totalV > meta.totalVerses) meta.totalVerses = totalV;
+
+    const usedRange = addEntryVersesToSet(murajaahCoverageSets[surahName], e, meta.totalVerses);
+    if (!usedRange && res.completed && meta.totalVerses > 0) {
+        for (let v = 1; v <= meta.totalVerses; v++) {
+            murajaahCoverageSets[surahName].add(v);
         }
+    }
+});
 
-        if (meta.repeats > 0 && !meta.hasIncomplete) {
-            murajaahDataObj[e.surah] = meta.repeats;
-        } else if (meta.hasIncomplete) {
-            murajaahDataObj[e.surah] = meta.remainingVerses;
-        } else {
-            murajaahDataObj[e.surah] = Math.max(1, meta.repeats);
+Object.keys(murajaahMetaObj).forEach(surahName => {
+    const meta = murajaahMetaObj[surahName];
+    const coveredSet = murajaahCoverageSets[surahName] || new Set();
+    const totalV = meta.totalVerses || 0;
+
+    const surahReviewEntries = entries.filter(e => e.type === 'مراجعة' && e.surah === surahName);
+    let fullEntriesRepeats = 0;
+    let spanSum = 0;
+
+    surahReviewEntries.forEach(e => {
+        const r = evaluateSurahEntry(e);
+        if (r.completed) fullEntriesRepeats += (r.repeats || 1);
+        const f = parseInt(e.from ?? e.startVerse, 10);
+        const t = parseInt(e.to ?? e.endVerse, 10);
+        if (!isNaN(f) && !isNaN(t)) {
+            spanSum += Math.max(0, Math.max(f, t) - Math.min(f, t) + 1);
+        } else if (typeof getEntryCount === 'function') {
+            spanSum += Number(getEntryCount(e)) || 0;
         }
     });
 
-    const mSortedList = Object.keys(murajaahDataObj)
-        .map(surahKey => ({
-            key: surahKey,
-            val: murajaahDataObj[surahKey] || 0,
-            meta: murajaahMetaObj[surahKey]
-        }))
-        .sort((a, b) => b.val - a.val);
+    const coveredCount = totalV > 0 ? Math.min(totalV, coveredSet.size) : coveredSet.size;
+    const isCompleted = totalV > 0 ? (coveredCount >= totalV || fullEntriesRepeats > 0) : (fullEntriesRepeats > 0);
+    const estimatedRepeats = totalV > 0 ? Math.floor(spanSum / totalV) : 0;
 
-    const showAllMurajaahMode = Boolean(window.murajaahShowAllSurahs);
-    const maxVisibleMurajaahSurahs = 12;
-    let finalMList = mSortedList;
+    meta.coveredVersesCount = coveredCount;
+    meta.repeats = isCompleted ? Math.max(1, fullEntriesRepeats, estimatedRepeats) : 0;
+    meta.remainingVerses = isCompleted ? 0 : Math.max(0, totalV - coveredCount);
+    meta.hasIncomplete = !isCompleted && totalV > 0 && meta.remainingVerses > 0;
 
-    if (!showAllMurajaahMode && mSortedList.length > maxVisibleMurajaahSurahs) {
-        const topMSurahs = mSortedList.slice(0, maxVisibleMurajaahSurahs);
-        const overflowMSurahs = mSortedList.slice(maxVisibleMurajaahSurahs);
-
-        let overflowMRepeats = 0;
-        let overflowMRemaining = 0;
-        let overflowMIncomplete = false;
-        let overflowMDisplayVal = 0;
-
-        overflowMSurahs.forEach(item => {
-            const iMeta = item.meta || {};
-            overflowMRepeats += iMeta.repeats || 0;
-            if (iMeta.hasIncomplete) {
-                overflowMIncomplete = true;
-                overflowMRemaining += iMeta.remainingVerses || 0;
-            }
-            overflowMDisplayVal += item.val || 0;
-        });
-
-        const otherMKey = 'سور أخرى';
-        murajaahMetaObj[otherMKey] = {
-            totalVerses: 0,
-            repeats: overflowMRepeats,
-            remainingVerses: overflowMRemaining,
-            hasIncomplete: overflowMIncomplete,
-            countSurahs: overflowMSurahs.length,
-            aggregatedValue: overflowMDisplayVal
-        };
-
-        finalMList = [
-            ...topMSurahs,
-            {
-                key: otherMKey,
-                val: overflowMDisplayVal,
-                meta: murajaahMetaObj[otherMKey]
-            }
-        ];
+    if (meta.repeats > 0 && !meta.hasIncomplete) {
+        murajaahDataObj[surahName] = meta.repeats;
+    } else if (meta.hasIncomplete) {
+        murajaahDataObj[surahName] = meta.remainingVerses;
+    } else {
+        murajaahDataObj[surahName] = Math.max(1, meta.repeats);
     }
+});
 
-    const mLabels = finalMList.map(item => item.key);
-    const mValues = finalMList.map(item => item.val);
+const mSortedList = Object.keys(murajaahDataObj)
+    .map(surahKey => ({
+        key: surahKey,
+        val: murajaahDataObj[surahKey] || 0,
+        meta: murajaahMetaObj[surahKey]
+    }))
+    .sort((a, b) => b.val - a.val);
 
-    const mPalette = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1', '#06b6d4', '#84cc16', '#f97316', '#a855f7', '#94a3b8'];
+const showAllMurajaahMode = Boolean(window.murajaahShowAllSurahs);
+const maxVisibleMurajaahSurahs = 12;
+let finalMList = mSortedList;
 
-    const ctxM = document.getElementById('murajaahChart');
-    const existingMurajaahChart = (typeof Chart !== 'undefined' && Chart.getChart && ctxM)
-        ? Chart.getChart(ctxM)
-        : null;
-    if (existingMurajaahChart) {
-        existingMurajaahChart.destroy();
-    }
-    if (typeof murajaahChartInstance !== 'undefined' && murajaahChartInstance && murajaahChartInstance !== existingMurajaahChart) {
-        murajaahChartInstance.destroy();
-    }
-    if (window.murajaahChartInstance && window.murajaahChartInstance !== existingMurajaahChart) {
-        window.murajaahChartInstance.destroy();
-    }
+if (!showAllMurajaahMode && mSortedList.length > maxVisibleMurajaahSurahs) {
+    const topMSurahs = mSortedList.slice(0, maxVisibleMurajaahSurahs);
+    const overflowMSurahs = mSortedList.slice(maxVisibleMurajaahSurahs);
 
-    if (ctxM) {
-        const denseMMode = mLabels.length > 8;
-        const builtMurajaahChart = new Chart(ctxM.getContext('2d'), {
-            type: 'bar',
-            data: {
-                labels: mLabels.length ? mLabels : ['No Data'],
-                datasets: [{
-                    label: t.chartReviewLabel || 'المراجعة',
-                    data: mValues.length ? mValues : [0],
-                    backgroundColor: (mLabels.length ? mLabels : ['No Data']).map((_, i) => mPalette[i % mPalette.length]),
-                    borderRadius: 8
-                }]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                layout: {
-                    padding: {
-                        top: 12,
-                        right: 12,
-                        bottom: 4,
-                        left: 6
-                    }
-                },
-                plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                        callbacks: {
-                            label: function(ctx) {
-                                const surahLabel = ctx.label;
-                                const meta = murajaahMetaObj[surahLabel];
-                                if (!meta) return `التكرار: ${ctx.parsed.y || 0}`;
-                                if (meta.countSurahs) {
-                                    const parts = [`${meta.countSurahs} سور إضافية`];
-                                    if (meta.repeats > 0) parts.push(`التكرار: ${meta.repeats}`);
-                                    if (meta.hasIncomplete && meta.remainingVerses > 0) parts.push(`متبقي ${meta.remainingVerses} آية`);
-                                    return parts.join(' — ');
-                                }
-                                if (meta.hasIncomplete && meta.totalVerses > 0) {
-                                    const pct = Math.min(100, Math.round(((meta.totalVerses - meta.remainingVerses) / meta.totalVerses) * 100));
-                                    return `غير مكتملة — متبقي ${meta.remainingVerses} آية (${pct}%)`;
-                                }
-                                return `مكتملة — التكرار: ${meta.repeats}`;
-                            }
-                        }
-                    }
-                },
-                scales: {
-                    y: {
-                        min: 0,
-                        ticks: { color: textColor, font: { family: 'Cairo', size: 11 } },
-                        grid: {
-                            display: true,
-                            color: gridColor,
-                            lineWidth: 1,
-                            tickLength: 0
-                        },
-                        border: {
-                            display: false,
-                            dash: [4, 4]
-                        }
-                    },
-                    x: {
-                        ticks: {
-                            color: textColor,
-                            font: { weight: 'bold', family: 'Cairo', size: denseMMode ? 9 : 11 },
-                            maxRotation: 40,
-                            minRotation: 35
-                        },
-                        grid: { display: false }
-                    }
-                }
-            },
-            plugins: [{
-                id: 'customCanvasBackgroundColor',
-                beforeDraw: (chart) => {
-                    const { ctx, chartArea: { left, top, width, height } } = chart;
-                    ctx.save();
-                    ctx.fillStyle = canvasBgColor;
-                    ctx.fillRect(left, top, width, height);
-                    ctx.restore();
-                }
-            }, {
-                }, {
-                id: 'bar3DExtrusion',
-                afterDatasetsDraw(chart) {
-                    const { ctx, chartArea } = chart;
-                    const meta = chart.getDatasetMeta(0);
-                    if (!meta || !meta.data) return;
+    let overflowMRepeats = 0;
+    let overflowMRemaining = 0;
+    let overflowMIncomplete = false;
+    let overflowMDisplayVal = 0;
 
-                    const depthX = denseMMode ? 5 : 8;
-                    const depthY = denseMMode ? 4 : 6;
-                    const bgColors = chart.data.datasets[0].backgroundColor || [];
-
-                    ctx.save();
-                    meta.data.forEach((bar, index) => {
-                        const val = chart.data.datasets[0].data[index] || 0;
-                        if (val <= 0) return;
-
-                        const baseColor = Array.isArray(bgColors) ? bgColors[index] : bgColors;
-                        const sideColor = shadeHexOrRgba(baseColor, -0.32);
-                        const topColor = shadeHexOrRgba(baseColor, 0.24);
-
-                        const halfW = bar.width / 2;
-                        const left = bar.x - halfW;
-                        const right = bar.x + halfW;
-                        const top = bar.y;
-                        const bottom = bar.base;
-
-                        if (bottom - top < 2) return;
-
-                        // ظل أرضي خفيف
-                        ctx.save();
-                        ctx.fillStyle = isSepiaOrLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0, 0, 0, 0.42)';
-                        ctx.beginPath();
-                        ctx.ellipse(bar.x + depthX * 0.4, bottom + 2, halfW + 3, 4, 0, 0, Math.PI * 2);
-                        ctx.fill();
-                        ctx.restore();
-
-                        // الوجه الجانبي الأيمن 3D
-                        ctx.fillStyle = sideColor;
-                        ctx.beginPath();
-                        ctx.moveTo(right, top + 3);
-                        ctx.lineTo(right + depthX, Math.max(chartArea.top + 2, top - depthY + 3));
-                        ctx.lineTo(right + depthX, bottom - depthY);
-                        ctx.lineTo(right, bottom);
-                        ctx.closePath();
-                        ctx.fill();
-
-                        // الوجه العلوي 3D
-                        ctx.fillStyle = topColor;
-                        ctx.beginPath();
-                        ctx.moveTo(left + 2, top);
-                        ctx.lineTo(left + depthX + 2, Math.max(chartArea.top + 2, top - depthY));
-                        ctx.lineTo(right + depthX, Math.max(chartArea.top + 2, top - depthY + 2));
-                        ctx.lineTo(right, top + 2);
-                        ctx.closePath();
-                        ctx.fill();
-                    });
-                    ctx.restore();
-                }
-            }, {
-                id: 'barValues',
-                afterDatasetsDraw(chart) {
-                    const { ctx } = chart;
-                    ctx.save();
-                    ctx.font = denseMMode ? 'bold 10px Cairo, sans-serif' : 'bold 11px Cairo, sans-serif';
-                    ctx.fillStyle = labelColor;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-
-                    chart.data.datasets.forEach((dataset, i) => {
-                        const meta = chart.getDatasetMeta(i);
-                        meta.data.forEach((bar, index) => {
-                            const surahLabel = chart.data.labels[index];
-                            const sMeta = murajaahMetaObj[surahLabel];
-                            const value = dataset.data[index];
-                            if (value > 0 && sMeta) {
-                                let displayText = `${sMeta.repeats}`;
-                                if (sMeta.countSurahs) {
-                                    displayText = sMeta.repeats > 0 ? `${sMeta.repeats}` : `${value}`;
-                                } else if (sMeta.hasIncomplete) {
-                                    displayText = `متبقي ${sMeta.remainingVerses} آية`;
-                                }
-                                const textY = Math.max(bar.y + 14, chart.chartArea.top + 14);
-                                ctx.fillText(displayText, bar.x, textY);
-                            }
-                        });
-                    });
-                    ctx.restore();
-                }
-            }]
-        });
-
-        window.murajaahChartInstance = builtMurajaahChart;
-        if (typeof murajaahChartInstance !== 'undefined') {
-            try { murajaahChartInstance = builtMurajaahChart; } catch (_) {}
+    overflowMSurahs.forEach(item => {
+        const iMeta = item.meta || {};
+        overflowMRepeats += iMeta.repeats || 0;
+        if (iMeta.hasIncomplete) {
+            overflowMIncomplete = true;
+            overflowMRemaining += iMeta.remainingVerses || 0;
         }
-    }
+        overflowMDisplayVal += item.val || 0;
+    });
 
-    // 2. شارت الحفظ عبر الأيام
+    const otherMKey = 'سور أخرى';
+    murajaahMetaObj[otherMKey] = {
+        totalVerses: 0,
+        repeats: overflowMRepeats,
+        remainingVerses: overflowMRemaining,
+        hasIncomplete: overflowMIncomplete,
+        countSurahs: overflowMSurahs.length,
+        aggregatedValue: overflowMDisplayVal
+    };
+
+    finalMList = [
+        ...topMSurahs,
+        {
+            key: otherMKey,
+            val: overflowMDisplayVal,
+            meta: murajaahMetaObj[otherMKey]
+        }
+    ];
+}
+
+const mLabels = finalMList.map(item => item.key);
+const mValues = finalMList.map(item => item.val);
+
+const mPalette = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#6366f1', '#06b6d4', '#84cc16', '#f97316', '#a855f7', '#94a3b8'];
+
+const ctxM = document.getElementById('murajaahChart');
+const existingMurajaahChart = (typeof Chart !== 'undefined' && Chart.getChart && ctxM)
+    ? Chart.getChart(ctxM)
+    : null;
+if (existingMurajaahChart) {
+    existingMurajaahChart.destroy();
+}
+if (typeof murajaahChartInstance !== 'undefined' && murajaahChartInstance && murajaahChartInstance !== existingMurajaahChart) {
+    murajaahChartInstance.destroy();
+}
+if (window.murajaahChartInstance && window.murajaahChartInstance !== existingMurajaahChart) {
+    window.murajaahChartInstance.destroy();
+}
+
+if (ctxM) {
+    const denseMMode = mLabels.length > 8;
+    const builtMurajaahChart = new Chart(ctxM.getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: mLabels.length ? mLabels : ['No Data'],
+            datasets: [{
+                label: t.chartReviewLabel || 'المراجعة',
+                data: mValues.length ? mValues : [0],
+                backgroundColor: (mLabels.length ? mLabels : ['No Data']).map((_, i) => mPalette[i % mPalette.length]),
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: {
+                padding: {
+                    top: 12,
+                    right: 12,
+                    bottom: 4,
+                    left: 6
+                }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            const surahLabel = ctx.label;
+                            const meta = murajaahMetaObj[surahLabel];
+                            if (!meta) return `التكرار: ${ctx.parsed.y || 0}`;
+                            if (meta.countSurahs) {
+                                const parts = [`${meta.countSurahs} سور إضافية`];
+                                if (meta.repeats > 0) parts.push(`التكرار: ${meta.repeats}`);
+                                if (meta.hasIncomplete && meta.remainingVerses > 0) parts.push(`متبقي ${meta.remainingVerses} آية`);
+                                return parts.join(' — ');
+                            }
+                            if (meta.hasIncomplete && meta.totalVerses > 0) {
+                                const pct = Math.min(100, Math.round(((meta.totalVerses - meta.remainingVerses) / meta.totalVerses) * 100));
+                                return `غير مكتملة — متبقي ${meta.remainingVerses} آية (${pct}%)`;
+                            }
+                            return `مكتملة — التكرار: ${meta.repeats}`;
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    min: 0,
+                    ticks: { color: textColor, font: { family: 'Cairo', size: 11 } },
+                    grid: {
+                        display: true,
+                        color: gridColor,
+                        lineWidth: 1,
+                        tickLength: 0
+                    },
+                    border: {
+                        display: false,
+                        dash: [4, 4]
+                    }
+                },
+                x: {
+                    ticks: {
+                        color: textColor,
+                        font: { weight: 'bold', family: 'Cairo', size: denseMMode ? 9 : 11 },
+                        maxRotation: 40,
+                        minRotation: 35
+                    },
+                    grid: { display: false }
+                }
+            }
+        },
+        plugins: [{
+            id: 'customCanvasBackgroundColor',
+            beforeDraw: (chart) => {
+                const { ctx, chartArea: { left, top, width, height } } = chart;
+                ctx.save();
+                ctx.fillStyle = canvasBgColor;
+                ctx.fillRect(left, top, width, height);
+                ctx.restore();
+            }
+        }, {
+            id: 'bar3DExtrusion',
+            afterDatasetsDraw(chart) {
+                const { ctx, chartArea } = chart;
+                const meta = chart.getDatasetMeta(0);
+                if (!meta || !meta.data) return;
+
+                const depthX = denseMMode ? 5 : 8;
+                const depthY = denseMMode ? 4 : 6;
+                const bgColors = chart.data.datasets[0].backgroundColor || [];
+
+                ctx.save();
+                meta.data.forEach((bar, index) => {
+                    const val = chart.data.datasets[0].data[index] || 0;
+                    if (val <= 0) return;
+
+                    const baseColor = Array.isArray(bgColors) ? bgColors[index] : bgColors;
+                    const sideColor = shadeHexOrRgba(baseColor, -0.32);
+                    const topColor = shadeHexOrRgba(baseColor, 0.24);
+
+                    const halfW = bar.width / 2;
+                    const left = bar.x - halfW;
+                    const right = bar.x + halfW;
+                    const top = bar.y;
+                    const bottom = bar.base;
+
+                    if (bottom - top < 2) return;
+
+                    // ظل أرضي خفيف
+                    ctx.save();
+                    ctx.fillStyle = isSepiaOrLight ? 'rgba(15, 23, 42, 0.14)' : 'rgba(0, 0, 0, 0.42)';
+                    ctx.beginPath();
+                    ctx.ellipse(bar.x + depthX * 0.4, bottom + 2, halfW + 3, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+
+                    // الوجه الجانبي الأيمن 3D
+                    ctx.fillStyle = sideColor;
+                    ctx.beginPath();
+                    ctx.moveTo(right, top + 3);
+                    ctx.lineTo(right + depthX, Math.max(chartArea.top + 2, top - depthY + 3));
+                    ctx.lineTo(right + depthX, bottom - depthY);
+                    ctx.lineTo(right, bottom);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // الوجه العلوي 3D
+                    ctx.fillStyle = topColor;
+                    ctx.beginPath();
+                    ctx.moveTo(left + 2, top);
+                    ctx.lineTo(left + depthX + 2, Math.max(chartArea.top + 2, top - depthY));
+                    ctx.lineTo(right + depthX, Math.max(chartArea.top + 2, top - depthY + 2));
+                    ctx.lineTo(right, top + 2);
+                    ctx.closePath();
+                    ctx.fill();
+                });
+                ctx.restore();
+            }
+        }, {
+            id: 'barValues',
+            afterDatasetsDraw(chart) {
+                const { ctx } = chart;
+                ctx.save();
+                ctx.font = denseMMode ? 'bold 10px Cairo, sans-serif' : 'bold 11px Cairo, sans-serif';
+                ctx.fillStyle = labelColor;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                chart.data.datasets.forEach((dataset, i) => {
+                    const meta = chart.getDatasetMeta(i);
+                    meta.data.forEach((bar, index) => {
+                        const surahLabel = chart.data.labels[index];
+                        const sMeta = murajaahMetaObj[surahLabel];
+                        const value = dataset.data[index];
+                        if (value > 0 && sMeta) {
+                            let displayText = `${sMeta.repeats}`;
+                            if (sMeta.countSurahs) {
+                                displayText = sMeta.repeats > 0 ? `${sMeta.repeats}` : `${value}`;
+                            } else if (sMeta.hasIncomplete) {
+                                displayText = `متبقي ${sMeta.remainingVerses} آية`;
+                            }
+                            const textY = Math.max(bar.y + 14, chart.chartArea.top + 14);
+                            ctx.fillText(displayText, bar.x, textY);
+                        }
+                    });
+                });
+                ctx.restore();
+            }
+        }]
+    });
+
+    window.murajaahChartInstance = builtMurajaahChart;
+    if (typeof murajaahChartInstance !== 'undefined') {
+        try { murajaahChartInstance = builtMurajaahChart; } catch (_) {}
+    }
+}
+
+    // 2. شارت الحفظ عبر الأيام (تجميع نطاقات الآيات بـ Set لتفادي التكرار في اليوم نفسه)
     const hifzRawEntries = entries
         .filter(e => e.type === 'حفظ' && e.date)
         .sort((a, b) => String(a.date).slice(0, 10).localeCompare(String(b.date).slice(0, 10)));
@@ -8069,8 +8126,27 @@ function shadeHexOrRgba(colorStr, percent) {
         return `${y}-${m}-${d}`;
     }
 
+    function collectEntryVersesIntoSet(targetSet, entry, totalSurahVerses) {
+        const rawFrom = entry.from ?? entry.startVerse;
+        const rawTo = entry.to ?? entry.endVerse;
+        const fromV = parseInt(rawFrom, 10);
+        const toV = parseInt(rawTo, 10);
+
+        if (!isNaN(fromV) && !isNaN(toV)) {
+            const safeMax = totalSurahVerses > 0 ? totalSurahVerses : Math.max(fromV, toV);
+            const start = Math.max(1, Math.min(fromV, toV));
+            const end = Math.min(safeMax, Math.max(fromV, toV));
+            for (let v = start; v <= end; v++) {
+                targetSet.add(v);
+            }
+            return true;
+        }
+        return false;
+    }
+
     if (hifzRawEntries.length > 0) {
-        const surahRunningVerses = {};
+        const surahRunningSets = {};
+        const surahRunningFallbackCount = {};
         const startDate = parseLocalDate(hifzRawEntries[0].date);
         const endDate = parseLocalDate(hifzRawEntries[hifzRawEntries.length - 1].date);
 
@@ -8081,28 +8157,45 @@ function shadeHexOrRgba(colorStr, percent) {
             const dayEntries = hifzRawEntries.filter(e => String(e.date).slice(0, 10) === dateStr);
 
             if (dayEntries.length > 0) {
-                let dayTotalVerses = 0;
+                const daySurahSets = {};
+                let dayFallbackVerses = 0;
                 let dayCompletedAnySurah = false;
                 const daySurahNames = [];
 
                 dayEntries.forEach(found => {
                     const surahName = found.surah || 'سورة';
-                    const totalSurahVerses = getTotalSurahVerses(surahName);
-                    const versesCount = getEntryCount(found);
-
-                    dayTotalVerses += versesCount;
-                    surahRunningVerses[surahName] = (surahRunningVerses[surahName] || 0) + versesCount;
+                    const totalSurahVerses = Number(getTotalSurahVerses(surahName)) || 0;
 
                     if (found.surah && !daySurahNames.includes(found.surah)) {
                         daySurahNames.push(found.surah);
                     }
 
-                    const isCompleted = totalSurahVerses > 0 && surahRunningVerses[surahName] >= totalSurahVerses;
+                    if (!surahRunningSets[surahName]) surahRunningSets[surahName] = new Set();
+                    if (!daySurahSets[surahName]) daySurahSets[surahName] = new Set();
+
+                    const usedRange = collectEntryVersesIntoSet(daySurahSets[surahName], found, totalSurahVerses);
+                    if (usedRange) {
+                        collectEntryVersesIntoSet(surahRunningSets[surahName], found, totalSurahVerses);
+                    } else {
+                        const fallbackCount = Number(getEntryCount(found)) || 0;
+                        dayFallbackVerses += fallbackCount;
+                        surahRunningFallbackCount[surahName] = (surahRunningFallbackCount[surahName] || 0) + fallbackCount;
+                    }
+
+                    const cumulativeCount = surahRunningSets[surahName].size > 0
+                        ? surahRunningSets[surahName].size
+                        : (surahRunningFallbackCount[surahName] || 0);
+
+                    const isCompleted = totalSurahVerses > 0 && cumulativeCount >= totalSurahVerses;
                     if (isCompleted) {
                         dayCompletedAnySurah = true;
                         hasCompletedSurahAnywhere = true;
                     }
                 });
+
+                const dayUniqueVerses = Object.values(daySurahSets)
+                    .reduce((sum, sSet) => sum + sSet.size, 0);
+                const dayTotalVerses = dayUniqueVerses + dayFallbackVerses;
 
                 const joinedNames = daySurahNames.join(' + ');
                 allDaysPoints.push({
@@ -8235,7 +8328,7 @@ function shadeHexOrRgba(colorStr, percent) {
                             maxRotation: 40,
                             minRotation: 35,
                             callback: function(value, index) {
-            const dateStr = `${today.getDate()}-${today.getMonth() + 1}-${today.getFullYear()}`;
+                                const dateStr = hLabels[index] || '';
                                 const labelName = subLabels[index] || '';
                                 return labelName && !labelName.startsWith('(') ? `${dateStr} (${labelName.replace(' ⭐', '')})` : dateStr;
                             }
@@ -8254,7 +8347,6 @@ function shadeHexOrRgba(colorStr, percent) {
                     ctx.restore();
                 }
             }, {
-                }, {
                 id: 'line3DEffect',
                 beforeDatasetsDraw(chart) {
                     const { ctx } = chart;
@@ -8268,7 +8360,6 @@ function shadeHexOrRgba(colorStr, percent) {
                     const { ctx } = chart;
                     ctx.restore();
 
-                    // لمعة كروية 3D فوق كل نقطة
                     const meta = chart.getDatasetMeta(0);
                     if (!meta || !meta.data) return;
                     ctx.save();
@@ -8319,30 +8410,108 @@ function shadeHexOrRgba(colorStr, percent) {
         });
     }
 
-    // 3. شارت القراءة (مخطط قطبي متعدد الدرجات)
+    // 3. شارت القراءة (مخطط قطبي متعدد الدرجات + تجميع نطاقات الآيات بـ Set)
     window.syncQiraahToggleButton();
 
     const qiraahMetaObj = {};
+    const qiraahCoverageSets = {};
 
-    entries.filter(e => e.type === 'قراءة').forEach(e => {
+    function addQiraahEntryVersesToSet(targetSet, entry, totalVerses) {
+        if (!targetSet || !entry) return false;
+        const rawFrom = entry.from ?? entry.startVerse;
+        const rawTo = entry.to ?? entry.endVerse;
+        const fromV = parseInt(rawFrom, 10);
+        const toV = parseInt(rawTo, 10);
+
+        if (!isNaN(fromV) && !isNaN(toV)) {
+            const safeMax = totalVerses > 0 ? totalVerses : Math.max(fromV, toV);
+            const start = Math.max(1, Math.min(fromV, toV));
+            const end = Math.min(safeMax, Math.max(fromV, toV));
+            for (let v = start; v <= end; v++) {
+                targetSet.add(v);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    const qiraahEntries = entries.filter(e => e.type === 'قراءة');
+
+    qiraahEntries.forEach(e => {
         const key = e.surah || e.title || e.note || 'قراءة';
         const res = evaluateSurahEntry(e);
 
         if (!qiraahMetaObj[key]) {
+            const fallbackTotal = Number(res.totalVerses) || (
+                e.surah && typeof getTotalSurahVerses === 'function'
+                    ? Number(getTotalSurahVerses(e.surah))
+                    : 0
+            ) || 0;
+
             qiraahMetaObj[key] = {
-                totalVerses: res.totalVerses,
+                totalVerses: fallbackTotal,
                 repeats: 0,
-                remainingVerses: 0,
-                hasIncomplete: false
+                remainingVerses: fallbackTotal,
+                hasIncomplete: false,
+                coveredVersesCount: 0,
+                hasRangeEntries: false
             };
+            qiraahCoverageSets[key] = new Set();
         }
 
         const meta = qiraahMetaObj[key];
-        if (res.completed) {
-            meta.repeats += res.repeats;
+        const totalV = Math.max(meta.totalVerses || 0, Number(res.totalVerses) || 0);
+        meta.totalVerses = totalV;
+
+        const usedRange = addQiraahEntryVersesToSet(qiraahCoverageSets[key], e, totalV);
+        if (usedRange) {
+            meta.hasRangeEntries = true;
+        } else if (res.completed) {
+            meta.repeats += (res.repeats || 1);
+            if (totalV > 0) {
+                for (let v = 1; v <= totalV; v++) {
+                    qiraahCoverageSets[key].add(v);
+                }
+            }
         } else {
             meta.hasIncomplete = true;
             meta.remainingVerses = res.remainingVerses;
+        }
+    });
+
+    Object.keys(qiraahMetaObj).forEach(key => {
+        const meta = qiraahMetaObj[key];
+        const coveredSet = qiraahCoverageSets[key] || new Set();
+        const totalV = meta.totalVerses || 0;
+
+        if (meta.hasRangeEntries) {
+            const keyEntries = qiraahEntries.filter(e => (e.surah || e.title || e.note || 'قراءة') === key);
+            let fullRepeats = 0;
+            let spanSum = 0;
+
+            keyEntries.forEach(e => {
+                const r = evaluateSurahEntry(e);
+                if (r.completed) fullRepeats += (r.repeats || 1);
+                const f = parseInt(e.from ?? e.startVerse, 10);
+                const t = parseInt(e.to ?? e.endVerse, 10);
+                if (!isNaN(f) && !isNaN(t)) {
+                    spanSum += Math.max(0, Math.max(f, t) - Math.min(f, t) + 1);
+                } else if (typeof getEntryCount === 'function') {
+                    spanSum += Number(getEntryCount(e)) || 0;
+                }
+            });
+
+            const coveredCount = totalV > 0 ? Math.min(totalV, coveredSet.size) : coveredSet.size;
+            const isCompleted = totalV > 0 ? (coveredCount >= totalV || fullRepeats > 0) : (fullRepeats > 0);
+            const estimatedRepeats = totalV > 0 ? Math.floor(spanSum / totalV) : 0;
+
+            meta.coveredVersesCount = coveredCount;
+            meta.repeats = isCompleted ? Math.max(1, fullRepeats, estimatedRepeats) : 0;
+            meta.remainingVerses = isCompleted ? 0 : Math.max(0, totalV - coveredCount);
+            meta.hasIncomplete = !isCompleted && totalV > 0 && meta.remainingVerses > 0;
+        } else if (meta.repeats > 0) {
+            meta.hasIncomplete = false;
+            meta.remainingVerses = 0;
         }
     });
 
@@ -8515,8 +8684,6 @@ function shadeHexOrRgba(colorStr, percent) {
                     ctx.restore();
                 }
             }, {
-                }, {
-                }, {
                 id: 'qiraah3DDepth',
                 beforeDatasetsDraw(chart) {
                     const { ctx } = chart;
@@ -8528,7 +8695,6 @@ function shadeHexOrRgba(colorStr, percent) {
 
                     ctx.save();
 
-                    // ظل أرضي ناعم تحت نطاق القطاعات
                     const firstArc = meta.data.find(a => a && a.outerRadius > 2);
                     if (firstArc) {
                         ctx.save();
@@ -8547,7 +8713,6 @@ function shadeHexOrRgba(colorStr, percent) {
                         ctx.restore();
                     }
 
-                    // السماكة السفلية 3D للقطاعات
                     meta.data.forEach((arc, idx) => {
                         const val = chart.data.datasets[0].data[idx] || 0;
                         if (val <= 0 || arc.outerRadius <= 2) return;
