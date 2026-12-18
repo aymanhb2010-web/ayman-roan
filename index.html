@@ -11243,6 +11243,8 @@ ${window.location.href}`;
 <script>
 (function () {
     const TIWAL_STORAGE_KEY = 'mutqinan_tiwal_planner_v1';
+    const TIWAL_DAYS_KEY = 'mutqinan_tiwal_days_v1';
+    const TIWAL_DAYS_MODE_KEY = 'mutqinan_tiwal_days_mode_v1'; // 'linked' | 'independent'
     const TIWAL_FALLBACK_TOTALS = {
         1: 7, 2: 286, 3: 200, 4: 176, 5: 120, 6: 165, 7: 206, 8: 75
     };
@@ -11336,7 +11338,15 @@ ${window.location.href}`;
         };
     }
 
-    function getThresholdDaysSafe() {
+    function getTiwalDaysMode() {
+        try {
+            return localStorage.getItem(TIWAL_DAYS_MODE_KEY) === 'independent' ? 'independent' : 'linked';
+        } catch (e) {
+            return 'linked';
+        }
+    }
+
+    function getMutafallitDaysValue() {
         if (typeof getMutafallitThresholdDays === 'function') {
             const v = parseInt(getMutafallitThresholdDays(), 10);
             if (!isNaN(v) && v >= 1) return v;
@@ -11348,6 +11358,41 @@ ${window.location.href}`;
         }
         return 7;
     }
+
+    function getThresholdDaysSafe() {
+        if (getTiwalDaysMode() === 'independent') {
+            try {
+                const saved = parseInt(localStorage.getItem(TIWAL_DAYS_KEY) || '', 10);
+                if (!isNaN(saved) && saved >= 1) return saved;
+            } catch (e) {}
+        }
+        return getMutafallitDaysValue();
+    }
+
+    window.setTiwalIndependentDays = function (val) {
+        const n = parseInt(val, 10);
+        if (isNaN(n) || n < 1) return;
+        try {
+            localStorage.setItem(TIWAL_DAYS_MODE_KEY, 'independent');
+            localStorage.setItem(TIWAL_DAYS_KEY, String(n));
+        } catch (e) {}
+        renderTiwalReviewGrid();
+    };
+
+    window.toggleTiwalDaysMode = function () {
+        const currentMode = getTiwalDaysMode();
+        const nextMode = currentMode === 'independent' ? 'linked' : 'independent';
+        try {
+            if (nextMode === 'independent') {
+                const existing = parseInt(localStorage.getItem(TIWAL_DAYS_KEY) || '', 10);
+                if (isNaN(existing) || existing < 1) {
+                    localStorage.setItem(TIWAL_DAYS_KEY, String(getMutafallitDaysValue()));
+                }
+            }
+            localStorage.setItem(TIWAL_DAYS_MODE_KEY, nextMode);
+        } catch (e) {}
+        renderTiwalReviewGrid();
+    };
 
     function computeDaysAgoSafe(dateStr) {
         if (!dateStr) return null;
@@ -11374,10 +11419,6 @@ ${window.location.href}`;
         return count;
     }
 
-    /**
-     * يحسب عدد تكرارات كل سورة من السجلات الفعلية (مراجعة/حفظ)
-     * ويُرجع أيضاً ختمات القرآن الكاملة (114 سورة فقط) وإجمالي التكرارات.
-     */
     function computeSurahsRepeatStatsFromEntries(listData, allEntries) {
         const repeatBySurahNum = {};
         let totalSurahRepeats = 0;
@@ -11386,7 +11427,6 @@ ${window.location.href}`;
             const surahNum = Number(s.number || s.num || s.id || (idx + 1));
             const totalVerses = Number(s.total || s.verses || TIWAL_FALLBACK_TOTALS[surahNum] || 1);
 
-            // تجميع الآيات المنجزة لكل يوم/سجل لتقدير الدورات المكتملة من السجلات
             const byDateSet = new Map();
             let cumulativeVerses = 0;
             let fullCompletions = 0;
@@ -11412,7 +11452,6 @@ ${window.location.href}`;
                 if (set.size >= totalVerses) fullCompletions++;
             });
 
-            // إذا لم تُسجل دورات كاملة بيوم واحد، نُقدّرها من التراكم الكلي للسجلات
             const estimatedFromCum = Math.floor(cumulativeVerses / totalVerses);
             const repeats = Math.max(fullCompletions, estimatedFromCum);
 
@@ -11637,7 +11676,7 @@ ${window.location.href}`;
         if (!bar && gridEl && gridEl.parentElement) {
             bar = document.createElement('div');
             bar.id = 'tiwalSummaryBar';
-            bar.className = 'grid grid-cols-1 sm:grid-cols-4 gap-2.5';
+            bar.className = 'grid grid-cols-2 lg:grid-cols-4 gap-2.5';
             gridEl.parentElement.insertBefore(bar, gridEl);
         }
         return bar;
@@ -11677,6 +11716,7 @@ ${window.location.href}`;
 
         const completedSurahs = getCompletedSurahs();
         const khatmaSummary = completedSurahs._khatmaSummary || { fullQuranKhatmas: 0, totalSurahRepeats: 0 };
+        const daysMode = getTiwalDaysMode();
         const thresholdDays = getThresholdDaysSafe();
         const thresholdPhrase = formatArabicDays(thresholdDays, { singleAsOneWord: true });
         const state = loadTiwalState();
@@ -11685,11 +11725,36 @@ ${window.location.href}`;
 
         if (toolbar) {
             const canUndo = hasUndoableBaseline(state, completedSurahs);
+            const isIndependent = daysMode === 'independent';
+            const modeBtnClass = isIndependent
+                ? 'bg-amber-950/90 text-amber-200 border-amber-500/50 hover:bg-amber-900/80'
+                : 'bg-slate-900 text-slate-200 border-slate-700 hover:border-slate-500';
+            const modeLabel = isIndependent ? '🔓 مستقل للطوال' : '🔗 مرتبط بالمتفلتات';
+
             toolbar.innerHTML = `
                 <div class="text-[11px] text-slate-400">
                     ضبط البداية الوقائية (لا يمس سجل الإنجازات)
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                    <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
+                        <span>أيام الطوال:</span>
+                        <input
+                            id="tiwalDaysInput"
+                            type="number"
+                            min="1"
+                            max="365"
+                            value="${thresholdDays}"
+                            onchange="setTiwalIndependentDays(this.value)"
+                            class="w-12 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-center text-xs text-cyan-200 outline-none"
+                        />
+                    </label>
+                    <button
+                        type="button"
+                        onclick="toggleTiwalDaysMode()"
+                        class="text-xs font-bold px-3 py-1.5 rounded-lg border transition ${modeBtnClass}"
+                    >
+                        ${modeLabel}
+                    </button>
                     <button
                         type="button"
                         onclick="resetTiwalBaseline()"
@@ -11719,18 +11784,19 @@ ${window.location.href}`;
 
         if (!completedSurahs.length) {
             if (summaryBar) {
+                summaryBar.className = 'grid grid-cols-2 lg:grid-cols-4 gap-2.5';
                 summaryBar.innerHTML = `
-                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        السور المجدولة: <strong class="text-emerald-400">0</strong>
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
+                        <span>السور المجدولة: <strong class="text-emerald-400">0</strong></span>
                     </div>
-                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        نافذة الأمان: <strong class="text-cyan-300">${thresholdPhrase}</strong>
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
+                        <span>نافذة الأمان: <strong class="text-cyan-300">${thresholdPhrase}</strong></span>
                     </div>
-                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        إجمالي تكرار السور: <strong class="text-violet-300">${khatmaSummary.totalSurahRepeats}</strong>
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
+                        <span>إجمالي تكرار السور: <strong class="text-violet-300">${khatmaSummary.totalSurahRepeats}</strong></span>
                     </div>
-                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300">
-                        ختمات القرآن (114): <strong class="text-amber-300">${khatmaSummary.fullQuranKhatmas}</strong>
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
+                        <span>ختمات القرآن (114): <strong class="text-amber-300">${khatmaSummary.fullQuranKhatmas}</strong></span>
                     </div>
                 `;
             }
@@ -12010,18 +12076,19 @@ ${window.location.href}`;
         }).join('');
 
         if (summaryBar) {
+            summaryBar.className = 'grid grid-cols-2 lg:grid-cols-4 gap-2.5';
             summaryBar.innerHTML = `
-                <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
+                <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
                     <span>السور المجدولة: <strong class="text-emerald-400">${completedSurahs.length}</strong></span>
                 </div>
-                <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
+                <div class="bg-slate-950/90 border border-cyan-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
                     <span>نافذة الأمان: <strong class="text-cyan-300">${thresholdPhrase}</strong></span>
                 </div>
-                <div class="bg-slate-950/90 border border-violet-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
+                <div class="bg-slate-950/90 border border-violet-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
                     <span>إجمالي تكرار السور: <strong class="text-violet-300">${khatmaSummary.totalSurahRepeats}</strong></span>
                 </div>
-                <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px]">
-                    <span>ختمات القرآن (114): <strong class="text-amber-300">${khatmaSummary.fullQuranKhatmas}</strong> <span class="text-slate-400">(مُنجزة اليوم: ${doneCount})</span></span>
+                <div class="bg-slate-950/90 border border-amber-500/30 rounded-xl p-3 text-xs text-slate-300 flex items-center justify-center text-center min-h-[46px] whitespace-nowrap">
+                    <span>ختمات القرآن (114): <strong class="text-amber-300">${khatmaSummary.fullQuranKhatmas}</strong> <span class="text-slate-400">(اليوم: ${doneCount})</span></span>
                 </div>
             `;
         }
@@ -12042,9 +12109,25 @@ ${window.location.href}`;
     function isTiwalSectionVisible() {
         const sec = document.getElementById('smartSecTiwal');
         if (!sec) return false;
-        const rect = sec.getBoundingClientRect();
+
         const style = window.getComputedStyle(sec);
-        return style.display !== 'none' && style.visibility !== 'hidden' && (rect.width > 0 || rect.height > 0);
+        if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) {
+            return false;
+        }
+
+        const rect = sec.getBoundingClientRect();
+        const hasSize = rect.width > 0 && rect.height > 0;
+        if (!hasSize) return false;
+
+        const scrollParent = sec.closest('[class*="overflow-y"], [class*="overflow-auto"], .modal-body');
+        if (scrollParent) {
+            const pRect = scrollParent.getBoundingClientRect();
+            const overlapsY = rect.bottom > pRect.top && rect.top < pRect.bottom;
+            const overlapsX = rect.right > pRect.left && rect.left < pRect.right;
+            return overlapsX && overlapsY;
+        }
+
+        return true;
     }
 
     function syncTiwalOnInteraction() {
