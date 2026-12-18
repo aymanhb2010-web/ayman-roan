@@ -13729,7 +13729,7 @@ window.closeReleaseModal = () => {
 };
 
     window.dismissReleaseToast = () => {
-        const toast = document.getElementById("releaseToast");
+        const toast = document.getElementById("releaseToast"); const __rt = document.getElementById("releaseToast"); if (__rt && __rt.parentElement !== document.body) document.body.appendChild(__rt);
         if (toast) toast.classList.add("hidden");
         try {
             localStorage.setItem(SEEN_VERSION_KEY, CURRENT_VERSION);
@@ -13747,7 +13747,7 @@ window.closeReleaseModal = () => {
         const latest = RELEASE_NOTES.find(r => r.version === CURRENT_VERSION) || RELEASE_NOTES[0];
         if (!latest) return;
 
-        const toast = document.getElementById("releaseToast");
+        const toast = document.getElementById("releaseToast"); const __rt = document.getElementById("releaseToast"); if (__rt && __rt.parentElement !== document.body) document.body.appendChild(__rt);
         const verEl = document.getElementById("releaseToastVersion");
         const dateEl = document.getElementById("releaseToastDate");
         const titleEl = document.getElementById("releaseToastTitle");
@@ -16798,13 +16798,13 @@ if (typeof clearGiftAndReload === "undefined") {
           e.stopPropagation();
           e.stopImmediatePropagation();
         }
-        wrap.classList.add('pwa-docked');
-        showBottomInstallBtn();
+        wrap.classList.add('pwa-docked'); document.getElementById('pwa-bottom-install-box')?.remove();
       };
 
       closeBtn.addEventListener('click', dockNow, true);
       closeBtn.addEventListener('pointerdown', dockNow, true);
       wrap.appendChild(closeBtn);
+      if (wrap.parentElement !== document.body) document.body.appendChild(wrap);
     }
 
     const hideInstalledControls = () => {
@@ -17015,3 +17015,6 @@ if (typeof clearGiftAndReload === "undefined") {
 
 </body>
 </html>
+
+
+
