@@ -3565,7 +3565,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.6</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.7</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -15556,7 +15556,7 @@ document.addEventListener('click', (e) => {
     }
 })();
 (() => {
-    const APP_VERSION = "v1.6";
+    const APP_VERSION = "v1.7";
     const STORAGE_KEY = "app_perf_mode";
     const VALID_MODES = ["auto", "full", "lite"];
 
@@ -15707,10 +15707,21 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v1.6";
+    const CURRENT_VERSION = window.APP_VERSION || "v1.7";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
+        {
+            version: "v1.7",
+            date: "2026-12-19",
+            title: "تحديثات جدول متابعة الطوال وتوحيد إصدار الكاش والتطبيق",
+            summary: "توثيق تحسينات جدول متابعة الطوال ضمن الإصدار v1.7، وتوحيد رقم النسخة في الواجهة والكاش لضمان وصول التحديثات للمستخدمين فوراً.",
+            changes: [
+                "اعتماد تحديثات جدول متابعة الطوال وتحسين وضوح المتابعة والتنبيهات المرتبطة به.",
+                "توحيد رقم الإصدار إلى v1.7 في الفوتر ومتغير التطبيق ونافذة سجل الإصدارات.",
+                "تحديث إصدار Service Worker إلى mutanafisun-pwa-v1.7 لتجاوز الكاش القديم وتحديث الملفات الأساسية."
+            ]
+        },
         {
             version: "v1.6",
             date: "2026-12-18",
