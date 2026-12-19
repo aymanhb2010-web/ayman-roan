@@ -11390,30 +11390,43 @@ ${window.location.href}`;
 
 <!-- 5. جدول مراجعة السور الطوال (مستقل لتثبيت المحفوظ وحمايته من التفلت) -->
 <section id="smartSecTiwal" class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-5 shadow-xl space-y-4">
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-800 pb-3">
-        <div>
-            <div class="smart-title-glow-emerald inline-block mb-1">
-                <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5">
-                    <h3 class="font-black text-sm sm:text-base md:text-lg text-emerald-400 flex items-center gap-2 whitespace-nowrap">
-                        <span>📖</span> 5. جدول مراجعة السور الطوال
-                    </h3>
-                </div>
-            </div>
-            <p class="text-xs text-slate-400 mt-1">متابعة هادئة للسور المكتملة مع حساب ورد التعاهد والعد التنازلي قبل حد المتفلت</p>
-        </div>
+    ...
+</section>
 
-        <div id="tiwalStabilityFilterBar" class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold">
-            <button type="button" data-tiwal-stability="all" onclick="setTiwalStabilityFilter('all')" class="px-2 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-600/60 transition" style="outline: 2px solid rgba(153, 246, 228, 0.85); outline-offset: 1px;">الكل</button>
-            <button type="button" data-tiwal-stability="start" onclick="setTiwalStabilityFilter('start')" class="px-2 py-0.5 rounded transition" style="background: rgba(51, 65, 85, 0.45); color: rgba(203, 213, 225, 0.88); border: 1px solid rgba(148, 163, 184, 0.28);">بداية &lt;50</button>
-            <button type="button" data-tiwal-stability="mid" onclick="setTiwalStabilityFilter('mid')" class="px-2 py-0.5 rounded transition" style="background: rgba(30, 58, 138, 0.32); color: rgba(191, 219, 254, 0.92); border: 1px solid rgba(96, 165, 250, 0.32);">تمكين 50+</button>
-            <button type="button" data-tiwal-stability="firm" onclick="setTiwalStabilityFilter('firm')" class="px-2 py-0.5 rounded transition" style="background: rgba(20, 83, 45, 0.35); color: rgba(187, 247, 208, 0.92); border: 1px solid rgba(74, 222, 128, 0.32);">رسوخ 100+</button>
-            <button type="button" data-tiwal-stability="near" onclick="setTiwalStabilityFilter('near')" class="px-2 py-0.5 rounded transition" style="background: rgba(14, 116, 144, 0.30); color: rgba(165, 243, 252, 0.92); border: 1px solid rgba(34, 211, 238, 0.32);">على أعتاب 150+</button>
-            <button type="button" data-tiwal-stability="master" onclick="setTiwalStabilityFilter('master')" class="px-2 py-0.5 rounded transition" style="background: rgba(15, 118, 110, 0.32); color: rgba(153, 246, 228, 0.92); border: 1px solid rgba(45, 212, 191, 0.35);">متقن · 200</button>
+<!-- 6. كود المزامنة السريع (6 أرقام) -->
+<section id="smartSecSync" class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 shadow-xl space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+            <h3 class="font-black text-sm sm:text-base md:text-lg text-amber-300 flex items-center gap-2">
+                <span>🔐</span> كود المزامنة السريع (6 أرقام)
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">مزامنة فورية للسجلات وعلامة التوقف عبر Firebase (صالح لمدة 10 دقائق).</p>
         </div>
+        <button id="btnGenSyncCode" type="button" onclick="generateQuickSyncCode()" class="text-xs font-bold px-3.5 py-2 rounded-lg border border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-400 hover:text-slate-950 transition">
+            توليد كود المزامنة (6 أرقام)
+        </button>
     </div>
 
-    <div id="tiwalSummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
-    <div id="tiwalReviewCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    <div id="generatedSyncCodeBox" class="hidden bg-slate-950 border border-emerald-500/40 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="space-y-0.5">
+            <div class="text-[11px] text-slate-400">الرمز المُولّد:</div>
+            <div id="generatedSyncCodeVal" dir="ltr" class="font-mono text-xl font-black tracking-widest text-emerald-300">------</div>
+            <div id="generatedSyncCodeTimer" class="text-[11px] text-amber-300">صالح لمدة 10:00 دقائق</div>
+        </div>
+        <button id="btnCopySyncCode" type="button" onclick="copyGeneratedSyncCode()" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-emerald-400/40 bg-emerald-950 text-emerald-200 hover:bg-emerald-900 transition">
+            📋 نسخ الكود
+        </button>
+    </div>
+
+    <div class="border-t border-slate-800 pt-3 space-y-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <input id="redeemSyncCodeInput" type="text" inputmode="numeric" maxlength="6" dir="ltr" placeholder="أدخل الرمز (6 أرقام)" class="flex-1 min-w-[180px] bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-lg px-3 py-2 text-sm font-mono text-center tracking-widest text-white outline-none" />
+            <button id="btnRedeemSyncCode" type="button" onclick="redeemQuickSyncCode()" class="text-xs font-bold px-4 py-2 rounded-lg border border-cyan-400/50 bg-cyan-950 text-cyan-200 hover:bg-cyan-900 transition">
+                استرداد البيانات
+            </button>
+        </div>
+        <div id="redeemSyncStatus" class="text-xs text-slate-400 min-h-[18px]"></div>
+    </div>
 </section>
 
 <script>
