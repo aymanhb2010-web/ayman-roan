@@ -3,3 +3,12 @@
 *.before-*.bak*
 copy-ayman-roan.bat
 desktop.ini
+
+node_modules/
+.vscode/
+*.bat
+*.ps1
+*.cmd
+_backup_index_latest/
+تحقق.txt
+حفظ من 001.txt
