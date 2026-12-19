@@ -12648,7 +12648,10 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             let anchorVerse = Math.min(surah.total, Math.max(0, Number(info.anchorVerse) || 0));
             if (info.anchorDate && info.anchorDate !== today) {
                 const prevDayWasFull = (surah.previousReviewDate === info.anchorDate && surah.maxReviewedVerse >= surah.total);
-                anchorVerse = prevDayWasFull ? 0 : Math.min(surah.total, Math.max(0, Number(info.anchorVerse) || 0));
+                const fallbackAnchor = (surah.maxReviewedVerse && surah.maxReviewedVerse < surah.total)
+                    ? Math.max(Number(info.anchorVerse) || 0, surah.maxReviewedVerse)
+                    : Math.min(surah.total, Math.max(0, Number(info.anchorVerse) || 0));
+                anchorVerse = prevDayWasFull ? 0 : fallbackAnchor;
                 info.anchorVerse = anchorVerse;
                 info.anchorDate = today;
                 state[surah.id] = info;
