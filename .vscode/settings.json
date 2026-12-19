@@ -1,0 +1,18 @@
+﻿{
+    "actionButtons":  {
+                          "commands":  [
+                                           {
+                                               "color":  "#38bdf8",
+                                               "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File \"D:\\Eng\\ok\\sync-index.ps1\"",
+                                               "name":  "$(sync) مزامنة"
+                                           },
+                                           {
+                                               "color":  "#4ade80",
+                                               "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File \"D:\\Eng\\ok\\push-folder.ps1\"",
+                                               "name":  "$(cloud-upload) رفع"
+                                           }
+                                       ],
+                          "loadNpmCommands":  false,
+                          "reloadButton":  "$(sync)"
+                      }
+}

@@ -14037,197 +14037,196 @@ window.quickLogTiwalToday = function (surahName, fromVerse, toVerse, surahId) {
     }
 
     function renderCardUndoButtons() {
-    cleanupExpired();
-    const grid = document.getElementById('tiwalReviewCardsGrid');
-    if (!grid) return;
+        cleanupExpired();
+        const grid = document.getElementById('tiwalReviewCardsGrid');
+        if (!grid) return;
 
-    function getEntriesArray() {
-        if (typeof entries !== 'undefined' && Array.isArray(entries)) return entries;
-        if (Array.isArray(window.entries)) return window.entries;
-        return null;
-    }
-
-    function fallbackUndoEntry(surahName) {
-        const allEntries = getEntriesArray();
-        if (!allEntries) return false;
-
-        const localDate = getLocalDateStr();
-        const cleanTarget = String(surahName || '')
-            .replace(/^\d+\.\s*/, '')
-            .split('(')[0]
-            .trim();
-
-        for (let i = allEntries.length - 1; i >= 0; i--) {
-            const e = allEntries[i];
-            if (!e || e.date !== localDate) continue;
-            const entrySurah = String(e.surah || '').replace(/^\d+\.\s*/, '').trim();
-            if (!cleanTarget || entrySurah === cleanTarget || entrySurah.includes(cleanTarget)) {
-                const removed = allEntries.splice(i, 1)[0];
-
-                try { delete window[`__tiwalLogGuard_${entrySurah}_${localDate}`]; } catch (_) {}
-                try { delete window[`__tiwalLogGuard_${cleanTarget}_${localDate}`]; } catch (_) {}
-
-                if (removed && typeof window.updateCloudVerses === 'function' && Number(removed.count) > 0) {
-                    try { window.updateCloudVerses(-Math.abs(Number(removed.count))); } catch (_) {}
-                }
-
-                if (typeof saveToLocalStorage === 'function') {
-                    try { saveToLocalStorage(); } catch (_) {}
-                }
-                if (typeof renderAll === 'function') {
-                    try { renderAll(); } catch (_) {}
-                }
-                if (typeof showToast === 'function') {
-                    showToast(`تم التراجع عن تسجيل ${entrySurah} لليوم`);
-                }
-                return true;
-            }
-        }
-        return false;
-    }
-
-    if (typeof window.undoTiwalTodayEntry !== 'function') {
-        window.undoTiwalTodayEntry = fallbackUndoEntry;
-    }
-
-    const cards = Array.from(grid.querySelectorAll('div.bg-slate-950\\/90.rounded-xl'));
-    cards.forEach((card, idx) => {
-        const key = getCardKey(card, idx);
-        const entry = cardSnapshots.get(key);
-        const existing = card.querySelector('[data-tiwal-card-undo]');
-
-        const isDoneToday = /✓ مسجّل اليوم|أُنجزت اليوم/.test(card.textContent || '');
-        if (!entry || !isDoneToday) {
-            if (existing) existing.remove();
-            return;
+        function getEntriesArray() {
+            if (typeof entries !== 'undefined' && Array.isArray(entries)) return entries;
+            if (Array.isArray(window.entries)) return window.entries;
+            return null;
         }
 
-        if (existing) return;
-
-        card.classList.add('relative');
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.setAttribute('data-tiwal-card-undo', '1');
-        btn.title = 'تراجع عن تسجيل اليوم لهذه السورة';
-        btn.textContent = '↩ تراجع';
-        btn.className = 'px-2 py-0.5 rounded-md border border-amber-400/60 bg-amber-400/15 text-amber-200 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-black transition shrink-0 whitespace-nowrap';
-
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            const current = cardSnapshots.get(key);
-            if (!current) return;
-
-            const cleanSurah = getSurahNameFromCard(card);
-            let undoneEntry = false;
-
-            if (typeof window.undoTiwalTodayEntry === 'function') {
-                undoneEntry = window.undoTiwalTodayEntry(cleanSurah || undefined);
-            }
-            if (!undoneEntry) {
-                undoneEntry = fallbackUndoEntry(cleanSurah || undefined);
-            }
-
-            if (!undoneEntry && current && current.snap) {
-                restoreSnapshot(current.snap);
-            }
+        function fallbackUndoEntry(surahName) {
+            const allEntries = getEntriesArray();
+            if (!allEntries) return false;
 
             const localDate = getLocalDateStr();
-            if (cleanSurah) {
-                try { delete window[`__tiwalLogGuard_${cleanSurah}_${localDate}`]; } catch (_) {}
+            const cleanTarget = String(surahName || '')
+                .replace(/^\d+\.\s*/, '')
+                .split('(')[0]
+                .trim();
+
+            for (let i = allEntries.length - 1; i >= 0; i--) {
+                const e = allEntries[i];
+                if (!e || e.date !== localDate) continue;
+                const entrySurah = String(e.surah || '').replace(/^\d+\.\s*/, '').trim();
+                if (!cleanTarget || entrySurah === cleanTarget || entrySurah.includes(cleanTarget)) {
+                    const removed = allEntries.splice(i, 1)[0];
+
+                    try { delete window[`__tiwalLogGuard_${entrySurah}_${localDate}`]; } catch (_) {}
+                    try { delete window[`__tiwalLogGuard_${cleanTarget}_${localDate}`]; } catch (_) {}
+
+                    if (removed && typeof window.updateCloudVerses === 'function' && Number(removed.count) > 0) {
+                        try { window.updateCloudVerses(-Math.abs(Number(removed.count))); } catch (_) {}
+                    }
+
+                    if (typeof saveToLocalStorage === 'function') {
+                        try { saveToLocalStorage(); } catch (_) {}
+                    }
+                    if (typeof renderAll === 'function') {
+                        try { renderAll(); } catch (_) {}
+                    }
+                    if (typeof showToast === 'function') {
+                        showToast(`تم التراجع عن تسجيل ${entrySurah} لليوم`);
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (typeof window.undoTiwalTodayEntry !== 'function') {
+            window.undoTiwalTodayEntry = fallbackUndoEntry;
+        }
+
+        const cards = Array.from(grid.querySelectorAll('div.bg-slate-950\\/90.rounded-xl'));
+        cards.forEach((card, idx) => {
+            const key = getCardKey(card, idx);
+            const entry = cardSnapshots.get(key);
+            const existing = card.querySelector('[data-tiwal-card-undo]');
+
+            const isDoneToday = /✓ مسجّل اليوم|أُنجزت اليوم/.test(card.textContent || '');
+            if (!entry || !isDoneToday) {
+                if (existing) existing.remove();
+                return;
             }
 
-            cardSnapshots.delete(key);
-            setTimeout(() => {
-                if (typeof window.renderTiwalReviewGrid === 'function') {
-                    window.renderTiwalReviewGrid();
-                }
-                renderCardUndoButtons();
-            }, 80);
+            if (existing) return;
 
-            if (!undoneEntry && typeof showToast === 'function') {
-                showToast('تم التراجع عن تسجيل السورة');
+            card.classList.add('relative');
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-tiwal-card-undo', '1');
+            btn.title = 'تراجع عن تسجيل اليوم لهذه السورة';
+            btn.textContent = '↩ تراجع';
+            btn.className = 'px-2 py-0.5 rounded-md border border-amber-400/60 bg-amber-400/15 text-amber-200 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-black transition shrink-0 whitespace-nowrap';
+
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const current = cardSnapshots.get(key);
+                if (!current) return;
+
+                const cleanSurah = getSurahNameFromCard(card);
+                let undoneEntry = false;
+
+                if (typeof window.undoTiwalTodayEntry === 'function') {
+                    undoneEntry = window.undoTiwalTodayEntry(cleanSurah || undefined);
+                }
+                if (!undoneEntry) {
+                    undoneEntry = fallbackUndoEntry(cleanSurah || undefined);
+                }
+
+                if (!undoneEntry && current && current.snap) {
+                    restoreSnapshot(current.snap);
+                }
+
+                const localDate = getLocalDateStr();
+                if (cleanSurah) {
+                    try { delete window[`__tiwalLogGuard_${cleanSurah}_${localDate}`]; } catch (_) {}
+                }
+
+                cardSnapshots.delete(key);
+                setTimeout(() => {
+                    if (typeof window.renderTiwalReviewGrid === 'function') {
+                        window.renderTiwalReviewGrid();
+                    }
+                    renderCardUndoButtons();
+                }, 80);
+
+                if (!undoneEntry && typeof showToast === 'function') {
+                    showToast('تم التراجع عن تسجيل السورة');
+                }
+            });
+
+            const doneBadge = Array.from(card.querySelectorAll('span, div')).find((el) =>
+                el.children.length === 0 && /أُنجزت اليوم|✓ مسجّل اليوم/.test((el.textContent || '').trim())
+            );
+
+            if (doneBadge && doneBadge.parentElement) {
+                doneBadge.parentElement.classList.add('flex-wrap', 'items-center', 'gap-1.5');
+                doneBadge.insertAdjacentElement('afterend', btn);
+            } else {
+                btn.classList.add('absolute', 'top-2', 'left-11', 'z-10');
+                card.prepend(btn);
             }
         });
+    }
 
-        // وضع الزر في أعلى البطاقة بجانب شارة الإنجاز دون مزاحمة دبوس التثبيت
-        const doneBadge = Array.from(card.querySelectorAll('span, div')).find((el) =>
-            el.children.length === 0 && /أُنجزت اليوم|✓ مسجّل اليوم/.test((el.textContent || '').trim())
-        );
-
-        if (doneBadge && doneBadge.parentElement) {
-            doneBadge.parentElement.classList.add('flex-wrap', 'items-center', 'gap-1.5');
-            doneBadge.insertAdjacentElement('afterend', btn);
-        } else {
-            btn.classList.add('absolute', 'top-2', 'left-11', 'z-10');
-            card.prepend(btn);
-        }
-    });
-}
-
-function recordBeforeLog(targetCard) {
-    const grid = document.getElementById('tiwalReviewCardsGrid');
-    const cards = grid ? Array.from(grid.querySelectorAll('div.bg-slate-950\\/90.rounded-xl')) : [];
-    const card = targetCard || cards[0];
-    if (!card) return;
-
-    const idx = Math.max(0, cards.indexOf(card));
-    const key = getCardKey(card, idx);
-    cardSnapshots.set(key, { snap: captureSnapshot() });
-    setTimeout(renderCardUndoButtons, 180);
-    setTimeout(renderCardUndoButtons, 500);
-}
-
-const origQuickLog = window.quickLogTiwalToday;
-if (typeof origQuickLog === 'function' && !origQuickLog._cardUndoHooked) {
-    window.quickLogTiwalToday = function (...args) {
-        const snap = captureSnapshot();
-        const res = origQuickLog.apply(this, args);
+    function recordBeforeLog(targetCard) {
         const grid = document.getElementById('tiwalReviewCardsGrid');
         const cards = grid ? Array.from(grid.querySelectorAll('div.bg-slate-950\\/90.rounded-xl')) : [];
-        const firstArg = args && args.length ? String(args[0]) : '';
-        const matched = cards.find((c) => firstArg && (c.textContent || '').includes(firstArg)) || cards[0];
-        if (matched) {
-            const key = getCardKey(matched, Math.max(0, cards.indexOf(matched)));
-            cardSnapshots.set(key, { snap });
-        }
+        const card = targetCard || cards[0];
+        if (!card) return;
+
+        const idx = Math.max(0, cards.indexOf(card));
+        const key = getCardKey(card, idx);
+        cardSnapshots.set(key, { snap: captureSnapshot() });
         setTimeout(renderCardUndoButtons, 180);
-        return res;
-    };
-    window.quickLogTiwalToday._cardUndoHooked = true;
-}
+        setTimeout(renderCardUndoButtons, 500);
+    }
 
-document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest('button') : null;
-    if (!btn || btn.hasAttribute('data-tiwal-card-undo')) return;
-    if (!/تسجيل اليوم/.test((btn.textContent || '').trim())) return;
+    const origQuickLog = window.quickLogTiwalToday;
+    if (typeof origQuickLog === 'function' && !origQuickLog._cardUndoHooked) {
+        window.quickLogTiwalToday = function (...args) {
+            const snap = captureSnapshot();
+            const res = origQuickLog.apply(this, args);
+            const grid = document.getElementById('tiwalReviewCardsGrid');
+            const cards = grid ? Array.from(grid.querySelectorAll('div.bg-slate-950\\/90.rounded-xl')) : [];
+            const firstArg = args && args.length ? String(args[0]) : '';
+            const matched = cards.find((c) => firstArg && (c.textContent || '').includes(firstArg)) || cards[0];
+            if (matched) {
+                const key = getCardKey(matched, Math.max(0, cards.indexOf(matched)));
+                cardSnapshots.set(key, { snap });
+            }
+            setTimeout(renderCardUndoButtons, 180);
+            return res;
+        };
+        window.quickLogTiwalToday._cardUndoHooked = true;
+    }
 
-    const card = btn.closest('div.bg-slate-950\\/90.rounded-xl');
-    if (!card) return;
-    recordBeforeLog(card);
-}, true);
+    document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!btn || btn.hasAttribute('data-tiwal-card-undo')) return;
+        if (!/تسجيل اليوم/.test((btn.textContent || '').trim())) return;
 
-const origRender = window.renderTiwalReviewGrid;
-if (typeof origRender === 'function' && !origRender._cardUndoRenderHooked) {
-    window.renderTiwalReviewGrid = function (...args) {
-        const res = origRender.apply(this, args);
-        requestAnimationFrame(renderCardUndoButtons);
-        setTimeout(renderCardUndoButtons, 100);
-        return res;
-    };
-    window.renderTiwalReviewGrid._cardUndoRenderHooked = true;
-}
+        const card = btn.closest('div.bg-slate-950\\/90.rounded-xl');
+        if (!card) return;
+        recordBeforeLog(card);
+    }, true);
 
-const section = document.getElementById('smartSecTiwal') || document.body;
-if (typeof MutationObserver === 'function' && section) {
-    const obs = new MutationObserver(() => {
-        requestAnimationFrame(renderCardUndoButtons);
-    });
-    obs.observe(section, { childList: true, subtree: true });
-}
+    const origRender = window.renderTiwalReviewGrid;
+    if (typeof origRender === 'function' && !origRender._cardUndoRenderHooked) {
+        window.renderTiwalReviewGrid = function (...args) {
+            const res = origRender.apply(this, args);
+            requestAnimationFrame(renderCardUndoButtons);
+            setTimeout(renderCardUndoButtons, 100);
+            return res;
+        };
+        window.renderTiwalReviewGrid._cardUndoRenderHooked = true;
+    }
 
-renderCardUndoButtons();
+    const section = document.getElementById('smartSecTiwal') || document.body;
+    if (typeof MutationObserver === 'function' && section) {
+        const obs = new MutationObserver(() => {
+            requestAnimationFrame(renderCardUndoButtons);
+        });
+        obs.observe(section, { childList: true, subtree: true });
+    }
+
+    renderCardUndoButtons();
 })();
 
 (() => {
@@ -14303,7 +14302,6 @@ renderCardUndoButtons();
         try {
             localStorage.setItem(key, JSON.stringify(payload));
         } catch (err) {
-            // إذا امتلأ التخزين، احذف أقدم لقطة ثم أعد المحاولة مرة واحدة
             const idx = readIndex();
             const oldest = idx.pop();
             if (oldest && oldest.key) {
@@ -14401,7 +14399,6 @@ renderCardUndoButtons();
         return true;
     };
 
-    // التقاط تلقائي قبل أي زر/إجراء يخص «بدء من جديد» أو إعادة الضبط
     document.addEventListener('click', (e) => {
         const el = e.target && e.target.closest ? e.target.closest('button, [role="button"]') : null;
         if (!el) return;
@@ -14446,65 +14443,78 @@ renderCardUndoButtons();
     if (sec && typeof MutationObserver === 'function') {
         new MutationObserver(mountRestoreBtn).observe(sec, { childList: true, subtree: true });
     }
+})();
 
-    (() => {
-    function compactTiwalSummaryToThree() {
-        const sec = document.getElementById('smartSecTiwal');
-        if (!sec || sec.dataset.tiwalSummary3Done === '1') return;
+(() => {
+    const JUMP_KEY = 'mutqinan_tiwal_active_jump_v1';
+    const normDigits = (s) => String(s ?? '').replace(/[٠-٩]/g, (d) => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]);
 
-        const cards = Array.from(sec.querySelectorAll('div')).filter((el) => {
-            const txt = (el.textContent || '').trim();
-            return (
-                el.children.length <= 4 &&
-                /السور المجدولة|نافذة الأمان|إجمالي تكرار السور|ختمات القرآن/.test(txt) &&
-                txt.length < 180
-            );
-        });
-
-        // إبقاء العناصر الورقية فقط (غير الحاوية الكبرى)
-        const leafCards = cards.filter(
-            (el) => !cards.some((other) => other !== el && el.contains(other))
-        );
-        if (leafCards.length < 4) return;
-
-        const scheduledCard = leafCards.find((el) => /السور المجدولة/.test(el.textContent || ''));
-        const windowCard = leafCards.find((el) => /نافذة الأمان/.test(el.textContent || ''));
-        const repeatCard = leafCards.find((el) => /إجمالي تكرار السور/.test(el.textContent || ''));
-        const khatmaCard = leafCards.find((el) => /ختمات القرآن/.test(el.textContent || ''));
-
-        if (!scheduledCard || !windowCard || !repeatCard || !khatmaCard) return;
-
-        const khatmaText = (khatmaCard.textContent || '').replace(/\s+/g, ' ').trim();
-        const subNote = document.createElement('div');
-        subNote.className = 'mt-1 text-[11px] text-slate-400 font-medium';
-        subNote.textContent = khatmaText;
-        repeatCard.appendChild(subNote);
-
-        khatmaCard.remove();
-
-        const parentGrid = scheduledCard.parentElement;
-        if (parentGrid) {
-            parentGrid.classList.remove('grid-cols-2', 'md:grid-cols-4', 'lg:grid-cols-4');
-            parentGrid.classList.add('grid-cols-1', 'sm:grid-cols-3');
+    function refreshReaderBookmarkUI(surahNum, verseNum) {
+        const fnNames = [
+            'renderQuranBookmark',
+            'updateBookmarkUI',
+            'highlightBookmarkedAyah',
+            'renderSurahVerses',
+            'renderReader',
+            'openQuranAt'
+        ];
+        for (const name of fnNames) {
+            if (typeof window[name] === 'function') {
+                try { window[name](Number(surahNum), Number(verseNum)); } catch (_) {}
+            }
         }
 
-        sec.dataset.tiwalSummary3Done = '1';
+        setTimeout(() => {
+            window.dispatchEvent(new CustomEvent('quran:bookmark-updated', {
+                detail: { surah: Number(surahNum), ayah: Number(verseNum) }
+            }));
+        }, 250);
     }
 
-    setTimeout(compactTiwalSummaryToThree, 250);
-    const sec = document.getElementById('smartSecTiwal');
-    if (sec && typeof MutationObserver === 'function') {
-        const obs = new MutationObserver(() => {
-            if (sec.dataset.tiwalSummary3Done !== '1') {
-                compactTiwalSummaryToThree();
+    function setExactQuranBookmark(surahNum, verseNum) {
+        if (!surahNum || !verseNum) return;
+        localStorage.setItem('quran_bookmark_surah', String(surahNum));
+        localStorage.setItem('quran_bookmark_ayah', String(verseNum));
+        localStorage.setItem('quran_last_surah', String(surahNum));
+        refreshReaderBookmarkUI(surahNum, verseNum);
+    }
+
+    function parseJump(btn) {
+        const card = btn.closest('div.bg-slate-950\\/90, div[class*="rounded-xl"]') || btn.parentElement;
+        let text = (card?.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!/آية/.test(text)) {
+            let cur = btn;
+            for (let i = 0; i < 6 && cur; i++) {
+                text = (cur.textContent || '').replace(/\s+/g, ' ').trim();
+                if (/آية/.test(text) && /\d+\.\s*[^\s]+/.test(text)) break;
+                cur = cur.parentElement;
             }
-        });
-        obs.observe(sec, { childList: true, subtree: true });
+        }
+        const nText = normDigits(text);
+        const surahNum = Number((nText.match(/(\d+)\s*\./) || [])[1] || 0) || null;
+        const range = nText.match(/آية\s*(\d+)\s*(?:←|->|-|إلى)\s*(\d+)/);
+        return {
+            surahNum,
+            fromVerse: range ? Number(range[1]) : null,
+            toVerse: range ? Number(range[2]) : null
+        };
     }
-})();
 
-})();
+    function syncFromButton(btn) {
+        const meta = parseJump(btn);
+        try { localStorage.setItem(JUMP_KEY, JSON.stringify(meta)); } catch (_) {}
+        if (meta.surahNum && meta.toVerse) {
+            setExactQuranBookmark(meta.surahNum, meta.toVerse);
+        }
+    }
 
+    document.addEventListener('click', (e) => {
+        const btn = e.target && e.target.closest ? e.target.closest('#smartSecTiwal button') : null;
+        if (!btn) return;
+        if (!/انتقال/.test((btn.textContent || '').trim())) return;
+        syncFromButton(btn);
+    }, true);
+})();
 </script>
 <script>
     // =========================================================
