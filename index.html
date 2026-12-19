@@ -12700,6 +12700,14 @@ ${window.location.href}`;
             const streaksMap = computeStreaks(enrichedSurahs, today);
             const now = Date.now();
 
+            const stabilityMetaMap = {
+                start:  { label: 'بداية',      cls: 'bg-slate-900 text-slate-300 border-slate-700/80' },
+                mid:    { label: 'تمكين',      cls: 'bg-blue-950/85 text-blue-200 border-blue-500/40' },
+                firm:   { label: 'رسوخ',       cls: 'bg-emerald-950/85 text-emerald-200 border-emerald-500/40' },
+                near:   { label: 'على أعتاب',  cls: 'bg-cyan-950/85 text-cyan-200 border-cyan-500/40' },
+                master: { label: 'متقن',       cls: 'bg-teal-950/85 text-teal-200 border-teal-500/40' }
+            };
+
             if (!visibleSurahs.length) {
                 container.innerHTML = '<div class="col-span-full bg-slate-950/90 border border-slate-800 rounded-xl p-5 text-center text-xs text-slate-400">لا توجد سور مطابقة للفلتر أو البحث الحالي.</div>';
             } else {
@@ -12718,6 +12726,7 @@ ${window.location.href}`;
                                 ? `اكتمل ورد اليوم (${plannedStartVerse} ← ${requiredEndVerse}) — يُستكمل غداً`
                                 : `مهمة اليوم: آية ${nextUnreviewedVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${remainingVersesInPlan} آية)</span>`));
                     const agoText = (daysAgo === null) ? 'بانتظار أول سجل' : (daysAgo === 0 ? 'مُحدّث اليوم' : `مضى ${formatArabicDays(daysAgo, { singleAsOneWord: true })}`);
+                    const stabilityMeta = stabilityMetaMap[getStabilityKey(surah.repeatCount)] || stabilityMetaMap.start;
                     const statusBadge = doneToday
                         ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 border border-emerald-500/40">أُنجزت اليوم</span>'
                         : (hasAccumulated
@@ -12740,6 +12749,7 @@ ${window.location.href}`;
                                     <div class="font-black text-sm text-white">${surah.num}. ${surah.name} <span class="text-[11px] text-slate-400 font-normal">(${surah.total} آية)</span></div>
                                     <div class="flex flex-wrap items-center gap-1.5">
                                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-900 text-slate-300 border border-slate-700/80">تكرار: ${surah.repeatCount}</span>
+                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border shrink-0 whitespace-nowrap ${stabilityMeta.cls}">${stabilityMeta.label}</span>
                                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 whitespace-nowrap ${streakClass}">${streakDays > 0 ? `ثبات: ${streakDays} ${streakDays === 1 ? 'يوم' : 'أيام'}` : 'ثبات: متوقف'}</span>
                                         ${statusBadge}
                                         ${showUndo ? `<button type="button" data-undo-surah-id="${surah.id}" data-undo-surah-name="${escapeHtmlAttr(surah.name)}" class="px-2 py-0.5 rounded-md border border-amber-400/60 bg-amber-400/15 text-amber-200 hover:bg-amber-400 hover:text-slate-950 text-[10px] font-black transition shrink-0 whitespace-nowrap">↩ تراجع</button>` : ''}
