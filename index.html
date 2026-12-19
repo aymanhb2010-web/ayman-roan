@@ -11416,6 +11416,50 @@ ${window.location.href}`;
     <div id="tiwalReviewCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 </section>
 
+<section id="smartSecSync" class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 shadow-xl space-y-4">
+                    <div class="border-b border-slate-800 pb-3">
+                        <div class="smart-title-glow-amber inline-block mb-1">
+                            <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5">
+                                <h3 class="font-black text-base md:text-lg text-amber-400 flex items-center gap-2">
+                                    <span>🔐</span> 4. كود المزامنة السريع (6 أرقام)
+                                </h3>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-1">انقل سجلاتك وأوسمتك وعلامة التوقف وإعداداتك بين الجوال والكمبيوتر برمز مؤقت صالح لـ 10 دقائق ويُحذف تلقائياً فور الاسترداد</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <!-- توليد الرمز -->
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
+                            <h4 class="text-sm font-bold text-emerald-400">📤 إرسال بيانات هذا الجهاز (توليد رمز)</h4>
+                            <button onclick="generateQuickSyncCode()" id="btnGenSyncCode" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs py-2.5 px-4 rounded-xl shadow transition">
+                                توليد كود المزامنة (6 أرقام)
+                            </button>
+                            <div id="generatedSyncCodeBox" class="hidden text-center bg-slate-900 border border-emerald-500/40 rounded-xl p-3 space-y-2">
+                                <span class="text-[11px] text-slate-400 block">أدخل هذا الرمز في الجهاز الآخر خلال 10 دقائق:</span>
+                                <div id="generatedSyncCodeVal" class="text-3xl font-black tracking-[0.35em] text-amber-300 select-all py-1" dir="ltr">------</div>
+                                <div class="flex items-center justify-center gap-2">
+                                    <button type="button" onclick="copyGeneratedSyncCode()" id="btnCopySyncCode" class="bg-slate-800 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/40 text-xs font-bold px-3.5 py-1.5 rounded-lg transition">
+                                        📋 نسخ الكود
+                                    </button>
+                                </div>
+                                <span id="generatedSyncCodeTimer" class="text-[11px] text-cyan-400 font-bold block">صالح لمدة 10:00 دقائق</span>
+                            </div>
+                        </div>
+
+                        <!-- استرداد الرمز -->
+                        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
+                            <h4 class="text-sm font-bold text-cyan-400">📥 استرداد البيانات من جهاز آخر</h4>
+                            <div class="flex items-center gap-2">
+                                <input type="text" id="redeemSyncCodeInput" maxlength="6" inputmode="numeric" dir="ltr" onkeydown="if(event.key==='Enter') redeemQuickSyncCode()" placeholder="أدخل الرمز (6 أرقام)..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-amber-300 font-black tracking-widest text-sm focus:outline-none focus:border-cyan-500" aria-label="رمز المزامنة">
+                                <button onclick="redeemQuickSyncCode()" id="btnRedeemSyncCode" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs py-2.5 px-4 rounded-xl shadow transition shrink-0">
+                                    استرداد وحذف الكود
+                                </button>
+                            </div>
+                            <p id="redeemSyncStatus" class="text-[11px] text-slate-400">سيتم دمج/استعادة السجلات وعلامة التوقف والاسم تلقائياً وحذف الرمز من السحابة فوراً.</p>
+                        </div>
+                    </div>
+                </section>
+
 <script>
 window.tiwalStabilityFilter = window.tiwalStabilityFilter || 'all';
 window.getTiwalStabilityKey = window.getTiwalStabilityKey || function (repeatCount) {
