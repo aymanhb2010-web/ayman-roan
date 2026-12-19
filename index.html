@@ -13239,6 +13239,9 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             bar.querySelectorAll('[data-tiwal-live-filter]').forEach((btn) => {
                 btn.addEventListener('click', () => {
                     activeFilter = btn.getAttribute('data-tiwal-live-filter') || 'all';
+                    if (activeFilter !== 'all') {
+                        window.tiwalStatusFilter = 'all';
+                    }
                     persistFilterState();
                     applyTiwalFilters();
                 });
@@ -13258,6 +13261,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 clearBtn.addEventListener('click', () => {
                     activeFilter = 'all';
                     searchQuery = '';
+                    window.tiwalStatusFilter = 'all';
                     const inp = document.getElementById('tiwalLiveSearchInput');
                     if (inp) inp.value = '';
                     persistFilterState();
@@ -13300,7 +13304,12 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
         isApplying = true;
         try {
-            const statusFilter = window.tiwalStatusFilter || 'all';
+            const rawStatusFilter = window.tiwalStatusFilter || 'all';
+            const statusFilter = (rawStatusFilter === 'done' || rawStatusFilter === 'remaining')
+                ? rawStatusFilter
+                : 'all';
+            const effectiveStatusFilter = (activeFilter === 'all') ? statusFilter : 'all';
+
             const counts = {
                 all: cards.length,
                 accumulated: 0,
@@ -13321,7 +13330,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 if (meta.hasNote) counts.notes++;
 
                 const cardStatus = meta.isDone ? 'done' : 'remaining';
-                const statusMatch = (statusFilter === 'all') || (statusFilter === cardStatus);
+                const statusMatch = (effectiveStatusFilter === 'all') || (effectiveStatusFilter === cardStatus);
                 const show = matchesActiveFilter(meta) && statusMatch;
                 card.classList.remove('hidden');
                 if (show) {
