@@ -12674,12 +12674,29 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 : surah.total;
 
             const totalRequiredInPlan = Math.max(1, requiredEndVerse - plannedStartVerse + 1);
+
+            // حساب اكتمال مهمة اليوم بناءً على النطاق الفعلي الذي بدأ عنده اليوم (1..anchorVerse أو plannedStartVerse..requiredEndVerse)
+            const taskStartVerse = surah.reviewedTodayInEntries && anchorVerse > 0
+                ? Math.max(1, Math.min(anchorVerse, surah.todayMaxReviewedVerse || anchorVerse))
+                : plannedStartVerse;
+            const taskEndVerse = surah.reviewedTodayInEntries && anchorVerse > 0
+                ? Math.min(surah.total, Math.max(taskStartVerse, anchorVerse))
+                : requiredEndVerse;
+            const taskRequiredCount = Math.max(1, taskEndVerse - taskStartVerse + 1);
+
             const coveredVersesToday = surah.reviewedTodayInEntries
-                ? computeCoveredVersesInRange(surah.todayReviewSet, plannedStartVerse, requiredEndVerse)
+                ? Math.max(
+                    computeCoveredVersesInRange(surah.todayReviewSet, plannedStartVerse, requiredEndVerse),
+                    anchorVerse > 0 ? computeCoveredVersesInRange(surah.todayReviewSet, 1, anchorVerse) : 0
+                )
                 : 0;
 
             const completedFullSurahToday = surah.reviewedTodayInEntries && (surah.todayReviewSet.size >= surah.total);
-            const doneToday = completedFullSurahToday || (coveredVersesToday >= totalRequiredInPlan);
+            const completedPartialTaskToday = surah.reviewedTodayInEntries
+                && anchorVerse > 0
+                && surah.todayReviewSet.size >= taskRequiredCount
+                && surah.todayMaxReviewedVerse >= anchorVerse;
+            const doneToday = completedFullSurahToday || completedPartialTaskToday || (coveredVersesToday >= totalRequiredInPlan);
 
             if (completedFullSurahToday && info.anchorVerse !== 0) {
                 info.anchorVerse = 0;
@@ -12747,7 +12764,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             if (!assignedTasks.length) {
                 planBox.innerHTML = `
                     <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="font-bold text-emerald-300">✅ أُنجزت جميع مهام الطوال المجدولة لليوم — تبدأ الدورات الجديدة غداً من الآية 1</span>
+                        <span class="font-bold text-emerald-300">✅ أُنجزت جميع مهام الطوال المجدولة لليوم — تبدأ المهام الجديدة غداً (دورة جديدة للمكتملة وتكملة للبقية)</span>
                         <span class="text-slate-400">نافذة الأمان: ${thresholdPhrase}</span>
                     </div>
                 `;
@@ -12894,7 +12911,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             const taskLine = completedFullSurahToday
                 ? 'اكتملت السورة في السجلات — تبدأ دورة جديدة غداً من الآية 1'
                 : (doneToday
-                    ? `اكتمل ورد اليوم في السجلات (${plannedStartVerse} ← ${requiredEndVerse})`
+                    ? `اكتمل ورد اليوم في السجلات — تبدأ التكملة التالية غداً من الآية ${plannedStartVerse}`
                     : (coveredVersesToday > 0
                         ? `سُجّل اليوم ${coveredVersesToday}/${totalRequiredInPlan} — المتبقي: ${nextUnreviewedVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${remainingVersesInPlan} آية)</span>`
                         : `${taskPrefix}: آية ${plannedStartVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${totalRequiredInPlan} آية)</span>`));
@@ -13134,19 +13151,25 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
     function getCardMeta(cardEl) {
         const titleText = (cardEl.querySelector('.font-black, [class*="font-black"]')?.textContent || '').trim();
         const badgeEl = Array.from(cardEl.querySelectorAll('span')).find((sp) =>
-            /متراكم|متبقٍ|مهمة اليوم|أُنجزت|مُجدولة/.test((sp.textContent || '').trim())
+            /متراكم|متبقٍ|مهمة اليوم|أُنجزت|مُجدولة|مسجّل اليوم/.test((sp.textContent || '').trim())
         );
         const badgeText = (badgeEl?.textContent || '').trim();
+        const fullText = (cardEl.textContent || '').trim();
         const noteVal = (cardEl.querySelector('input[id^="tiwalNoteInput_"]')?.value || '').trim();
+
+        const isAccumulated = /متراكم/.test(badgeText);
+        const isRemaining = /متبقٍ/.test(badgeText);
+        const isDone = /أُنجزت|مسجّل اليوم/.test(badgeText) || /اكتمل ورد اليوم|اكتملت السورة/.test(fullText);
+        const isToday = !isDone && !isAccumulated && !isRemaining && (/مهمة اليوم|مُجدولة/.test(badgeText) || /مهمة اليوم/.test(fullText));
 
         return {
             titleText,
             badgeText,
             hasNote: noteVal.length > 0,
-            isAccumulated: /متراكم/.test(badgeText),
-            isRemaining: /متبقٍ/.test(badgeText),
-            isToday: /مهمة اليوم/.test(badgeText),
-            isDone: /أُنجزت/.test(badgeText)
+            isAccumulated,
+            isRemaining,
+            isToday,
+            isDone
         };
     }
 
@@ -13178,6 +13201,95 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         return bar;
     }
 
+    function syncFilterBarUi(bar, counts) {
+        if (!bar) return;
+
+        if (!bar.dataset.tiwalBuilt) {
+            bar.dataset.tiwalBuilt = '1';
+            const buttonsHtml = FILTERS.map((f) => `
+                <button
+                    type="button"
+                    data-tiwal-live-filter="${f.key}"
+                    class="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500"
+                >
+                    ${f.label} <span data-filter-count="${f.key}" class="opacity-80">(0)</span>
+                </button>
+            `).join('');
+
+            bar.innerHTML = `
+                <div class="flex flex-wrap items-center gap-1.5">${buttonsHtml}</div>
+                <div class="flex items-center gap-2">
+                    <input
+                        id="tiwalLiveSearchInput"
+                        type="text"
+                        value="${escapeHtmlAttr(searchQuery)}"
+                        placeholder="بحث بالاسم أو الرقم..."
+                        class="bg-slate-900 border border-slate-700 focus:border-cyan-500/60 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none w-44"
+                    />
+                    <button
+                        type="button"
+                        id="tiwalClearFilterBtn"
+                        class="hidden text-xs font-bold px-2.5 py-1.5 rounded-lg border bg-slate-800 text-slate-200 border-slate-600 hover:bg-slate-700"
+                    >
+                        مسح
+                    </button>
+                </div>
+            `;
+
+            bar.querySelectorAll('[data-tiwal-live-filter]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    activeFilter = btn.getAttribute('data-tiwal-live-filter') || 'all';
+                    persistFilterState();
+                    applyTiwalFilters();
+                });
+            });
+
+            const searchInput = document.getElementById('tiwalLiveSearchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    searchQuery = e.target.value || '';
+                    persistFilterState();
+                    applyTiwalFilters();
+                });
+            }
+
+            const clearBtn = document.getElementById('tiwalClearFilterBtn');
+            if (clearBtn) {
+                clearBtn.addEventListener('click', () => {
+                    activeFilter = 'all';
+                    searchQuery = '';
+                    const inp = document.getElementById('tiwalLiveSearchInput');
+                    if (inp) inp.value = '';
+                    persistFilterState();
+                    applyTiwalFilters();
+                });
+            }
+        }
+
+        const inactiveCls = ['bg-slate-900', 'text-slate-300', 'border-slate-700', 'hover:border-slate-500'];
+        FILTERS.forEach((f) => {
+            const btn = bar.querySelector(`[data-tiwal-live-filter="${f.key}"]`);
+            const cnt = bar.querySelector(`[data-filter-count="${f.key}"]`);
+            if (cnt) cnt.textContent = `(${counts[f.key] ?? 0})`;
+            if (btn) {
+                const activeClasses = f.active.split(/\s+/);
+                const allPossible = [...inactiveCls, ...activeClasses];
+                btn.classList.remove(...allPossible);
+                btn.classList.add(...(activeFilter === f.key ? activeClasses : inactiveCls));
+            }
+        });
+
+        const searchInput = document.getElementById('tiwalLiveSearchInput');
+        if (searchInput && document.activeElement !== searchInput && searchInput.value !== searchQuery) {
+            searchInput.value = searchQuery;
+        }
+
+        const clearBtn = document.getElementById('tiwalClearFilterBtn');
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', !(activeFilter !== 'all' || searchQuery));
+        }
+    }
+
     function applyTiwalFilters() {
         if (isApplying) return;
         const gridEl = document.getElementById('tiwalReviewCardsGrid');
@@ -13188,10 +13300,6 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
         isApplying = true;
         try {
-            const activeSearch = document.activeElement && document.activeElement.id === 'tiwalLiveSearchInput';
-            const selStart = activeSearch ? document.activeElement.selectionStart : null;
-            const selEnd = activeSearch ? document.activeElement.selectionEnd : null;
-
             const statusFilter = window.tiwalStatusFilter || 'all';
             const counts = {
                 all: cards.length,
@@ -13241,78 +13349,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             }
 
             const bar = ensureFilterBar(gridEl);
-            if (bar) {
-                const buttonsHtml = FILTERS.map((f) => {
-                    const isActive = activeFilter === f.key;
-                    const cls = isActive
-                        ? f.active
-                        : 'bg-slate-900 text-slate-300 border-slate-700 hover:border-slate-500';
-                    return `
-                        <button
-                            type="button"
-                            data-tiwal-live-filter="${f.key}"
-                            class="text-xs font-bold px-2.5 py-1.5 rounded-lg border transition ${cls}"
-                        >
-                            ${f.label} <span class="opacity-80">(${counts[f.key] ?? 0})</span>
-                        </button>
-                    `;
-                }).join('');
-
-                bar.innerHTML = `
-                    <div class="flex flex-wrap items-center gap-1.5">${buttonsHtml}</div>
-                    <div class="flex items-center gap-2">
-                        <input
-                            id="tiwalLiveSearchInput"
-                            type="text"
-                            value="${escapeHtmlAttr(searchQuery)}"
-                            placeholder="بحث بالاسم أو الرقم..."
-                            class="bg-slate-900 border border-slate-700 focus:border-cyan-500/60 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 placeholder-slate-500 outline-none w-44"
-                        />
-                        ${(activeFilter !== 'all' || searchQuery) ? `
-                            <button
-                                type="button"
-                                id="tiwalClearFilterBtn"
-                                class="text-xs font-bold px-2.5 py-1.5 rounded-lg border bg-slate-800 text-slate-200 border-slate-600 hover:bg-slate-700"
-                            >
-                                مسح
-                            </button>
-                        ` : ''}
-                    </div>
-                `;
-
-                bar.querySelectorAll('[data-tiwal-live-filter]').forEach((btn) => {
-                    btn.addEventListener('click', () => {
-                        activeFilter = btn.getAttribute('data-tiwal-live-filter') || 'all';
-                        persistFilterState();
-                        applyTiwalFilters();
-                    });
-                });
-
-                const searchInput = document.getElementById('tiwalLiveSearchInput');
-                if (searchInput) {
-                    searchInput.addEventListener('input', (e) => {
-                        searchQuery = e.target.value || '';
-                        persistFilterState();
-                        applyTiwalFilters();
-                    });
-                    if (activeSearch && typeof searchInput.focus === 'function') {
-                        searchInput.focus();
-                        if (selStart !== null && selEnd !== null && typeof searchInput.setSelectionRange === 'function') {
-                            try { searchInput.setSelectionRange(selStart, selEnd); } catch (e) {}
-                        }
-                    }
-                }
-
-                const clearBtn = document.getElementById('tiwalClearFilterBtn');
-                if (clearBtn) {
-                    clearBtn.addEventListener('click', () => {
-                        activeFilter = 'all';
-                        searchQuery = '';
-                        persistFilterState();
-                        applyTiwalFilters();
-                    });
-                }
-            }
+            syncFilterBarUi(bar, counts);
         } finally {
             isApplying = false;
         }
