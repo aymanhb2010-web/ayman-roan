@@ -4873,7 +4873,7 @@ ayahs.forEach((ayah, index) => {
              </span>
              <span class="text-lg mx-1 px-2 border rounded-full inline-block min-w-[35px] text-center font-['Cairo'] shadow-sm cursor-pointer hover:scale-110 transition-transform ${markerColor}" onclick="toggleBookmark(${surahNumber}, ${ayah.numberInSurah})" title="${t.btnBookmark || 'إضافة/إزالة علامة توقف'}">
                 ${ayah.numberInSurah}
-             </span> `;
+             </span><button type="button" data-error-surah="${surahNumber}" data-error-verse="${ayah.numberInSurah}" onclick="event.stopPropagation(); recordVerseError(${surahNumber}, (document.getElementById('quranReaderSurahSelect')?.selectedOptions?.[0]?.textContent || '').replace(/^\d+\.\s*/, '').trim() || 'سورة ' + ${surahNumber}, ${ayah.numberInSurah}, 1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700/70 hover:text-rose-200 align-middle" title="تسجيل خطأ على هذه الآية">+ خطأ</button> `;
 
     if (tafsirData && tafsirData.code === 200) {
         const tafsirTextStr = tafsirData.data.ayahs[index].text;
@@ -11416,6 +11416,47 @@ ${window.location.href}`;
     <div id="tiwalReviewCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
 </section>
 
+<!-- سجل أخطاء المراجعة والآيات المحتاجة للتكرار (قبل كود المزامنة) -->
+<section id="smartSecVerseErrors" class="bg-slate-900 border border-rose-500/30 rounded-2xl p-5 shadow-xl space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+        <div>
+            <h3 class="font-black text-sm sm:text-base text-rose-300 flex items-center gap-2">
+                <span>⚠️</span> سجل أخطاء المراجعة والآيات المحتاجة للتكرار
+            </h3>
+            <p class="text-xs text-slate-400 mt-1">يُحدّث تلقائياً عند تسجيل خطأ أثناء المراجعة، ويُبرز الآيات التي تجاوزت حد التكرار</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" id="verseErrorsHeavyOnlyBtn" onclick="toggleVerseErrorsHeavyOnly()" class="px-2.5 py-1.5 rounded-lg border border-rose-500/40 bg-rose-950/60 text-rose-200 hover:bg-rose-900/70 transition">
+                المتعثرة فقط
+            </button>
+            <label class="inline-flex items-center gap-1.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-slate-300">
+                <span>حد التكرار:</span>
+                <input id="verseErrorThresholdInput" type="number" min="1" max="50" value="3" onchange="setVerseErrorThreshold(this.value)" class="w-14 bg-slate-900 border border-slate-700 rounded px-1.5 py-0.5 text-center text-rose-200 outline-none">
+            </label>
+            <button type="button" onclick="clearAllVerseErrors()" class="px-2.5 py-1.5 rounded-lg border border-slate-700 bg-slate-950 text-slate-300 hover:border-rose-400/60 transition">
+                تصفير السجل
+            </button>
+        </div>
+    </div>
+
+    <div id="verseErrorsSummaryBar" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+
+    <div class="overflow-x-auto bg-slate-950/90 border border-slate-800 rounded-xl">
+        <table class="w-full text-right">
+            <thead>
+                <tr class="border-b border-slate-800 text-[11px] text-slate-400">
+                    <th class="py-2 px-3">السورة</th>
+                    <th class="py-2 px-3">الآية</th>
+                    <th class="py-2 px-3">عدد الأخطاء</th>
+                    <th class="py-2 px-3">آخر خطأ</th>
+                    <th class="py-2 px-3">إجراء</th>
+                </tr>
+            </thead>
+            <tbody id="verseErrorsTableBody"></tbody>
+        </table>
+    </div>
+</section>
+
 <section id="smartSecSync" class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 shadow-xl space-y-4">
                     <div class="border-b border-slate-800 pb-3">
                         <div class="smart-title-glow-amber inline-block mb-1">
@@ -11700,8 +11741,6 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             try { window.showToast(message); return; } catch (_) {}
         }
     }
-
-    const TIWAL_JUMP_TTL_MS = 10000;
 
     function clearPendingTiwalJump() {
         window.__tiwalPendingJump = null;
@@ -13183,7 +13222,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
     });
 
     document.addEventListener('click', (ev) => {
-        if (ev && ev.target && ev.target.closest('#tiwalActionsToolbar')) return;
+        if (ev && ev.target && (ev.target.closest('#tiwalActionsToolbar') || ev.target.closest('#smartSecVerseErrors'))) return;
         const target = ev && ev.target ? ev.target.closest('button, [onclick], [data-open-smart], #smartSecTiwal') : null;
         if (target) {
             setTimeout(syncTiwalOnInteraction, 40);
@@ -13194,6 +13233,9 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         if (!ev || !ev.key) return;
         if (ev.key.includes('entries') || ev.key.includes('mutafallit') || ev.key.includes('khatmah')) {
             syncTiwalOnInteraction();
+        }
+        if (ev.key === 'mutqinan_verse_errors_v1' || ev.key === 'mutqinan_verse_error_threshold_v1') {
+            if (typeof window.renderVerseErrorsSection === 'function') window.renderVerseErrorsSection();
         }
     });
 
@@ -14320,6 +14362,8 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         'mutqinan_tiwal_planner_v1',
         'mutqinan_tiwal_days_v1',
         'mutqinan_tiwal_goal_unit_v1',
+        'mutqinan_verse_errors_v1',
+        'mutqinan_verse_error_threshold_v1',
         'mutanafisun_synced_review',
         'mutanafisun_synced_khatmat'
     ];
@@ -14456,6 +14500,9 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             }
             if (typeof renderTiwalReviewGrid === 'function') {
                 try { renderTiwalReviewGrid(); } catch (_) {}
+            }
+            if (typeof window.renderVerseErrorsSection === 'function') {
+                try { window.renderVerseErrorsSection(); } catch (_) {}
             }
             if (typeof showToast === 'function') {
                 showToast(`تم استرجاع اللقطة (${payload.label || targetKey})`);
@@ -14600,6 +14647,211 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         if (!/انتقال/.test((btn.textContent || '').trim())) return;
         syncFromButton(btn);
     }, true);
+})();
+
+/* إدارة سجل أخطاء المراجعة والآيات المحتاجة للتكرار */
+(() => {
+    const ERR_KEY = 'mutqinan_verse_errors_v1';
+    const THR_KEY = 'mutqinan_verse_error_threshold_v1';
+    let heavyOnly = false;
+
+    function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadMap() {
+        try {
+            const raw = localStorage.getItem(ERR_KEY);
+            const obj = raw ? JSON.parse(raw) : {};
+            return obj && typeof obj === 'object' ? obj : {};
+        } catch (_) {
+            return {};
+        }
+    }
+
+    function saveMap(map) {
+        try { localStorage.setItem(ERR_KEY, JSON.stringify(map)); } catch (_) {}
+    }
+
+    function getThreshold() {
+        try {
+            const n = parseInt(localStorage.getItem(THR_KEY) || '3', 10);
+            return Number.isFinite(n) && n >= 1 ? n : 3;
+        } catch (_) {
+            return 3;
+        }
+    }
+
+    function esc(s) {
+        return String(s || '').replace(/[&<>"']/g, (c) => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+    }
+
+    window.setVerseErrorThreshold = function (val) {
+        const n = Math.max(1, Math.min(50, parseInt(val, 10) || 3));
+        try { localStorage.setItem(THR_KEY, String(n)); } catch (_) {}
+        syncVerseErrorButtons();
+        renderVerseErrorsSection();
+    };
+
+    window.toggleVerseErrorsHeavyOnly = function () {
+        heavyOnly = !heavyOnly;
+        const btn = document.getElementById('verseErrorsHeavyOnlyBtn');
+        if (btn) {
+            btn.className = heavyOnly
+                ? 'px-2.5 py-1.5 rounded-lg border border-rose-400 bg-rose-700 text-white font-bold transition'
+                : 'px-2.5 py-1.5 rounded-lg border border-rose-500/40 bg-rose-950/60 text-rose-200 hover:bg-rose-900/70 transition';
+        }
+        renderVerseErrorsSection();
+    };
+
+    window.recordVerseError = function (surahNum, surahName, verseNum, delta = 1) {
+        const sNum = Number(surahNum) || 0;
+        const vNum = Number(verseNum) || 0;
+        if (!sNum || !vNum) return;
+
+        const map = loadMap();
+        const key = `${sNum}:${vNum}`;
+        const cur = map[key] || {
+            surahNum: sNum,
+            surahName: surahName || `سورة ${sNum}`,
+            verse: vNum,
+            count: 0,
+            lastErrorDate: ''
+        };
+
+        cur.count = Math.max(0, (Number(cur.count) || 0) + Number(delta || 1));
+        cur.lastErrorDate = todayStr();
+
+        if (cur.count === 0) delete map[key];
+        else map[key] = cur;
+
+        saveMap(map);
+        syncVerseErrorButtons(sNum);
+        renderVerseErrorsSection();
+    };
+
+    window.markVerseErrorFixed = function (key) {
+        const map = loadMap();
+        if (!map[key]) return;
+        delete map[key];
+        saveMap(map);
+        syncVerseErrorButtons();
+        renderVerseErrorsSection();
+    };
+
+    window.clearAllVerseErrors = function () {
+        if (!confirm('تصفير سجل أخطاء المراجعة بالكامل؟')) return;
+        saveMap({});
+        syncVerseErrorButtons();
+        renderVerseErrorsSection();
+    };
+
+    function syncVerseErrorButtons(targetSurahNum) {
+        const map = loadMap();
+        const thr = getThreshold();
+        document.querySelectorAll('[data-error-verse]').forEach((btn) => {
+            const sNum = Number(btn.getAttribute('data-error-surah') || 0);
+            if (targetSurahNum && sNum && sNum !== targetSurahNum) return;
+            const vNum = Number(btn.getAttribute('data-error-verse') || 0);
+            const rec = map[`${sNum}:${vNum}`];
+            const cnt = rec ? Number(rec.count || 0) : 0;
+            const needsRepeat = cnt >= thr;
+
+            btn.textContent = cnt > 0 ? `⚠️ ${cnt}` : '+ خطأ';
+            btn.className = needsRepeat
+                ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-500/70'
+                : cnt > 0
+                    ? 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/50'
+                    : 'text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700/70 hover:text-rose-200';
+        });
+    }
+
+    function renderVerseErrorsSection() {
+        const thr = getThreshold();
+        const thrInp = document.getElementById('verseErrorThresholdInput');
+        if (thrInp && document.activeElement !== thrInp) thrInp.value = String(thr);
+
+        const map = loadMap();
+        const allRows = Object.entries(map)
+            .map(([key, v]) => Object.assign({ key }, v))
+            .filter((x) => Number(x.count || 0) > 0)
+            .sort((a, b) => (b.count - a.count) || (a.surahNum - b.surahNum) || (a.verse - b.verse));
+
+        const visibleRows = heavyOnly ? allRows.filter((r) => Number(r.count || 0) >= thr) : allRows;
+        const totalErr = allRows.reduce((acc, r) => acc + Number(r.count || 0), 0);
+        const heavyCount = allRows.filter((r) => Number(r.count || 0) >= thr).length;
+
+        const summary = document.getElementById('verseErrorsSummaryBar');
+        if (summary) {
+            summary.innerHTML = `
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-center">إجمالي الأخطاء: <strong class="text-rose-300">${totalErr}</strong></div>
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-center">الآيات المسجلة: <strong class="text-amber-300">${allRows.length}</strong></div>
+                <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3 text-center">تجاوزت الحد (${thr}): <strong class="text-emerald-300">${heavyCount}</strong></div>
+            `;
+        }
+
+        const tbody = document.getElementById('verseErrorsTableBody');
+        if (!tbody) return;
+
+        if (!visibleRows.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">${heavyOnly ? 'لا توجد آيات تجاوزت حد التكرار حالياً.' : 'لا توجد أخطاء مسجلة حالياً.'}</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = visibleRows.map((r) => {
+            const heavy = Number(r.count || 0) >= thr;
+            const safeName = esc(r.surahName).replace(/'/g, "\\'");
+            return `
+                <tr class="border-b border-slate-800/80 text-xs">
+                    <td class="py-2 px-3 font-bold text-white">${r.surahNum}. ${esc(r.surahName)}</td>
+                    <td class="py-2 px-3 text-cyan-300">آية ${r.verse}</td>
+                    <td class="py-2 px-3">
+                        <span class="px-2 py-0.5 rounded font-bold ${heavy ? 'bg-rose-950 text-rose-200 border border-rose-500/60' : 'bg-amber-950 text-amber-200 border border-amber-500/40'}">
+                            ${r.count}${heavy ? ' · تكرار مطلوب' : ''}
+                        </span>
+                    </td>
+                    <td class="py-2 px-3 text-slate-400">${esc(r.lastErrorDate || '—')}</td>
+                    <td class="py-2 px-3">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="if (typeof navigateToTiwalSurah === 'function') navigateToTiwalSurah('${safeName}', ${r.verse}, ${r.verse});" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">↗️ انتقال</button>
+                            <button type="button" onclick="recordVerseError(${r.surahNum}, '${safeName}', ${r.verse}, 1)" class="px-2 py-0.5 rounded bg-slate-800 text-rose-200">+1</button>
+                            <button type="button" onclick="markVerseErrorFixed('${esc(r.key)}')" class="px-2 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-500/40">✓ أُتقنت</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    window.renderVerseErrorsSection = renderVerseErrorsSection;
+
+    function mountToolbarJumpBtn() {
+        const notesBtn = Array.from(document.querySelectorAll('#tiwalActionsToolbar button'))
+            .find((b) => /مراجعة المتشابهات/.test((b.textContent || '').trim()));
+        if (!notesBtn || !notesBtn.parentElement || notesBtn.parentElement.querySelector('[data-tiwal-errors-jump]')) return;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('data-tiwal-errors-jump', '1');
+        btn.textContent = '⚠️ سجل الأخطاء';
+        btn.className = 'text-xs font-bold px-3 py-1.5 rounded-lg border bg-rose-950/90 text-rose-200 border-rose-500/50 hover:bg-rose-900/80 transition';
+        btn.addEventListener('click', () => {
+            const sec = document.getElementById('smartSecVerseErrors');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        notesBtn.insertAdjacentElement('afterend', btn);
+    }
+
+    renderVerseErrorsSection();
+    mountToolbarJumpBtn();
+
+    const sec = document.getElementById('smartSecTiwal');
+    if (sec && typeof MutationObserver === 'function') {
+        new MutationObserver(mountToolbarJumpBtn).observe(sec, { childList: true, subtree: true });
+    }
 })();
 </script>
 <script>
