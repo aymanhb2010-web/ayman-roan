@@ -11341,6 +11341,8 @@ ${window.location.href}`;
         }
     }
 
+    let ownerChipTimer = null;
+
     function renderPrivateAuthChip(user) {
         const isSignedIn = Boolean(user && !user.isAnonymous);
         window.__privateSyncUser = isSignedIn ? (user.email || OWNER_EMAIL) : null;
@@ -11350,24 +11352,40 @@ ${window.location.href}`;
             return signOut(privateAuth).catch(() => {});
         };
 
-        if (new URLSearchParams(location.search).get('owner') === '1') {
-            origSetItem('mutanafisun_show_owner_chip', '1');
-        }
+        const ownerParam = new URLSearchParams(location.search).get('owner');
+        if (ownerParam === '1') origSetItem('mutanafisun_show_owner_chip', '1');
+        if (ownerParam === '0') origSetItem('mutanafisun_show_owner_chip', '0');
 
         const existing = document.getElementById('privateOwnerSyncChip');
         const allowOwnerChip = localStorage.getItem('mutanafisun_show_owner_chip') === '1';
+
+        if (ownerChipTimer) {
+            clearTimeout(ownerChipTimer);
+            ownerChipTimer = null;
+        }
 
         if (isSignedIn || !allowOwnerChip) {
             if (existing) existing.remove();
             return;
         }
 
-        const chip = existing || document.createElement('div');
-        chip.id = 'privateOwnerSyncChip';
-        chip.style.cssText = 'position:fixed;bottom:62px;left:12px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;';
-        chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google</button>`;
-        if (!existing) document.body.appendChild(chip);
-        document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
+        const hasSavedFlag = localStorage.getItem(PRIVATE_AUTH_FLAG_KEY) === '1';
+        const mountChip = () => {
+            const currentUser = privateAuth.currentUser;
+            if (currentUser && !currentUser.isAnonymous) return;
+            const chip = document.getElementById('privateOwnerSyncChip') || document.createElement('div');
+            chip.id = 'privateOwnerSyncChip';
+            chip.style.cssText = 'position:fixed;bottom:62px;left:12px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;';
+            chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google</button>`;
+            if (!chip.isConnected) document.body.appendChild(chip);
+            document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
+        };
+
+        if (hasSavedFlag) {
+            ownerChipTimer = setTimeout(mountChip, 1500);
+        } else {
+            mountChip();
+        }
     }
 
     getRedirectResult(privateAuth).catch(() => {});
