@@ -11140,19 +11140,6 @@ ${window.location.href}`;
     // =========================================================
     const OWNER_EMAIL = 'batreno.sa@gmail.com'; // مقفول على حسابك فقط
     const PRIVATE_SYNC_KEYS = ['quran_entries', 'mutqinan_tiwal_planner_v1'];
-    const PRIVATE_AUTH_FLAG_KEY = 'mutanafisun_google_authed';
-
-    // ملاحظة: تأكد أن أعلى <script type="module"> يستورد:
-    // initializeAuth, indexedDBLocalPersistence, browserLocalPersistence
-    const privateAuth = (typeof initializeAuth === 'function' && typeof indexedDBLocalPersistence !== 'undefined')
-        ? initializeAuth(app, {
-            persistence: [
-                indexedDBLocalPersistence,
-                ...(typeof browserLocalPersistence !== 'undefined' ? [browserLocalPersistence] : [])
-            ]
-        })
-        : auth;
-
     let privateSyncUid = null;
     let privateSyncUnsub = null;
     let privatePushTimer = null;
@@ -11284,7 +11271,7 @@ ${window.location.href}`;
         }
 
         try {
-            await signInWithPopup(privateAuth, provider);
+            await signInWithPopup(auth, provider);
         } catch (err) {
             const code = err?.code || 'unknown';
             const msg = err?.message || 'تعذر إتمام تسجيل الدخول بحساب Google.';
@@ -11295,7 +11282,7 @@ ${window.location.href}`;
 
             if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
                 try {
-                    await signInWithRedirect(privateAuth, provider);
+                    await signInWithRedirect(auth, provider);
                     return;
                 } catch (redirErr) {
                     alert(`تعذر فتح نافذة Google (${redirErr?.code || code}): ${redirErr?.message || msg}`);
@@ -11314,30 +11301,24 @@ ${window.location.href}`;
     }
 
     function renderPrivateAuthChip(user) {
-    const isSignedIn = Boolean(user && !user.isAnonymous);
-    window.__privateSyncUser = isSignedIn ? (user.email || OWNER_EMAIL) : null;
-    window.privateSyncLogin = signInPrivateGoogle;
-    window.privateSyncLogout = () => {
-        origSetItem(PRIVATE_AUTH_FLAG_KEY, '');
-        return signOut(privateAuth).catch(() => {});
-    };
-
-    const existing = document.getElementById('privateOwnerSyncChip');
-    if (isSignedIn) {
-        if (existing) existing.remove();
-        return;
+        let chip = document.getElementById('privateOwnerSyncChip');
+        if (!chip) {
+            chip = document.createElement('div');
+            chip.id = 'privateOwnerSyncChip';
+            chip.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;display:flex;gap:8px;align-items:center;';
+            document.body.appendChild(chip);
+        }
+        if (user && !user.isAnonymous) {
+            chip.innerHTML = `<span>🔒 ${escapeHtmlSafe(user.email || 'حسابك')}</span><button id="privateSignOutBtn" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:2px 7px;cursor:pointer;">خروج</button>`;
+            document.getElementById('privateSignOutBtn').onclick = () => signOut(auth).catch(() => {});
+        } else {
+            chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google للمزامنة الخاصة</button>`;
+            document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
+        }
     }
 
-    const chip = existing || document.createElement('div');
-    chip.id = 'privateOwnerSyncChip';
-    chip.style.cssText = 'position:fixed;bottom:62px;left:12px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;';
-    chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google</button>`;
-    if (!existing) document.body.appendChild(chip);
-    document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
-}
-
-    getRedirectResult(privateAuth).catch(() => {});
-    onAuthStateChanged(privateAuth, (user) => {
+    getRedirectResult(auth).catch(() => {});
+    onAuthStateChanged(auth, (user) => {
         if (privateSyncUnsub) {
             privateSyncUnsub();
             privateSyncUnsub = null;
@@ -11345,13 +11326,11 @@ ${window.location.href}`;
 
         if (user && !user.isAnonymous) {
             if (OWNER_EMAIL && String(user.email || '').toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
-                origSetItem(PRIVATE_AUTH_FLAG_KEY, '');
-                signOut(privateAuth).catch(() => {});
+                signOut(auth).catch(() => {});
                 privateSyncUid = null;
                 renderPrivateAuthChip(null);
                 return;
             }
-            origSetItem(PRIVATE_AUTH_FLAG_KEY, '1');
             privateSyncUid = user.uid;
             renderPrivateAuthChip(user);
 
@@ -11367,11 +11346,11 @@ ${window.location.href}`;
             renderPrivateAuthChip(null);
         }
     });
+window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && privateSyncUid) pushPrivateStateNow();
+});
 
-    window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
-    document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && privateSyncUid) pushPrivateStateNow();
-    });
 </script>
 
     <!-- 1. قالب بطاقة السور (المستقل) -->
