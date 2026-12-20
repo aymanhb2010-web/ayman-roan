@@ -11314,17 +11314,27 @@ ${window.location.href}`;
     }
 
     function renderPrivateAuthChip(user) {
-        const chip = document.getElementById('privateOwnerSyncChip');
-        if (chip) chip.remove();
+    const isSignedIn = Boolean(user && !user.isAnonymous);
+    window.__privateSyncUser = isSignedIn ? (user.email || OWNER_EMAIL) : null;
+    window.privateSyncLogin = signInPrivateGoogle;
+    window.privateSyncLogout = () => {
+        origSetItem(PRIVATE_AUTH_FLAG_KEY, '');
+        return signOut(privateAuth).catch(() => {});
+    };
 
-        const isSignedIn = Boolean(user && !user.isAnonymous);
-        window.__privateSyncUser = isSignedIn ? (user.email || OWNER_EMAIL) : null;
-        window.privateSyncLogin = signInPrivateGoogle;
-        window.privateSyncLogout = () => {
-            origSetItem(PRIVATE_AUTH_FLAG_KEY, '');
-            return signOut(privateAuth).catch(() => {});
-        };
+    const existing = document.getElementById('privateOwnerSyncChip');
+    if (isSignedIn) {
+        if (existing) existing.remove();
+        return;
     }
+
+    const chip = existing || document.createElement('div');
+    chip.id = 'privateOwnerSyncChip';
+    chip.style.cssText = 'position:fixed;bottom:62px;left:12px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;';
+    chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google</button>`;
+    if (!existing) document.body.appendChild(chip);
+    document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
+}
 
     getRedirectResult(privateAuth).catch(() => {});
     onAuthStateChanged(privateAuth, (user) => {
