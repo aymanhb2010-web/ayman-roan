@@ -11163,9 +11163,8 @@ ${window.location.href}`;
         return localRev;
     }
 
-    function privateEntryKey(e) {
+    function legacyEntryKey(e) {
         if (!e || typeof e !== 'object') return '';
-        if (e.id !== undefined && e.id !== null && String(e.id) !== '') return `id:${e.id}`;
         return [
             e.date || '',
             e.type || '',
@@ -11177,21 +11176,63 @@ ${window.location.href}`;
         ].join('|');
     }
 
+    function privateEntryKeys(e) {
+        const keys = [];
+        if (!e || typeof e !== 'object') return keys;
+        if (e.id !== undefined && e.id !== null && String(e.id) !== '') {
+            keys.push(`id:${e.id}`);
+        }
+        const leg = legacyEntryKey(e);
+        if (leg) keys.push(leg);
+        return keys;
+    }
+
+    function privateEntryKey(e) {
+        const keys = privateEntryKeys(e);
+        return keys[0] || (e ? JSON.stringify(e) : '');
+    }
+
     function loadDeletedKeys() {
         const arr = safeJsonParse(localStorage.getItem(PRIVATE_DELETED_KEY), []);
         return new Set(Array.isArray(arr) ? arr.map(String) : []);
     }
 
     function saveDeletedKeys(setObj) {
-        origSetItem(PRIVATE_DELETED_KEY, JSON.stringify(Array.from(setObj).slice(-1000)));
+        origSetItem(PRIVATE_DELETED_KEY, JSON.stringify(Array.from(setObj).slice(-1500)));
     }
 
-    // استدعِ هذه الدالة فقط عند حذف سجل فعلي من واجهة المستخدم
+    function addEntriesToDeleted(entriesArr, deletedSet) {
+        let changed = false;
+        (Array.isArray(entriesArr) ? entriesArr : []).forEach((e) => {
+            privateEntryKeys(e).forEach((k) => {
+                if (k && !deletedSet.has(k)) {
+                    deletedSet.add(k);
+                    changed = true;
+                }
+            });
+        });
+        return changed;
+    }
+
+    function clearEntriesFromDeleted(entriesArr, deletedSet) {
+        let changed = false;
+        (Array.isArray(entriesArr) ? entriesArr : []).forEach((e) => {
+            privateEntryKeys(e).forEach((k) => {
+                if (k && deletedSet.has(k)) {
+                    deletedSet.delete(k);
+                    changed = true;
+                }
+            });
+        });
+        return changed;
+    }
+
+    // استدعِ هذه الدالة عند الحذف الصريح من الواجهة (وتعمل تلقائياً أيضاً عند نقصان المصفوفة)
     window.markPrivateEntryDeleted = function (entry) {
-        const k = privateEntryKey(entry);
-        if (!k) return;
         const deleted = loadDeletedKeys();
-        deleted.add(k);
+        const keys = typeof entry === 'string' ? [entry] : privateEntryKeys(entry);
+        if (!keys.length) return;
+        keys.forEach(k => deleted.add(String(k)));
         saveDeletedKeys(deleted);
         bumpLocalRev();
         schedulePrivatePush();
@@ -11199,25 +11240,37 @@ ${window.location.href}`;
 
     function mergePrivateEntries(localArr, remoteArr, remoteDeletedArr = []) {
         const deleted = loadDeletedKeys();
-        const map = new Map();
+        let delChanged = false;
 
+        (Array.isArray(remoteDeletedArr) ? remoteDeletedArr : []).forEach((k) => {
+            const sk = String(k);
+            if (sk && !deleted.has(sk)) {
+                deleted.add(sk);
+                delChanged = true;
+            }
+        });
+
+        // إذا أُضيفت عناصر جديدة محلياً بمفاتيح كانت محذوفة سابقاً، أخرجها من المقبرة
+        if (clearEntriesFromDeleted(localArr, deleted)) delChanged = true;
+        if (delChanged) saveDeletedKeys(deleted);
+
+        const isDeleted = (e) => {
+            const keys = privateEntryKeys(e);
+            if (keys.some(k => deleted.has(k))) return true;
+            const raw = JSON.stringify(e);
+            return deleted.has(raw);
+        };
+
+        const map = new Map();
         const put = (e) => {
             if (!e || typeof e !== 'object') return;
+            if (isDeleted(e)) return;
             const k = privateEntryKey(e) || JSON.stringify(e);
-            if (deleted.has(k)) return;
             map.set(k, e);
         };
 
-        // السحابة أولاً ثم المحلي لكي لا تُسقط الإضافات المحلية الجديدة أبداً
         (Array.isArray(remoteArr) ? remoteArr : []).forEach(put);
         (Array.isArray(localArr) ? localArr : []).forEach(put);
-
-        // دمج مفاتيح الحذف البعيدة فقط إذا لم يكن العنصر موجوداً في المحلي الأحدث
-        const remoteDelSet = new Set((Array.isArray(remoteDeletedArr) ? remoteDeletedArr : []).map(String));
-        if (remoteRev > localRev && remoteDelSet.size) {
-            remoteDelSet.forEach(k => deleted.add(k));
-            saveDeletedKeys(deleted);
-        }
 
         return Array.from(map.values());
     }
@@ -11305,7 +11358,6 @@ ${window.location.href}`;
         if (!remote || typeof remote !== 'object') return;
         const incomingRev = Number(remote.rev || remote.updatedAt || 0);
 
-        // تجاهل لقطات السحابة الأقدم أو المتزامنة مع تعديل محلي لم يُرفع بعد
         if (privatePushInFlight || privatePushQueued) return;
         if (Date.now() - lastLocalMutationAt < 600 && incomingRev <= localRev) return;
 
@@ -11349,7 +11401,29 @@ ${window.location.href}`;
 
     if (!localStorage.setItem._privateModWrapped) {
         localStorage.setItem = function (k, v) {
+            const prevEntries = (!isApplyingPrivateRemote && k === 'quran_entries')
+                ? safeJsonParse(localStorage.getItem('quran_entries'), [])
+                : null;
+
             origSetItem(k, v);
+
+            if (!isApplyingPrivateRemote && k === 'quran_entries' && Array.isArray(prevEntries)) {
+                const nextEntries = safeJsonParse(v, []);
+                if (Array.isArray(nextEntries) && nextEntries.length < prevEntries.length) {
+                    const nextKeySet = new Set(nextEntries.flatMap(privateEntryKeys));
+                    const removed = prevEntries.filter(item => {
+                        const keys = privateEntryKeys(item);
+                        return keys.length ? !keys.some(key => nextKeySet.has(key)) : true;
+                    });
+                    if (removed.length) {
+                        const deleted = loadDeletedKeys();
+                        if (addEntriesToDeleted(removed, deleted)) {
+                            saveDeletedKeys(deleted);
+                        }
+                    }
+                }
+            }
+
             if (PRIVATE_SYNC_KEYS.includes(k) && !isApplyingPrivateRemote) {
                 schedulePrivatePush();
             }
