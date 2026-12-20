@@ -12825,32 +12825,42 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             let requiredEndVerse;
             let activeChunkSpan = 0;
 
+            let randomAllDone = false;
+
             if (orderMode === 'random') {
                 const queue = normalizeChunkQueue(info.chunkQueue, surah.total, thresholdDays);
                 const syncedQueue = queue.map(c => ({
                     ...c,
                     done: c.done || (surah.reviewedTodayInEntries && computeCoveredVersesInRange(surah.todayReviewSet, c.from, c.to) >= (c.to - c.from + 1))
                 }));
-                let activeChunks = syncedQueue.filter(c => !c.done);
-                if (!activeChunks.length) {
-                    const fresh = buildShuffledTiwalChunks(surah.total, thresholdDays);
-                    info.chunkQueue = fresh;
-                    activeChunks = fresh;
-                    state[surah.id] = info;
-                    stateMutated = true;
-                } else if (JSON.stringify(syncedQueue) !== JSON.stringify(info.chunkQueue)) {
-                    info.chunkQueue = syncedQueue;
+                const prevQueueJson = JSON.stringify(info.chunkQueue || null);
+                const nextQueueJson = JSON.stringify(syncedQueue);
+                const prevAllDone = Boolean(info.allChunksDone);
+                const activeChunks = syncedQueue.filter(c => !c.done);
+                randomAllDone = syncedQueue.length > 0 && activeChunks.length === 0;
+
+                info.chunkQueue = syncedQueue;
+                info.allChunksDone = randomAllDone;
+
+                if (prevQueueJson !== nextQueueJson || prevAllDone !== randomAllDone) {
                     state[surah.id] = info;
                     stateMutated = true;
                 }
 
-                const firstChunk = activeChunks[0];
-                const extraChunks = activeChunks.slice(0, accumulatedDays);
-                plannedStartVerse = firstChunk.from;
-                requiredEndVerse = extraChunks.length > 1
-                    ? Math.min(surah.total, Math.max(...extraChunks.map(c => c.to)))
-                    : firstChunk.to;
-                activeChunkSpan = Math.max(1, firstChunk.to - firstChunk.from + 1);
+                if (randomAllDone) {
+                    const lastChunk = syncedQueue[syncedQueue.length - 1] || { from: 1, to: surah.total };
+                    plannedStartVerse = lastChunk.from;
+                    requiredEndVerse = lastChunk.to;
+                    activeChunkSpan = Math.max(1, lastChunk.to - lastChunk.from + 1);
+                } else {
+                    const firstChunk = activeChunks[0];
+                    const extraChunks = activeChunks.slice(0, accumulatedDays);
+                    plannedStartVerse = firstChunk.from;
+                    requiredEndVerse = extraChunks.length > 1
+                        ? Math.min(surah.total, Math.max(...extraChunks.map(c => c.to)))
+                        : firstChunk.to;
+                    activeChunkSpan = Math.max(1, firstChunk.to - firstChunk.from + 1);
+                }
             } else {
                 plannedStartVerse = Math.min(surah.total, anchorVerse + 1);
                 const remainingInSurah = Math.max(0, surah.total - plannedStartVerse + 1);
@@ -12885,9 +12895,11 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 && surah.todayReviewSet.size >= taskRequiredCount
                 && surah.todayMaxReviewedVerse >= anchorVerse;
             const completedRandomChunkToday = (orderMode === 'random')
-                && surah.reviewedTodayInEntries
-                && activeChunkSpan > 0
-                && surah.todayReviewSet.size >= activeChunkSpan;
+                && (randomAllDone || (
+                    surah.reviewedTodayInEntries
+                    && activeChunkSpan > 0
+                    && surah.todayReviewSet.size >= activeChunkSpan
+                ));
 
             const doneToday = completedFullSurahToday
                 || completedPartialTaskToday
