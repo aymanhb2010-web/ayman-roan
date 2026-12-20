@@ -15538,15 +15538,15 @@ function renderVisualKhatmahMap() {
     <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl shadow-2xl max-w-4xl w-full flex flex-col max-h-[90vh] overflow-hidden text-slate-100">
         
         <!-- رأس النافذة الثابت -->
-        <div class="flex justify-between items-center px-5 py-4 border-b border-slate-800 bg-slate-950/90 shrink-0">
+        <div class="flex justify-between items-center px-5 py-4 border-b border-slate-800 bg-slate-950/90 shrink-0 gap-3">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/50 flex items-center justify-center text-xl shrink-0">🧭</div>
                 <div>
                     <h3 id="guidedTourTitle" class="font-black text-base sm:text-lg text-emerald-400">جولة تعريفية في رحاب «مُتَنَافِسُونَ»</h3>
-                    <p class="text-[11px] sm:text-xs text-amber-400 font-bold">لتعاهد كتاب الله، وتنافس الصالحين في أبواب الخير</p>
+                    <p class="text-[11px] sm:text-xs text-amber-400 font-bold">لتعاهد كتاب الله، وتنافس الصالحين في أبواب الخير • مجاناً وبدون إعلانات</p>
                 </div>
             </div>
-            <button type="button" onclick="toggleTourModal(false)" class="smart-close-pulse bg-slate-900/90 hover:bg-rose-950/70 border border-slate-700/80 px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer">إغلاق ✕</button>
+            <button type="button" onclick="toggleTourModal(false)" class="smart-close-pulse bg-slate-900/90 hover:bg-rose-950/70 border border-slate-700/80 px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0">إغلاق ✕</button>
         </div>
 
         <!-- شريط تقدم قراءة الجولة -->
@@ -15557,10 +15557,10 @@ function renderVisualKhatmahMap() {
         <!-- شريط التنقل السريع بين أقسام الجولة -->
         <div id="guidedTourNav" class="bg-slate-950/70 border-b border-slate-800 px-4 py-2.5 flex items-center gap-2 overflow-x-auto shrink-0 text-[11px] font-bold">
             <button type="button" data-tour-target="tourSec1" onclick="scrollToTourSec('tourSec1')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">أولاً: الواجهة والتخصيص</button>
-            <button type="button" data-tour-target="tourSec2" onclick="scrollToTourSec('tourSec2')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">ثانياً: أرواح تتنافس</button>
-            <button type="button" data-tour-target="tourSec3" onclick="scrollToTourSec('tourSec3')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">ثالثاً: آلية الحساب</button>
-            <button type="button" data-tour-target="tourSec4" onclick="scrollToTourSec('tourSec4')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">رابعاً: المصحف والإضافات</button>
-            <button type="button" data-tour-target="tourSec5" onclick="scrollToTourSec('tourSec5')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">خامساً: كود المزامنة</button>
+            <button type="button" data-tour-target="tourSec2" onclick="scrollToTourSec('tourSec2')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">ثانياً: التنافس والفتور</button>
+            <button type="button" data-tour-target="tourSec3" onclick="scrollToTourSec('tourSec3')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">ثالثاً: آلية الحساب والبطاقات</button>
+            <button type="button" data-tour-target="tourSec4" onclick="scrollToTourSec('tourSec4')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">رابعاً: المصحف والفهارس والإضافات</button>
+            <button type="button" data-tour-target="tourSec5" onclick="scrollToTourSec('tourSec5')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">خامساً: المزامنة والنسخ</button>
         </div>
 
         <!-- محتوى الجولة التعريفية القابل للتمرير -->
@@ -15573,132 +15573,142 @@ function renderVisualKhatmahMap() {
                     <span>مرحباً بك في «مُتَنَافِسُونَ»</span>
                 </div>
                 <p class="text-xs sm:text-sm text-slate-200 leading-7">
-                    مساحة إيمانية صُممت لتكون رفيقك اليومي في خدمة كتاب الله تعالى، وتعاهد حفظه، ومراجعته، وتلاوته، مع إحياء روح التنافس الشريف في الطاعة، سائلين الله أن يجعل هذا العمل خالصاً لوجهه الكريم، نافعاً لأهله ومرتاديه.
+                    مساحة إيمانية خالصة لوجه الله تعالى، صُممت لتكون رفيقك اليومي في تعاهد كتاب الله حفظاً ومراجعة وتلاوة وتصحيحاً للأخطاء، مع إحياء روح التنافس الشريف في الطاعة، وبأدوات عملية تختصر التشتت وتُبقي تركيزك على القرآن.
+                </p>
+                <p class="text-[11px] sm:text-xs text-emerald-300/90 font-semibold">
+                    💡 لا يلزمك تجربة كل نافذة في اليوم الأول؛ ابدأ بوردك، ودع الأدوات تخدمك كلما احتجت إليها.
                 </p>
             </div>
 
-            <!-- أولاً: الواجهة والتخصيص في خدمة راحتك -->
+            <!-- أولاً: الواجهة والتخصيص والوصول السريع -->
             <section id="tourSec1" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
                 <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
                     <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">أولاً</span>
-                    <span>الواجهة والتخصيص في خدمة راحتك</span>
+                    <span>الواجهة والتخصيص والوصول السريع</span>
                 </h4>
                 <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">📅 التاريخ واليوم:</strong> يجمع شريط التاريخ بين التاريخ الهجري بتقويم أم القرى، واسم اليوم، والتاريخ الميلادي؛ لتربط وردك اليومي بمواقيت أيامك وبركتها.
+                        <strong class="text-emerald-400">📅 التاريخ واليوم:</strong> يجمع شريط التاريخ بين الهجري (أم القرى)، واسم اليوم، والميلادي؛ لتربط وردك اليومي بمواقيت أيامك.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">👤 هوية القارئ والوصول السريع:</strong> يمكنك تسجيل اسمك ليظهر في لوحة المتنافسين، والانتقال بيسر بين المصحف الشريف، وخدمات القبلة والأذان، والإضافات الذكية.
+                        <strong class="text-emerald-400">👤 هوية القارئ والوصول السريع:</strong> سجّل اسمك للظهور في لوحة المتنافسين، وانتقل بيسر بين المصحف الشريف، وخدمات القبلة والأذان، والإضافات الذكية، وشريط الانتقال السريع في الأسفل (الختمات، الأوسمة، الإحصائيات، تسجيل متقدم، الرسوم البيانية، بطاقات السور، السجل اليومي، سجل الفتور).
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🎨 راحة العين واللغة:</strong> اختر اللغة (العربية أو الإنجليزية)، وتنقل بين الثيمات المتاحة (الداكن، الفاتح، والورقي) بما يريح بصرك ويهيئ لك أجواءً هادئة للتلاوة والتدبر.
+                        <strong class="text-emerald-400">🎨 راحة العين واللغة:</strong> اختر اللغة، وتنقل بين الثيمات المتاحة (الداكن، الفاتح، والورقي) مع إمكانية تثبيت التطبيق كـ <strong class="text-emerald-400">PWA</strong> للعمل السريع.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">💾 حفظ السجلات والطباعة:</strong> يتيح لك البرنامج تصدير نسختك الاحتياطية كملف JSON، واستيرادها ومزامنتها، أو طباعة تقرير إنجازك.
+                        <strong class="text-emerald-400">💾 النسخ الاحتياطي والطباعة:</strong> صدّر تقرير <strong class="text-emerald-400">PDF</strong> أو نسخة احتياطية <strong class="text-emerald-400">JSON</strong>، واستوردها أو استرجع آخر نسخة عند الحاجة.
                     </li>
                 </ul>
             </section>
 
-            <!-- ثانياً: أرواح تتنافس وختمات تتواصل -->
+            <!-- ثانياً: التنافس الجماعي ومساءلة الفتور -->
             <section id="tourSec2" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
                 <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
                     <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">ثانياً</span>
-                    <span>أرواح تتنافس وختمات تتواصل</span>
+                    <span>التنافس الجماعي ومساءلة الفتور</span>
                 </h4>
                 <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">⚡ نبض المتنافسين:</strong> تتابع من خلال العدادات المباشرة عدد المتواجدين الآن وإجمالي المتنافسين، وتشهد حصيلة الإنجازات الجماعية في الصلاة على النبي ﷺ، وسور المراجعة المكتملة، وعدد ختمات القرآن المكتملة، وإجمالي الآيات الشاملة.
+                        <strong class="text-emerald-400">⚡ نبض المتنافسين والإنجازات الجماعية:</strong> متابعة المتواجدين الآن وإجمالي المتنافسين، وحصيلة الصلاة على النبي ﷺ، وسور المراجعة، والختمات، والآيات الشاملة، مع لوحة شرف العشرة الأوائل وآراء المتنافسين.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🏆 لوحة شرف العشرة الأوائل:</strong> تعرض أبرز المتنافسين وفق نقاط التنافس، وتتيح استخراج بطاقة إنجاز مصورة ومشاركتها بروح المحبة والتشجيع.
+                        <strong class="text-emerald-400">📉 سجل ولوحة الفتور الزمنية:</strong> يواجهك بواقع الانقطاع (الأسبوع، الشهر، السنة) مع شارة «نشط اليوم» لتصحيح المسار مبكراً بلا تهويل.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🎯 مسارات الختمات وأيام الاستمرارية:</strong> يتابع البرنامج تقدمك في ختمة الحفظ، وختمة المراجعة، والختمة الشاملة (بمقياس <span class="text-amber-400 font-extrabold">6,236</span> آية لكل ختمة)، إلى جانب عداد أيام الاستمرارية وتذكير يراعي النية والرفق بالنفس في طلب الأجر.
+                        <strong class="text-emerald-400">💓 مقياس النبض الزمني للفتور والالتزام:</strong> موجة تفاعلية (ECG ومؤشر قوسي) تُمثّل فيها النبضات المنخفضة أيام الفتور والارتفاع أيام النشاط، مع فلاتر زمنية وتكبير و«نبض لايف».
+                    </li>
+                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+                        <strong class="text-emerald-400">🎯 مسارات الختمات الثلاث:</strong> متابعة مستقلة لختمة الحفظ، وختمة المراجعة، والختمة الشاملة (بمقياس <span class="text-amber-400 font-extrabold">6,236</span> آية لكل ختمة) مع عداد الاستمرارية النشطة وتنبيه الفتور من آخر سجل.
                     </li>
                 </ul>
             </section>
 
-            <!-- ثالثاً: آلية الحساب في الحفظ والمراجعة والقراءة والصلاة على النبي ﷺ -->
+            <!-- ثالثاً: آلية الحساب والبطاقات والرسوم -->
             <section id="tourSec3" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
                 <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
                     <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">ثالثاً</span>
-                    <span>آلية الحساب في الحفظ والمراجعة والقراءة والصلاة على النبي ﷺ</span>
+                    <span>آلية الحساب والبطاقات والرسوم</span>
                 </h4>
                 <p class="text-xs sm:text-sm text-slate-300">حرص البرنامج على أن يكون لكل باب من أبواب العمل ميزانه الواضح والمنصف في العرض والمتابعة:</p>
                 <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">⭐ الحفظ:</strong> يُحسب بعدد الآيات المحفوظة ضمن نطاق السورة، ويُعدّ أساساً لبناء ختمة الحفظ وتتبع اكتمال السور حفظاً.
+                        <strong class="text-emerald-400">⭐ الحفظ والمراجعة والقراءة:</strong> يُفصل منطق القراءة عن نسبة الحفظ واكتمال السور حفظاً حتى لا يختلط ورد التلاوة العابر بمستوى الحفظ الفعلي، بينما تُبنى المراجعة على تعاهد السور وتنبيه المتفلت.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🔄 المراجعة:</strong> تُحسب بعدد الآيات المراجَعة لتثبيت المحفوظ وتعاهده، وتُبرز السور المكتملة مراجعةً، كما تُرصد بها السور التي طال انقطاع تعاهدها عبر تنبيه «مراجعة المتفلت».
+                        <strong class="text-emerald-400">💖 الصلاة على النبي ﷺ:</strong> عداد مستقل في سجلاتك وفي الحصيلة الجماعية خارج نقاط لوحة شرف القرآن.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">📖 القراءة:</strong> تُحسب كورد تلاوة وقراءة للقرآن الكريم، وقد فُصل منطقها عن نسبة الحفظ واكتمال السور حفظاً حتى لا يختلط ورد القراءة العابر بمستوى الحفظ الفعلي، مع بقائها ضمن الإنجاز والورد اليومي.
+                        <strong class="text-emerald-400">📊 نقاط لوحة الشرف:</strong> <span class="text-amber-400 font-extrabold">نقطة واحدة</span> لكل آية، و<span class="text-amber-400 font-extrabold">50 نقطة</span> لكل سورة مراجعة كاملة، و<span class="text-amber-400 font-extrabold">1,000 نقطة</span> لكل ختمة قرآن كاملة.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">💖 الصلاة على النبي ﷺ:</strong> لها عدادها المستقل في سجلاتك وفي الحصيلة الجماعية تكريماً لهذا الذكر العظيم، دون إدخالها في نقاط لوحة شرف حفظ ومراجعة القرآن حتى يبقى ميزان تنافس القرآن واضحاً ومستقلاً.
+                        <strong class="text-emerald-400">🏅 الأوسمة وملخص الإحصائيات:</strong> أوسمة التميز (قارئ الهمة، حافظ السور، حافظ الأجزاء، مكثر التلاوة، همة الطاعات، سفير الخير، الفتور) مع تقدير الصفحات والحروف والحسنات (<span class="text-amber-400 font-extrabold">×10</span>).
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">📊 نقاط لوحة الشرف:</strong> تُحتسب وفق المعادلة المعتمدة في البرنامج: <span class="text-amber-400 font-extrabold">نقطة واحدة</span> لكل آية، و<span class="text-amber-400 font-extrabold">50 نقطة</span> لكل سورة مراجعة كاملة، و<span class="text-amber-400 font-extrabold">1,000 نقطة</span> لكل ختمة قرآن كاملة.
-                    </li>
-                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🏅 الأوسمة والرسوم والإحصائيات:</strong> تمنحك أوسمة حسب تقدمك (برونزي، فضي، ذهبي، ماسي، أسطوري)، وتعرض إحصاءات الحفظ والمراجعة والصفحات المقدرة والحروف والحسنات التقديرية (<span class="text-amber-400 font-extrabold">×10</span>)، مع رسوم بيانية وسجل إنجازات قابل للبحث والتصفية.
+                        <strong class="text-emerald-400">🗂️ بطاقات السور والتسجيل المتقدم:</strong> عرض التكرار ونسبة الإنجاز لكل سورة مع «للتفاصيل»، وإضافة إنجاز متقدم (حفظ/مراجعة/قراءة/صلاة) بنطاق الآيات، ورسوم بيانية، و<strong class="text-emerald-400">سجل الإنجازات اليومية</strong> القابل للبحث والتصفية والتعديل والحذف.
                     </li>
                 </ul>
             </section>
 
-            <!-- رابعاً: المصحف الشريف، القبلة والأذان، والإضافات الذكية -->
+            <!-- رابعاً: المصحف والأذان والفهارس والإضافات الذكية -->
             <section id="tourSec4" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
                 <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
                     <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">رابعاً</span>
-                    <span>المصحف الشريف، القبلة والأذان، والإضافات الذكية</span>
+                    <span>المصحف والأذان والفهارس والإضافات الذكية</span>
                 </h4>
                 <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">📖 المصحف الشريف:</strong> يجمع بين التلاوة المقروءة، والاستماع لعدد من القرّاء، والتفسير (كالتفسير الميسر والجلالين)، مع تكبير الخط، والبحث في الآيات، وحفظ علامة التوقف (<span class="text-amber-400 font-bold">🔖 علامتي</span>)، وبطاقة تعريفية لكل سورة، وتحدي الحفظ المتقن لإخفاء أواخر الآيات واختبار التسميع غيباً، إضافة إلى شريط لتسجيل الإنجاز مباشرة.
+                        <strong class="text-emerald-400">📖 المصحف الشريف:</strong> تلاوة واستماع وتفسير وتمرير تلقائي وتحدي الحفظ و<strong class="text-emerald-400">🔖 علامتي</strong> وتسجيل سريع للإنجاز، مع تسجيل أخطاء المراجعة مباشرة من الآية وبقاء علامة <span class="text-rose-400 font-bold">⚠️</span> حتى الإتقان.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🕌 الأذان والقبلة:</strong> يعرض مواقيت الصلاة حسب موقعك مع عدّ تنازلي للصلاة القادمة، واختيار صوت الأذان وتجربته وتفعيل التنبيه مع إمكانية ضبط تنبيه مبكر، إلى جانب بوصلة اتجاه القبلة عبر مستشعر الجهاز.
+                        <strong class="text-emerald-400">🕌 الأذان والقبلة:</strong> مواقيت الصلاة والعد التنازلي واختيار الصوت والتنبيه المبكر وبوصلة القبلة اللحظية عبر مستشعر الجهاز.
+                    </li>
+                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+                        <strong class="text-emerald-400">📚 المتشابهات والفهارس والأذكار:</strong> مرجع <strong class="text-emerald-400">المتشابهات القرآنية</strong> بكتبها المعتمدة مع انتقال مباشر للآيات، و<strong class="text-emerald-400">حصن المسلم</strong>، وفهرسا <strong class="text-emerald-400">دعوة الداع إذا دعان</strong> و<strong class="text-emerald-400">فاستعذ بالله</strong>، إضافة إلى <strong class="text-emerald-400">نافذة الدعاء والتفاعل</strong> المرتبطة بالآيات مع إمكانية الإبلاغ.
                     </li>
                     <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3 space-y-2">
                         <div class="font-bold text-emerald-400">✨ الإضافات الذكية:</div>
                         <ul class="space-y-1.5 pr-4 border-r-2 border-emerald-500/40 text-xs sm:text-sm">
-                            <li>• <strong class="text-emerald-400">خريطة الختمة البصرية (<span class="text-amber-400 font-extrabold">114</span> سورة):</strong> تعرض حالة كل سورة لفتحها مباشرة في المصحف ومتابعة مسارها.</li>
-                            <li>• <strong class="text-emerald-400">مُخطِّط الختمة الذكي:</strong> يحدد وردك اليومي المطلوب (بالصفحات أو الآيات) لمدد من <span class="text-amber-400 font-extrabold">7</span> إلى <span class="text-amber-400 font-extrabold">365</span> يوماً ويتابع إنجازك اليومي.</li>
-                            <li>• <strong class="text-emerald-400">تنبيه مراجعة المتفلت:</strong> يتيح تحديد مدة تذكير بالأيام (افتراضياً <span class="text-amber-400 font-extrabold">14</span> يوماً، وقابلة للتخصيص من <span class="text-amber-400 font-extrabold">1</span> إلى <span class="text-amber-400 font-extrabold">365</span> يوماً) لتنبيهك إلى السور التي تحتاج تعاهداً عاجلاً.</li>
-                            <li>• <strong class="text-emerald-400">تثبيت التطبيق (PWA):</strong> يمكّنك من إضافته إلى شاشة جهازك للوصول السريع.</li>
+                            <li>• <strong class="text-emerald-400">خريطة الختمة البصرية (<span class="text-amber-400 font-extrabold">114</span> سورة):</strong> متابعة حالة كل سورة وفتحها مباشرة في المصحف.</li>
+                            <li>• <strong class="text-emerald-400">مخطط الختمة والورد اليومي:</strong> حساب الورد المطلوب (بالصفحات أو الآيات لمدد من <span class="text-amber-400 font-extrabold">7</span> إلى <span class="text-amber-400 font-extrabold">365</span> يوماً) ومقارنته بإنجاز اليوم.</li>
+                            <li>• <strong class="text-emerald-400">تنبيه مراجعة المتفلت:</strong> رصد السور التي طال انقطاع تعاهدها (المعروض حالياً <span class="text-amber-400 font-extrabold">7</span> أيام، وقابل للتخصيص من <span class="text-amber-400 font-extrabold">1</span> إلى <span class="text-amber-400 font-extrabold">365</span> يوماً) مع زر «مراجعة الآن».</li>
+                            <li>• <strong class="text-emerald-400">جدول مراجعة السور الطوال ومهام اليوم الوقائية:</strong> تنظيم تعاهد السور المكتملة وتوزيع مقاطع مراجعة عشوائية بانتقال فوري.</li>
+                            <li>• <strong class="text-emerald-400">سجل أخطاء المراجعة:</strong> حد تكرار قابل للتعديل، فلتر المتعثرة، إتقان بضغطة، أو تصفير السجل.</li>
                         </ul>
                     </li>
                 </ul>
             </section>
 
-            <!-- خامساً: نقل المعلومات بالكود المؤقت بين الأجهزة -->
+            <!-- خامساً: المزامنة والنسخ الاحتياطي -->
             <section id="tourSec5" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
                 <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
                     <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">خامساً</span>
-                    <span>نقل المعلومات بالكود المؤقت بين الأجهزة</span>
+                    <span>المزامنة والنسخ الاحتياطي</span>
                 </h4>
                 <p class="text-xs sm:text-sm text-slate-300">إذا رغبت في نقل سجلاتك وإعداداتك من جهاز إلى آخر بسهولة وأمان:</p>
                 <ol class="space-y-2 text-xs sm:text-sm text-slate-300 list-decimal list-inside bg-slate-900/70 border border-slate-800/80 rounded-xl p-3.5">
-                    <li>افتح أداة <strong class="text-emerald-400">كود المزامنة السريع</strong> من الإضافات الذكية.</li>
-                    <li>ولّد رمزاً مؤقتاً مكوّناً من <span class="text-amber-400 font-extrabold">6</span> أرقام يبقى صالحاً لمدة <span class="text-amber-400 font-extrabold">10</span> دقائق.</li>
-                    <li>أدخل هذا الرمز في الجهاز الآخر لاسترداد بياناتك، ليتم بعدها حذفه تلقائياً بعد الاسترداد حفاظاً على الخصوصية والترتيب.</li>
+                    <li>افتح <strong class="text-emerald-400">كود المزامنة السريع (6 أرقام)</strong> من الإضافات الذكية.</li>
+                    <li>ولّد رمزاً مؤقتاً صالحاً لمدة <span class="text-amber-400 font-extrabold">10</span> دقائق لنقل السجلات والأوسمة وعلامة التوقف بين أجهزتك.</li>
+                    <li>استرد البيانات في الجهاز الآخر ليُحذف الرمز تلقائياً بعد الاسترداد، مع دعم التصدير والاستيراد اليدوي كنسخة أمان إضافية.</li>
                 </ol>
             </section>
 
             <!-- الخاتمة الدعوية -->
             <div class="bg-gradient-to-r from-amber-950/35 via-emerald-950/35 to-amber-950/35 border border-amber-500/40 rounded-2xl p-4 text-center space-y-2">
                 <p class="text-xs sm:text-sm text-amber-300 font-bold leading-7">
-                    🤲 نسأل الله أن يبارك في وقتك وحفظك وتلاوتك، وأن يجعل القرآن ربيع قلبك ونور صدرك، وأن يجمعنا وإياك في جنات النعيم.
+                    🤲 نسأل الله أن يتقبل هذا العمل خالصاً لوجهه، وأن يجعله نافعاً لأهله ومرتاديه، ويبارك في حفظك ومراجعتك، ويجمعنا وإياك في جنات النعيم.
                 </p>
             </div>
 
         </div>
 
         <!-- تذييل النافذة الثابت -->
-        <div class="px-5 py-3.5 border-t border-slate-800 bg-slate-950/90 flex justify-between items-center gap-3 shrink-0">
-            <span class="text-[11px] text-slate-400">مُتَنَافِسُونَ • رفيقك اليومي في تعاهد القرآن الكريم</span>
-            <button type="button" onclick="toggleTourModal(false)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs px-6 py-2 rounded-xl shadow transition cursor-pointer">
+        <div class="px-5 py-3.5 border-t border-slate-800 bg-slate-950/95 shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div class="text-[11px] sm:text-xs text-slate-300 leading-6">
+                <span class="text-emerald-400 font-bold">بداية مريحة:</span>
+                افتح <span class="text-amber-400 font-bold">المصحف</span> للتلاوة وتسجيل الأخطاء (<span class="text-rose-400 font-bold">⚠️</span>)، ثم <span class="text-amber-400 font-bold">الإضافات الذكية</span> لمتابعة المتفلت والسور الطوال — بياناتك تبقى على جهازك ولا إعلانات.
+            </div>
+            <button type="button" onclick="toggleTourModal(false);" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm px-6 py-2 rounded-xl shadow-lg shadow-emerald-500/20 transition cursor-pointer whitespace-nowrap shrink-0">
                 ابدأ التنافس الآن ✨
             </button>
         </div>
