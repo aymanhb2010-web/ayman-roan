@@ -11229,14 +11229,18 @@ ${window.location.href}`;
 
     // استدعِ هذه الدالة عند الحذف الصريح من الواجهة (وتعمل تلقائياً أيضاً عند نقصان المصفوفة)
     window.markPrivateEntryDeleted = function (entry) {
-        const deleted = loadDeletedKeys();
-        const keys = typeof entry === 'string' ? [entry] : privateEntryKeys(entry);
-        if (!keys.length) return;
-        keys.forEach(k => deleted.add(String(k)));
-        saveDeletedKeys(deleted);
-        bumpLocalRev();
+    const deleted = loadDeletedKeys();
+    const keys = typeof entry === 'string' ? [entry] : privateEntryKeys(entry);
+    if (!keys.length) return;
+    keys.forEach(k => deleted.add(String(k)));
+    saveDeletedKeys(deleted);
+    bumpLocalRev();
+    if (typeof window.syncPrivateNow === 'function') {
+        window.syncPrivateNow();
+    } else {
         schedulePrivatePush();
-    };
+    }
+};
 
     function mergePrivateEntries(localArr, remoteArr, remoteDeletedArr = []) {
         const deleted = loadDeletedKeys();
@@ -11249,14 +11253,13 @@ ${window.location.href}`;
                 delChanged = true;
             }
         });
-
-        // إذا أُضيفت عناصر جديدة محلياً بمفاتيح كانت محذوفة سابقاً، أخرجها من المقبرة
-        if (clearEntriesFromDeleted(localArr, deleted)) delChanged = true;
         if (delChanged) saveDeletedKeys(deleted);
 
         const isDeleted = (e) => {
             const keys = privateEntryKeys(e);
             if (keys.some(k => deleted.has(k))) return true;
+            const leg = legacyEntryKey(e);
+            if (leg && deleted.has(leg)) return true;
             const raw = JSON.stringify(e);
             return deleted.has(raw);
         };
