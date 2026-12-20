@@ -11323,6 +11323,11 @@ ${window.location.href}`;
             renderPrivateAuthChip(null);
         }
     });
+window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
+document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && privateSyncUid) pushPrivateStateNow();
+});
+
 </script>
 
     <!-- 1. قالب بطاقة السور (المستقل) -->
