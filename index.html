@@ -10114,7 +10114,16 @@ document.addEventListener('DOMContentLoaded', () => {
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, onValue, push, onDisconnect, runTransaction, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+        getAuth,
+        signInAnonymously,
+        onAuthStateChanged,
+        GoogleAuthProvider,
+        signInWithPopup,
+        signInWithRedirect,
+        getRedirectResult,
+        signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
     const firebaseConfig = {
         apiKey: "AIzaSyDl-b2dQKa7Zr178a5zWEPfj2lFzzptCMA",
@@ -11125,6 +11134,195 @@ ${window.location.href}`;
             if (btn && origHtml) btn.innerHTML = origHtml;
         }
     };
+
+    // =========================================================
+    // 🔒 مزامنة خاصة حية لحسابك فقط (users/<UID>/state)
+    // =========================================================
+    const OWNER_EMAIL = ''; // اختياري: ضع بريدك هنا لقفل المزامنة عليك فقط
+    const PRIVATE_SYNC_KEYS = ['quran_entries', 'mutqinan_tiwal_planner_v1'];
+    let privateSyncUid = null;
+    let privateSyncUnsub = null;
+    let privatePushTimer = null;
+    let isApplyingPrivateRemote = false;
+
+    function safeJsonParse(raw, fallback) {
+        try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
+    }
+
+    function privateEntryKey(e) {
+        if (!e || typeof e !== 'object') return '';
+        return [e.date || '', e.type || '', e.surah || '', e.from ?? '', e.to ?? '', e.count ?? ''].join('|');
+    }
+
+    function mergePrivateEntries(localArr, remoteArr) {
+        const map = new Map();
+        [...(Array.isArray(remoteArr) ? remoteArr : []), ...(Array.isArray(localArr) ? localArr : [])].forEach((e) => {
+            if (!e) return;
+            const k = privateEntryKey(e) || JSON.stringify(e);
+            map.set(k, e);
+        });
+        return Array.from(map.values());
+    }
+
+    function mergePrivatePlanner(localObj, remoteObj) {
+        const out = Object.assign({}, remoteObj || {});
+        Object.entries(localObj || {}).forEach(([surahId, loc]) => {
+            const rem = out[surahId];
+            if (!rem) { out[surahId] = loc; return; }
+
+            const mergedQueue = Array.isArray(rem.chunkQueue) && Array.isArray(loc.chunkQueue)
+                ? loc.chunkQueue.map((c, idx) => {
+                    const r = rem.chunkQueue[idx];
+                    if (!r || r.from !== c.from || r.to !== c.to) return c;
+                    return { ...c, done: Boolean(c.done || r.done) };
+                })
+                : (loc.chunkQueue || rem.chunkQueue);
+
+            out[surahId] = {
+                ...rem,
+                ...loc,
+                anchorDate: (rem.anchorDate && loc.anchorDate)
+                    ? (rem.anchorDate > loc.anchorDate ? rem.anchorDate : loc.anchorDate)
+                    : (loc.anchorDate || rem.anchorDate || ''),
+                anchorVerse: Math.max(Number(rem.anchorVerse) || 0, Number(loc.anchorVerse) || 0),
+                chunkQueue: mergedQueue,
+                allChunksDone: Array.isArray(mergedQueue) && mergedQueue.length
+                    ? mergedQueue.every(c => c.done)
+                    : Boolean(loc.allChunksDone || rem.allChunksDone)
+            };
+        });
+        return out;
+    }
+
+    async function pushPrivateStateNow() {
+        if (!privateSyncUid || isApplyingPrivateRemote) return;
+        try {
+            await set(ref(db, `users/${privateSyncUid}/state`), {
+                quran_entries: safeJsonParse(localStorage.getItem('quran_entries'), []),
+                mutqinan_tiwal_planner_v1: safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
+                updatedAt: Date.now()
+            });
+        } catch (err) {
+            console.warn('Private sync push error:', err);
+        }
+    }
+
+    function schedulePrivatePush() {
+        if (!privateSyncUid || isApplyingPrivateRemote) return;
+        clearTimeout(privatePushTimer);
+        privatePushTimer = setTimeout(pushPrivateStateNow, 350);
+    }
+
+    function applyPrivateRemoteState(remote) {
+        if (!remote || typeof remote !== 'object') return;
+        isApplyingPrivateRemote = true;
+        try {
+            const mergedEntries = mergePrivateEntries(
+                safeJsonParse(localStorage.getItem('quran_entries'), []),
+                remote.quran_entries
+            );
+            const mergedPlanner = mergePrivatePlanner(
+                safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
+                remote.mutqinan_tiwal_planner_v1
+            );
+
+            localStorage.setItem('quran_entries', JSON.stringify(mergedEntries));
+            localStorage.setItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
+
+            if (Array.isArray(window.entries)) {
+                window.entries.length = 0;
+                mergedEntries.forEach(item => window.entries.push(item));
+            }
+            if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
+            if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
+        } finally {
+            setTimeout(() => { isApplyingPrivateRemote = false; }, 140);
+        }
+    }
+
+    if (typeof window.saveToLocalStorage === 'function' && !window.saveToLocalStorage._privateModWrapped) {
+        const origSave = window.saveToLocalStorage;
+        window.saveToLocalStorage = function (...args) {
+            const res = origSave.apply(this, args);
+            schedulePrivatePush();
+            return res;
+        };
+        window.saveToLocalStorage._privateModWrapped = true;
+    }
+
+    const origSetItem = localStorage.setItem.bind(localStorage);
+    if (!localStorage.setItem._privateModWrapped) {
+        localStorage.setItem = function (k, v) {
+            origSetItem(k, v);
+            if (PRIVATE_SYNC_KEYS.includes(k)) schedulePrivatePush();
+        };
+        localStorage.setItem._privateModWrapped = true;
+    }
+
+    async function signInPrivateGoogle() {
+        const provider = new GoogleAuthProvider();
+        const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+        try {
+            if (isMobile) {
+                await signInWithRedirect(auth, provider);
+                return;
+            }
+            await signInWithPopup(auth, provider);
+        } catch (err) {
+            if (err && (err.code === 'auth/popup-blocked' || err.code === 'auth/operation-not-supported-in-this-environment')) {
+                await signInWithRedirect(auth, provider);
+            } else if (err && err.code !== 'auth/popup-closed-by-user') {
+                alert(err.message || 'تعذر تسجيل الدخول بحساب Google.');
+            }
+        }
+    }
+
+    function renderPrivateAuthChip(user) {
+        let chip = document.getElementById('privateOwnerSyncChip');
+        if (!chip) {
+            chip = document.createElement('div');
+            chip.id = 'privateOwnerSyncChip';
+            chip.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;display:flex;gap:8px;align-items:center;';
+            document.body.appendChild(chip);
+        }
+        if (user && !user.isAnonymous) {
+            chip.innerHTML = `<span>🔒 ${escapeHtmlSafe(user.email || 'حسابك')}</span><button id="privateSignOutBtn" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:2px 7px;cursor:pointer;">خروج</button>`;
+            document.getElementById('privateSignOutBtn').onclick = () => signOut(auth).catch(() => {});
+        } else {
+            chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google للمزامنة الخاصة</button>`;
+            document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
+        }
+    }
+
+    getRedirectResult(auth).catch(() => {});
+    onAuthStateChanged(auth, (user) => {
+        if (privateSyncUnsub) {
+            privateSyncUnsub();
+            privateSyncUnsub = null;
+        }
+
+        if (user && !user.isAnonymous) {
+            if (OWNER_EMAIL && String(user.email || '').toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
+                signOut(auth).catch(() => {});
+                privateSyncUid = null;
+                renderPrivateAuthChip(null);
+                return;
+            }
+            privateSyncUid = user.uid;
+            renderPrivateAuthChip(user);
+
+            privateSyncUnsub = onValue(ref(db, `users/${user.uid}/state`), (snap) => {
+                if (snap.exists()) {
+                    applyPrivateRemoteState(snap.val());
+                } else {
+                    pushPrivateStateNow();
+                }
+            });
+        } else {
+            privateSyncUid = null;
+            renderPrivateAuthChip(null);
+        }
+    });
 </script>
 
     <!-- 1. قالب بطاقة السور (المستقل) -->
