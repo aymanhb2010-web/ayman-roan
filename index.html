@@ -12486,64 +12486,11 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         if (Date.now() - lastStamp < 1200) return;
         window[guardKey] = Date.now();
 
-        const alreadyLoggedToday = allEntries.some((e) =>
-            e && e.date === localDate && e.surah === sObj.name
-        );
-        if (alreadyLoggedToday) {
-            showToastSafe(`مهمة ${sObj.name} مسجّلة لليوم — راجع الجدول أو استخدم ↩ تراجع`);
-            return;
-        }
-
         const totalVerses = Number(sObj.total || sObj.verses || 1);
-
-        const totalLoggedVerses = allEntries
-            .filter((e) => e && e.surah === sObj.name)
-            .reduce((sum, e) => sum + (Number(e.count) || 0), 0);
-        if (totalVerses > 0 && totalLoggedVerses >= totalVerses) {
-            showToastSafe(`${sObj.name} متجاوزة لإجمالي الآيات في السجلات — سيتم تسجيل ورد اليوم فقط`);
-        }
-
         const rawFrom = parseInt(fromVerse, 10) || 1;
         const rawTo = parseInt(toVerse, 10) || totalVerses;
         const from = Math.max(1, Math.min(rawFrom, rawTo));
         const to = Math.min(totalVerses, Math.max(rawFrom, rawTo));
-        const count = Math.abs((to - from) + 1);
-        const pages = parseFloat((count / 6).toFixed(1));
-        const lettersPerVerse = (sObj.letters && totalVerses) ? (sObj.letters / totalVerses) : 0;
-        const letters = Math.round(count * lettersPerVerse);
-
-        const dateEl = document.getElementById('quickEntryDate');
-        const typeEl = document.getElementById('quickEntryType');
-        const fromEl = document.getElementById('quickEntryFrom');
-        const toEl = document.getElementById('quickEntryTo');
-        const entryType = (typeEl && typeEl.value) ? typeEl.value : 'مراجعة';
-
-        if (dateEl) dateEl.value = localDate;
-        if (typeEl) typeEl.value = entryType;
-        if (typeof selectQuickEntryTypePill === 'function') {
-            try { selectQuickEntryTypePill(entryType); } catch (_) {}
-        }
-        if (fromEl) fromEl.value = from;
-        if (toEl) toEl.value = to;
-
-        const entryObj = {
-            date: localDate,
-            type: entryType,
-            surah: sObj.name,
-            from,
-            to,
-            count,
-            pages,
-            letters
-        };
-        window.__lastTiwalQuickEntry = { date: localDate, surah: sObj.name, at: Date.now() };
-
-        if (typeof window.updateCloudVerses === 'function') {
-            try { window.updateCloudVerses(count); } catch (_) {}
-        }
-
-        allEntries.push(entryObj);
-        try { localStorage.setItem('quran_entries', JSON.stringify(allEntries)); } catch (_) {}
 
         const surahNum = Number(sObj.number || sObj.num || sObj.id || (surahIndex + 1));
         const plannerState = loadTiwalState();
@@ -12552,26 +12499,96 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             { note: '', anchorVerse: 0, anchorDate: localDate, baselineDate: '' },
             plannerState[plannerKey] || {}
         );
+
+        const alreadyLoggedSameRange = allEntries.some((e) =>
+            e
+            && e.date === localDate
+            && e.surah === sObj.name
+            && Number(e.from) === from
+            && Number(e.to) === to
+        );
+
+        let entryAdded = false;
+
+        if (!alreadyLoggedSameRange) {
+            const totalLoggedVerses = allEntries
+                .filter((e) => e && e.surah === sObj.name)
+                .reduce((sum, e) => sum + (Number(e.count) || 0), 0);
+            if (totalVerses > 0 && totalLoggedVerses >= totalVerses) {
+                showToastSafe(`${sObj.name} متجاوزة لإجمالي الآيات في السجلات — سيتم تسجيل ورد اليوم فقط`);
+            }
+
+            const count = Math.abs((to - from) + 1);
+            const pages = parseFloat((count / 6).toFixed(1));
+            const lettersPerVerse = (sObj.letters && totalVerses) ? (sObj.letters / totalVerses) : 0;
+            const letters = Math.round(count * lettersPerVerse);
+
+            const dateEl = document.getElementById('quickEntryDate');
+            const typeEl = document.getElementById('quickEntryType');
+            const fromEl = document.getElementById('quickEntryFrom');
+            const toEl = document.getElementById('quickEntryTo');
+            const entryType = (typeEl && typeEl.value) ? typeEl.value : 'مراجعة';
+
+            if (dateEl) dateEl.value = localDate;
+            if (typeEl) typeEl.value = entryType;
+            if (typeof selectQuickEntryTypePill === 'function') {
+                try { selectQuickEntryTypePill(entryType); } catch (_) {}
+            }
+            if (fromEl) fromEl.value = from;
+            if (toEl) toEl.value = to;
+
+            const entryObj = {
+                date: localDate,
+                type: entryType,
+                surah: sObj.name,
+                from,
+                to,
+                count,
+                pages,
+                letters
+            };
+            window.__lastTiwalQuickEntry = { date: localDate, surah: sObj.name, at: Date.now() };
+
+            if (typeof window.updateCloudVerses === 'function') {
+                try { window.updateCloudVerses(count); } catch (_) {}
+            }
+
+            allEntries.push(entryObj);
+            try { localStorage.setItem('quran_entries', JSON.stringify(allEntries)); } catch (_) {}
+            entryAdded = true;
+        }
+
         prevInfo.anchorDate = localDate;
         prevInfo.anchorVerse = (to >= totalVerses) ? 0 : Math.max(Number(prevInfo.anchorVerse) || 0, to);
 
+        let chunkUpdated = false;
         if (Array.isArray(prevInfo.chunkQueue)) {
-            prevInfo.chunkQueue = prevInfo.chunkQueue.map(c => ({
-                ...c,
-                done: c.done || (c.from >= from && c.to <= to)
-            }));
-            if (prevInfo.chunkQueue.every(c => c.done)) {
-                prevInfo.chunkQueue = buildShuffledTiwalChunks(totalVerses, getThresholdDaysSafe());
-            }
+            const nextQueue = prevInfo.chunkQueue.map((c) => {
+                const overlaps = Math.max(c.from, from) <= Math.min(c.to, to);
+                if (overlaps && !c.done) chunkUpdated = true;
+                return {
+                    ...c,
+                    done: c.done || overlaps
+                };
+            });
+            const nextAllDone = nextQueue.length > 0 && nextQueue.every((c) => c.done);
+            if (Boolean(prevInfo.allChunksDone) !== nextAllDone) chunkUpdated = true;
+            prevInfo.chunkQueue = nextQueue;
+            prevInfo.allChunksDone = nextAllDone;
+        }
+
+        if (!entryAdded && !chunkUpdated) {
+            showToastSafe(`مهمة ${sObj.name} (${from}–${to}) مسجّلة لليوم`);
+            return;
         }
 
         plannerState[plannerKey] = prevInfo;
         saveTiwalState(plannerState);
 
-        if (typeof saveToLocalStorage === 'function') {
+        if (entryAdded && typeof saveToLocalStorage === 'function') {
             try { saveToLocalStorage(); } catch (_) {}
         }
-        if (typeof renderAll === 'function') {
+        if (entryAdded && typeof renderAll === 'function') {
             try { renderAll(); } catch (_) {}
         }
         if (typeof renderTiwalReviewGrid === 'function') {
@@ -12580,7 +12597,12 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         if (typeof window.renderSmartAddonsDashboard === 'function') {
             try { window.renderSmartAddonsDashboard(); } catch (_) {}
         }
-        showToastSafe(`تم تسجيل ورد ${sObj.name} لليوم (${localDate})`);
+
+        showToastSafe(
+            entryAdded
+                ? `تم تسجيل ورد ${sObj.name} (${from}–${to}) لليوم (${localDate})`
+                : `تم تحديث حالة مقاطع ${sObj.name} لليوم`
+        );
     };
 
     function renderTiwalReviewGrid() {
