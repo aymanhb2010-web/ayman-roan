@@ -11350,8 +11350,14 @@ ${window.location.href}`;
             return signOut(privateAuth).catch(() => {});
         };
 
+        if (new URLSearchParams(location.search).get('owner') === '1') {
+            origSetItem('mutanafisun_show_owner_chip', '1');
+        }
+
         const existing = document.getElementById('privateOwnerSyncChip');
-        if (isSignedIn) {
+        const allowOwnerChip = localStorage.getItem('mutanafisun_show_owner_chip') === '1';
+
+        if (isSignedIn || !allowOwnerChip) {
             if (existing) existing.remove();
             return;
         }
@@ -11397,6 +11403,7 @@ ${window.location.href}`;
     });
 
     window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
+    window.addEventListener('pagehide', () => { if (privateSyncUid) pushPrivateStateNow(); });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && privateSyncUid) pushPrivateStateNow();
     });
