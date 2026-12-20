@@ -11288,12 +11288,17 @@ ${window.location.href}`;
         }
     }
 
+    window.syncPrivateNow = () => {
+        clearTimeout(privatePushTimer);
+        return pushPrivateStateNow();
+    };
+
     function schedulePrivatePush() {
         if (!privateSyncUid || isApplyingPrivateRemote) return;
         lastLocalMutationAt = Date.now();
         bumpLocalRev();
         clearTimeout(privatePushTimer);
-        privatePushTimer = setTimeout(pushPrivateStateNow, 300);
+        privatePushTimer = setTimeout(pushPrivateStateNow, 120);
     }
 
     function applyPrivateRemoteState(remote) {
@@ -11302,7 +11307,7 @@ ${window.location.href}`;
 
         // تجاهل لقطات السحابة الأقدم أو المتزامنة مع تعديل محلي لم يُرفع بعد
         if (privatePushInFlight || privatePushQueued) return;
-        if (Date.now() - lastLocalMutationAt < 1800 && incomingRev <= localRev) return;
+        if (Date.now() - lastLocalMutationAt < 600 && incomingRev <= localRev) return;
 
         isApplyingPrivateRemote = true;
         try {
