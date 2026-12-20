@@ -11486,6 +11486,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
     const TIWAL_STORAGE_KEY = 'mutqinan_tiwal_planner_v1';
     const TIWAL_DAYS_KEY = 'mutqinan_tiwal_days_v1';
     const TIWAL_DAYS_MODE_KEY = 'mutqinan_tiwal_days_mode_v1';
+    const TIWAL_ORDER_MODE_KEY = 'mutqinan_tiwal_order_mode_v1';
     const TIWAL_GOAL_UNIT_KEY = 'mutqinan_tiwal_goal_unit_v1';
     const TIWAL_GOAL_VALUE_KEY = 'mutqinan_tiwal_goal_value_v1';
     const TIWAL_JUMP_KEY = 'mutqinan_tiwal_jump_v1';
@@ -11512,6 +11513,57 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         2:    'حزبان',
         3:    '3 أحزاب'
     };
+
+    function getTiwalOrderMode() {
+        try {
+            return localStorage.getItem(TIWAL_ORDER_MODE_KEY) === 'sequential' ? 'sequential' : 'random';
+        } catch (_) {
+            return 'random';
+        }
+    }
+
+    window.toggleTiwalOrderMode = function () {
+        const next = getTiwalOrderMode() === 'random' ? 'sequential' : 'random';
+        try { localStorage.setItem(TIWAL_ORDER_MODE_KEY, next); } catch (_) {}
+        renderTiwalReviewGrid();
+    };
+
+    function buildShuffledTiwalChunks(totalVerses, thresholdDays) {
+        const pace = Math.max(1, Math.ceil(totalVerses / Math.max(1, thresholdDays)));
+        const chunks = [];
+        for (let start = 1; start <= totalVerses; start += pace) {
+            chunks.push({
+                from: start,
+                to: Math.min(totalVerses, start + pace - 1),
+                done: false
+            });
+        }
+        for (let i = chunks.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [chunks[i], chunks[j]] = [chunks[j], chunks[i]];
+        }
+        return chunks;
+    }
+
+    function normalizeChunkQueue(queue, totalVerses, thresholdDays) {
+        const pace = Math.max(1, Math.ceil(totalVerses / Math.max(1, thresholdDays)));
+        if (!Array.isArray(queue) || !queue.length) {
+            return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+        }
+        const valid = queue
+            .map(c => ({
+                from: Math.max(1, Math.min(totalVerses, parseInt(c && c.from, 10) || 1)),
+                to: Math.max(1, Math.min(totalVerses, parseInt(c && c.to, 10) || totalVerses)),
+                done: Boolean(c && c.done)
+            }))
+            .filter(c => c.to >= c.from);
+
+        const expectedCount = Math.ceil(totalVerses / pace);
+        if (valid.length !== expectedCount) {
+            return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+        }
+        return valid;
+    }
 
     function getEntriesRef() {
         if (typeof entries !== 'undefined' && Array.isArray(entries)) return entries;
@@ -12221,6 +12273,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
     window.resetTiwalBaseline = function () {
         const today = getTodayDateStr();
         const completed = getCompletedSurahs();
+        const thresholdDays = getThresholdDaysSafe();
         const state = loadTiwalState();
 
         completed.forEach((surah) => {
@@ -12232,6 +12285,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             current.baselineDate = today;
             current.anchorVerse = 0;
             current.anchorDate = today;
+            current.chunkQueue = buildShuffledTiwalChunks(surah.total, thresholdDays);
             state[surah.id] = current;
         });
 
@@ -12423,6 +12477,17 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         );
         prevInfo.anchorDate = localDate;
         prevInfo.anchorVerse = (to >= totalVerses) ? 0 : Math.max(Number(prevInfo.anchorVerse) || 0, to);
+
+        if (Array.isArray(prevInfo.chunkQueue)) {
+            prevInfo.chunkQueue = prevInfo.chunkQueue.map(c => ({
+                ...c,
+                done: c.done || (c.from >= from && c.to <= to)
+            }));
+            if (prevInfo.chunkQueue.every(c => c.done)) {
+                prevInfo.chunkQueue = buildShuffledTiwalChunks(totalVerses, getThresholdDaysSafe());
+            }
+        }
+
         plannerState[plannerKey] = prevInfo;
         saveTiwalState(plannerState);
 
@@ -12457,6 +12522,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         const completedSurahs = getCompletedSurahs();
         const khatmaSummary = completedSurahs._khatmaSummary || { fullQuranKhatmas: 0, totalSurahRepeats: 0 };
         const daysMode = getTiwalDaysMode();
+        const orderMode = getTiwalOrderMode();
         const thresholdDays = getThresholdDaysSafe();
         const thresholdPhrase = formatArabicDays(thresholdDays, { singleAsOneWord: true });
         const goalUnit = getTiwalGoalUnit();
@@ -12473,6 +12539,11 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 ? 'bg-amber-950/90 text-amber-200 border-amber-500/50 hover:bg-amber-900/80'
                 : 'bg-slate-900 text-slate-200 border-slate-700 hover:border-slate-500';
             const modeLabel = isIndependent ? '🔓 مستقل للطوال' : '🔗 مرتبط بالمتفلتات';
+
+            const orderBtnClass = orderMode === 'random'
+                ? 'bg-indigo-950/90 text-indigo-200 border-indigo-500/50 hover:bg-indigo-900/80'
+                : 'bg-slate-900 text-slate-200 border-slate-700 hover:border-slate-500';
+            const orderLabel = orderMode === 'random' ? '🔀 عشوائي' : '⬇️ تسلسلي';
 
             const unitOptionsHtml = Object.entries(TIWAL_GOAL_UNITS)
                 .map(([key, cfg]) => `<option value="${key}" ${key === goalUnit ? 'selected' : ''}>${cfg.label}</option>`)
@@ -12510,7 +12581,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                     </label>
                 `;
 
-            const controlsSignature = `${goalUnit}|${canUndo}|${isIndependent}|${thresholdDays}`;
+            const controlsSignature = `${goalUnit}|${canUndo}|${isIndependent}|${thresholdDays}|${orderMode}`;
             if (toolbar.dataset.tiwalSig !== controlsSignature) {
                 toolbar.dataset.tiwalSig = controlsSignature;
                 toolbar.innerHTML = `
@@ -12518,6 +12589,14 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                         ضبط البداية الوقائية (لا يمس سجل الإنجازات)
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onclick="toggleTiwalOrderMode()"
+                            class="text-xs font-bold px-3 py-1.5 rounded-lg border transition ${orderBtnClass}"
+                            title="تبديل ترتيب المهام بين عشوائي وتسلسلي"
+                        >
+                            ${orderLabel}
+                        </button>
                         <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-300 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1">
                             <span>وحدة اليوم:</span>
                             <select
@@ -12635,7 +12714,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
         const enrichedSurahs = completedSurahs.map((surah) => {
             const info = Object.assign(
-                { note: '', anchorVerse: 0, anchorDate: '', baselineDate: '' },
+                { note: '', anchorVerse: 0, anchorDate: '', baselineDate: '', chunkQueue: null },
                 state[surah.id] || {}
             );
             const rawLastDate = surah.lastEntryDate || '';
@@ -12665,21 +12744,52 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             const missedDays = (daysAgo === null) ? 0 : Math.max(0, daysAgo - 1);
             const accumulatedDays = Math.min(thresholdDays, 1 + missedDays);
 
-            const plannedStartVerse = Math.min(surah.total, anchorVerse + 1);
-            const remainingInSurah = Math.max(0, surah.total - plannedStartVerse + 1);
-            const dailyQuota = baseDailyPace * accumulatedDays;
-            const plannedSpan = Math.min(remainingInSurah, dailyQuota);
-            const requiredEndVerse = remainingInSurah > 0
-                ? Math.min(surah.total, plannedStartVerse + Math.max(1, plannedSpan) - 1)
-                : surah.total;
+            let plannedStartVerse;
+            let requiredEndVerse;
+            let activeChunkSpan = 0;
+
+            if (orderMode === 'random') {
+                const queue = normalizeChunkQueue(info.chunkQueue, surah.total, thresholdDays);
+                const syncedQueue = queue.map(c => ({
+                    ...c,
+                    done: c.done || (surah.reviewedTodayInEntries && computeCoveredVersesInRange(surah.todayReviewSet, c.from, c.to) >= (c.to - c.from + 1))
+                }));
+                let activeChunks = syncedQueue.filter(c => !c.done);
+                if (!activeChunks.length) {
+                    const fresh = buildShuffledTiwalChunks(surah.total, thresholdDays);
+                    info.chunkQueue = fresh;
+                    activeChunks = fresh;
+                    state[surah.id] = info;
+                    stateMutated = true;
+                } else if (JSON.stringify(syncedQueue) !== JSON.stringify(info.chunkQueue)) {
+                    info.chunkQueue = syncedQueue;
+                    state[surah.id] = info;
+                    stateMutated = true;
+                }
+
+                const firstChunk = activeChunks[0];
+                const extraChunks = activeChunks.slice(0, accumulatedDays);
+                plannedStartVerse = firstChunk.from;
+                requiredEndVerse = extraChunks.length > 1
+                    ? Math.min(surah.total, Math.max(...extraChunks.map(c => c.to)))
+                    : firstChunk.to;
+                activeChunkSpan = Math.max(1, firstChunk.to - firstChunk.from + 1);
+            } else {
+                plannedStartVerse = Math.min(surah.total, anchorVerse + 1);
+                const remainingInSurah = Math.max(0, surah.total - plannedStartVerse + 1);
+                const dailyQuota = baseDailyPace * accumulatedDays;
+                const plannedSpan = Math.min(remainingInSurah, dailyQuota);
+                requiredEndVerse = remainingInSurah > 0
+                    ? Math.min(surah.total, plannedStartVerse + Math.max(1, plannedSpan) - 1)
+                    : surah.total;
+            }
 
             const totalRequiredInPlan = Math.max(1, requiredEndVerse - plannedStartVerse + 1);
 
-            // حساب اكتمال مهمة اليوم بناءً على النطاق الفعلي الذي بدأ عنده اليوم (1..anchorVerse أو plannedStartVerse..requiredEndVerse)
-            const taskStartVerse = surah.reviewedTodayInEntries && anchorVerse > 0
+            const taskStartVerse = (orderMode === 'sequential' && surah.reviewedTodayInEntries && anchorVerse > 0)
                 ? Math.max(1, Math.min(anchorVerse, surah.todayMaxReviewedVerse || anchorVerse))
                 : plannedStartVerse;
-            const taskEndVerse = surah.reviewedTodayInEntries && anchorVerse > 0
+            const taskEndVerse = (orderMode === 'sequential' && surah.reviewedTodayInEntries && anchorVerse > 0)
                 ? Math.min(surah.total, Math.max(taskStartVerse, anchorVerse))
                 : requiredEndVerse;
             const taskRequiredCount = Math.max(1, taskEndVerse - taskStartVerse + 1);
@@ -12687,16 +12797,25 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             const coveredVersesToday = surah.reviewedTodayInEntries
                 ? Math.max(
                     computeCoveredVersesInRange(surah.todayReviewSet, plannedStartVerse, requiredEndVerse),
-                    anchorVerse > 0 ? computeCoveredVersesInRange(surah.todayReviewSet, 1, anchorVerse) : 0
+                    (orderMode === 'sequential' && anchorVerse > 0) ? computeCoveredVersesInRange(surah.todayReviewSet, 1, anchorVerse) : 0
                 )
                 : 0;
 
             const completedFullSurahToday = surah.reviewedTodayInEntries && (surah.todayReviewSet.size >= surah.total);
-            const completedPartialTaskToday = surah.reviewedTodayInEntries
+            const completedPartialTaskToday = (orderMode === 'sequential')
+                && surah.reviewedTodayInEntries
                 && anchorVerse > 0
                 && surah.todayReviewSet.size >= taskRequiredCount
                 && surah.todayMaxReviewedVerse >= anchorVerse;
-            const doneToday = completedFullSurahToday || completedPartialTaskToday || (coveredVersesToday >= totalRequiredInPlan);
+            const completedRandomChunkToday = (orderMode === 'random')
+                && surah.reviewedTodayInEntries
+                && activeChunkSpan > 0
+                && surah.todayReviewSet.size >= activeChunkSpan;
+
+            const doneToday = completedFullSurahToday
+                || completedPartialTaskToday
+                || completedRandomChunkToday
+                || (coveredVersesToday >= totalRequiredInPlan);
 
             if (completedFullSurahToday && info.anchorVerse !== 0) {
                 info.anchorVerse = 0;
@@ -12764,7 +12883,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             if (!assignedTasks.length) {
                 planBox.innerHTML = `
                     <div class="flex items-center justify-between gap-2 text-xs">
-                        <span class="font-bold text-emerald-300">✅ أُنجزت جميع مهام الطوال المجدولة لليوم — تبدأ المهام الجديدة غداً (دورة جديدة للمكتملة وتكملة للبقية)</span>
+                        <span class="font-bold text-emerald-300">✅ أُنجزت جميع مهام الطوال المجدولة لليوم — تبدأ المهام الجديدة غداً (${orderMode === 'random' ? 'مقاطع عشوائية جديدة' : 'دورة جديدة للمكتملة وتكملة للبقية'})</span>
                         <span class="text-slate-400">نافذة الأمان: ${thresholdPhrase}</span>
                     </div>
                 `;
@@ -12777,7 +12896,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                         ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-950 text-red-300 border border-red-500/60">متراكم (${accPhrase})</span>`
                         : coveredToday
                             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60">تم اليوم</span>`
-                            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">مهمة اليوم</span>`;
+                            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">${orderMode === 'random' ? 'عشوائي' : 'مهمة اليوم'}</span>`;
 
                     return `
                         <div class="bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -12800,7 +12919,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
                 planBox.innerHTML = `
                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-800/80 pb-2">
-                        <span class="font-black text-cyan-300">🎯 مهام اليوم الوقائية (تُحدّث تلقائياً من سجل الإنجازات)</span>
+                        <span class="font-black text-cyan-300">🎯 مهام اليوم الوقائية (${orderMode === 'random' ? 'توزيع عشوائي للمقاطع' : 'تُحدّث تلقائياً من سجل الإنجازات'})</span>
                         <span class="text-[11px] text-slate-400">مهلة التوزيع: ${thresholdPhrase}</span>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -12907,11 +13026,13 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 </div>
             `;
 
-            const taskPrefix = hasAccumulated ? 'المهمة المتراكمة' : 'مهمة اليوم';
+            const taskPrefix = hasAccumulated ? 'المهمة المتراكمة' : (orderMode === 'random' ? 'مقطع عشوائي' : 'مهمة اليوم');
             const taskLine = completedFullSurahToday
                 ? 'اكتملت السورة في السجلات — تبدأ دورة جديدة غداً من الآية 1'
                 : (doneToday
-                    ? `اكتمل ورد اليوم في السجلات — تبدأ التكملة التالية غداً من الآية ${plannedStartVerse}`
+                    ? (orderMode === 'random'
+                        ? 'اكتمل المقطع العشوائي في السجلات — يبدأ مقطع عشوائي آخر غداً'
+                        : `اكتمل ورد اليوم في السجلات — تبدأ التكملة التالية غداً من الآية ${plannedStartVerse}`)
                     : (coveredVersesToday > 0
                         ? `سُجّل اليوم ${coveredVersesToday}/${totalRequiredInPlan} — المتبقي: ${nextUnreviewedVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${remainingVersesInPlan} آية)</span>`
                         : `${taskPrefix}: آية ${plannedStartVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${totalRequiredInPlan} آية)</span>`));
