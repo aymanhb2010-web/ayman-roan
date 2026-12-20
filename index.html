@@ -11138,6 +11138,7 @@ ${window.location.href}`;
     const OWNER_EMAIL = 'batreno.sa@gmail.com'; // مقفول على حسابك فقط
     const PRIVATE_SYNC_KEYS = ['quran_entries', 'mutqinan_tiwal_planner_v1'];
     const PRIVATE_AUTH_FLAG_KEY = 'mutanafisun_google_authed';
+    const PRIVATE_DELETED_KEY = 'mutanafisun_private_deleted_keys_v1';
 
     let privateSyncUid = null;
     let privateSyncUnsub = null;
@@ -11153,11 +11154,40 @@ ${window.location.href}`;
         return [e.date || '', e.type || '', e.surah || '', e.from ?? '', e.to ?? '', e.count ?? ''].join('|');
     }
 
-    function mergePrivateEntries(localArr, remoteArr) {
+    function loadDeletedKeys() {
+        const arr = safeJsonParse(localStorage.getItem(PRIVATE_DELETED_KEY), []);
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    }
+
+    function saveDeletedKeys(setObj) {
+        origSetItem(PRIVATE_DELETED_KEY, JSON.stringify(Array.from(setObj).slice(-1000)));
+    }
+
+    function recordDeletedEntries(prevArr, nextArr) {
+        const nextKeys = new Set((Array.isArray(nextArr) ? nextArr : []).map(e => privateEntryKey(e) || JSON.stringify(e)));
+        const deleted = loadDeletedKeys();
+        let changed = false;
+        (Array.isArray(prevArr) ? prevArr : []).forEach((e) => {
+            const k = privateEntryKey(e) || JSON.stringify(e);
+            if (k && !nextKeys.has(k) && !deleted.has(k)) {
+                deleted.add(k);
+                changed = true;
+            }
+        });
+        if (changed) saveDeletedKeys(deleted);
+        return deleted;
+    }
+
+    function mergePrivateEntries(localArr, remoteArr, remoteDeletedArr = []) {
+        const deleted = loadDeletedKeys();
+        (Array.isArray(remoteDeletedArr) ? remoteDeletedArr : []).forEach(k => deleted.add(String(k)));
+        saveDeletedKeys(deleted);
+
         const map = new Map();
         [...(Array.isArray(remoteArr) ? remoteArr : []), ...(Array.isArray(localArr) ? localArr : [])].forEach((e) => {
             if (!e) return;
             const k = privateEntryKey(e) || JSON.stringify(e);
+            if (deleted.has(k)) return;
             map.set(k, e);
         });
         return Array.from(map.values());
@@ -11194,14 +11224,20 @@ ${window.location.href}`;
     }
 
     async function pushPrivateStateNow() {
+        window.__privateSyncUid = privateSyncUid;
         if (!privateSyncUid || isApplyingPrivateRemote) return;
         try {
+            const currentEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
+            const deletedSet = loadDeletedKeys();
             await set(ref(db, `users/${privateSyncUid}/state`), {
-                quran_entries: safeJsonParse(localStorage.getItem('quran_entries'), []),
+                quran_entries: currentEntries,
+                deleted_entry_keys: Array.from(deletedSet),
                 mutqinan_tiwal_planner_v1: safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
                 updatedAt: Date.now()
             });
+            window.__privateSyncLastError = null;
         } catch (err) {
+            window.__privateSyncLastError = err?.code ? `${err.code}: ${err.message}` : String(err);
             console.warn('Private sync push error:', err);
         }
     }
@@ -11216,17 +11252,19 @@ ${window.location.href}`;
         if (!remote || typeof remote !== 'object') return;
         isApplyingPrivateRemote = true;
         try {
+            const localEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
             const mergedEntries = mergePrivateEntries(
-                safeJsonParse(localStorage.getItem('quran_entries'), []),
-                remote.quran_entries
+                localEntries,
+                remote.quran_entries,
+                remote.deleted_entry_keys
             );
             const mergedPlanner = mergePrivatePlanner(
                 safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
                 remote.mutqinan_tiwal_planner_v1
             );
 
-            localStorage.setItem('quran_entries', JSON.stringify(mergedEntries));
-            localStorage.setItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
+            origSetItem('quran_entries', JSON.stringify(mergedEntries));
+            origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
 
             if (Array.isArray(window.entries)) {
                 window.entries.length = 0;
@@ -11252,7 +11290,11 @@ ${window.location.href}`;
     const origSetItem = localStorage.setItem.bind(localStorage);
     if (!localStorage.setItem._privateModWrapped) {
         localStorage.setItem = function (k, v) {
+            const prevEntries = (k === 'quran_entries') ? safeJsonParse(localStorage.getItem('quran_entries'), []) : null;
             origSetItem(k, v);
+            if (k === 'quran_entries') {
+                recordDeletedEntries(prevEntries, safeJsonParse(v, []));
+            }
             if (PRIVATE_SYNC_KEYS.includes(k)) schedulePrivatePush();
         };
         localStorage.setItem._privateModWrapped = true;
