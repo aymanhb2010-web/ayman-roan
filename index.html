@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden theme-dark">
 <head>
     <meta charset="UTF-8">
@@ -10116,6 +10116,9 @@ document.addEventListener('DOMContentLoaded', () => {
     import { getDatabase, ref, onValue, push, onDisconnect, runTransaction, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import {
         getAuth,
+        setPersistence,
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
         signInAnonymously,
         onAuthStateChanged,
         GoogleAuthProvider,
@@ -10139,6 +10142,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
     const auth = getAuth(app);
+    const privateAuth = auth;
+
+    // تثبيت الجلسة بأمان: IndexedDB أولاً ثم LocalStorage
+    setPersistence(auth, indexedDBLocalPersistence).catch(() => {
+        setPersistence(auth, browserLocalPersistence).catch(() => {});
+    });
 
     let authReadyPromise = null;
     function ensureAnonAuth() {
@@ -10407,12 +10416,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // تشغيل المستمعات الحية بعد استقرار الصفحة لتخفيف الحمل الابتدائي على الجوال
     function startRealtimeListeners() {
         if (window.__rtListenersStarted) return;
         window.__rtListenersStarted = true;
 
-        // 1. عداد المتواجدون الآن (فعلي حسب آخر نشاط)
         onValue(connectedRef, async (snap) => {
             if (snap.val() === true) {
                 try { await ensureAnonAuth(); } catch (e) {}
@@ -10453,7 +10460,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (onlineEl) onlineEl.innerText = typeof formatLargeNumber === 'function' ? formatLargeNumber(count) : count.toLocaleString('en-US');
         });
 
-        // 2. عداد إجمالي المتنافسين
         const isDevOwner = (localStorage.getItem('mutanafisun_dev_owner') === '1') || ['127.0.0.1','localhost'].includes(location.hostname);
         const isNewVisitor = !isDevOwner && !localStorage.getItem('mutanafisun_v2_counted');
 
@@ -10468,20 +10474,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         bindLiveStatCounter(totalVisitorsRef, "totalMutanafisunCount", 1);
-
-        // 3. 🌟 عداد الصلاة على النبي الإجمالي
         bindLiveStatCounter(totalSalawatRef, "totalSalawatCounter", 0);
-
-        // 4. 🌟 عداد إجمالي الآيات الشاملة (جماعي سحابي)
         bindLiveStatCounter(totalVersesRef, "totalCombinedVersesCounter", 0);
-
-        // 5. 🌟 عداد سور المراجعة (جماعي سحابي)
         bindLiveStatCounter(totalReviewRef, "totalReviewSurahsCounter", 0);
-
-        // 6. 🌟 عداد ختم القرآن كاملاً (114 سورة كاملة الآيات)
         bindLiveStatCounter(totalKhatmatRef, "totalHifzKhatamatCounter", 0);
 
-        // مستمع لوحة المتصدرين
         onValue(leaderboardRef, (snap) => {
             const data = snap.val();
             const rankEl = document.getElementById("userGlobalRank");
@@ -11138,29 +11135,90 @@ ${window.location.href}`;
     // =========================================================
     // 🔒 مزامنة خاصة حية لحسابك فقط (users/<UID>/state)
     // =========================================================
-    const OWNER_EMAIL = ''; // اختياري: ضع بريدك هنا لقفل المزامنة عليك فقط
+    const OWNER_EMAIL = 'batreno.sa@gmail.com'; // مقفول على حسابك فقط
     const PRIVATE_SYNC_KEYS = ['quran_entries', 'mutqinan_tiwal_planner_v1'];
+    const PRIVATE_AUTH_FLAG_KEY = 'mutanafisun_google_authed';
+    const PRIVATE_DELETED_KEY = 'mutanafisun_private_deleted_keys_v1';
+    const PRIVATE_REV_KEY = 'mutanafisun_private_rev_v1';
+
+    const origSetItem = localStorage.setItem.bind(localStorage);
+
     let privateSyncUid = null;
     let privateSyncUnsub = null;
     let privatePushTimer = null;
+    let privatePushInFlight = false;
+    let privatePushQueued = false;
     let isApplyingPrivateRemote = false;
+    let lastLocalMutationAt = 0;
+    let localRev = Number(localStorage.getItem(PRIVATE_REV_KEY) || 0) || 0;
+    let remoteRev = 0;
 
     function safeJsonParse(raw, fallback) {
         try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
     }
 
-    function privateEntryKey(e) {
-        if (!e || typeof e !== 'object') return '';
-        return [e.date || '', e.type || '', e.surah || '', e.from ?? '', e.to ?? '', e.count ?? ''].join('|');
+    function bumpLocalRev() {
+        localRev = Math.max(localRev + 1, remoteRev + 1, Date.now());
+        origSetItem(PRIVATE_REV_KEY, String(localRev));
+        return localRev;
     }
 
-    function mergePrivateEntries(localArr, remoteArr) {
+    function privateEntryKey(e) {
+        if (!e || typeof e !== 'object') return '';
+        if (e.id !== undefined && e.id !== null && String(e.id) !== '') return `id:${e.id}`;
+        return [
+            e.date || '',
+            e.type || '',
+            e.surah ?? '',
+            e.from ?? '',
+            e.to ?? '',
+            e.count ?? '',
+            e.title || e.label || e.name || e.text || ''
+        ].join('|');
+    }
+
+    function loadDeletedKeys() {
+        const arr = safeJsonParse(localStorage.getItem(PRIVATE_DELETED_KEY), []);
+        return new Set(Array.isArray(arr) ? arr.map(String) : []);
+    }
+
+    function saveDeletedKeys(setObj) {
+        origSetItem(PRIVATE_DELETED_KEY, JSON.stringify(Array.from(setObj).slice(-1000)));
+    }
+
+    // استدعِ هذه الدالة فقط عند حذف سجل فعلي من واجهة المستخدم
+    window.markPrivateEntryDeleted = function (entry) {
+        const k = privateEntryKey(entry);
+        if (!k) return;
+        const deleted = loadDeletedKeys();
+        deleted.add(k);
+        saveDeletedKeys(deleted);
+        bumpLocalRev();
+        schedulePrivatePush();
+    };
+
+    function mergePrivateEntries(localArr, remoteArr, remoteDeletedArr = []) {
+        const deleted = loadDeletedKeys();
         const map = new Map();
-        [...(Array.isArray(remoteArr) ? remoteArr : []), ...(Array.isArray(localArr) ? localArr : [])].forEach((e) => {
-            if (!e) return;
+
+        const put = (e) => {
+            if (!e || typeof e !== 'object') return;
             const k = privateEntryKey(e) || JSON.stringify(e);
+            if (deleted.has(k)) return;
             map.set(k, e);
-        });
+        };
+
+        // السحابة أولاً ثم المحلي لكي لا تُسقط الإضافات المحلية الجديدة أبداً
+        (Array.isArray(remoteArr) ? remoteArr : []).forEach(put);
+        (Array.isArray(localArr) ? localArr : []).forEach(put);
+
+        // دمج مفاتيح الحذف البعيدة فقط إذا لم يكن العنصر موجوداً في المحلي الأحدث
+        const remoteDelSet = new Set((Array.isArray(remoteDeletedArr) ? remoteDeletedArr : []).map(String));
+        if (remoteRev > localRev && remoteDelSet.size) {
+            remoteDelSet.forEach(k => deleted.add(k));
+            saveDeletedKeys(deleted);
+        }
+
         return Array.from(map.values());
     }
 
@@ -11195,39 +11253,78 @@ ${window.location.href}`;
     }
 
     async function pushPrivateStateNow() {
+        window.__privateSyncUid = privateSyncUid;
         if (!privateSyncUid || isApplyingPrivateRemote) return;
+        if (privatePushInFlight) {
+            privatePushQueued = true;
+            return;
+        }
+        privatePushInFlight = true;
         try {
+            const currentEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
+            const deletedSet = loadDeletedKeys();
+            const revToPush = Math.max(localRev, remoteRev + 1, Date.now());
+            localRev = revToPush;
+            origSetItem(PRIVATE_REV_KEY, String(localRev));
+
             await set(ref(db, `users/${privateSyncUid}/state`), {
-                quran_entries: safeJsonParse(localStorage.getItem('quran_entries'), []),
+                quran_entries: currentEntries,
+                deleted_entry_keys: Array.from(deletedSet),
                 mutqinan_tiwal_planner_v1: safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
+                rev: revToPush,
                 updatedAt: Date.now()
             });
+            remoteRev = Math.max(remoteRev, revToPush);
+            window.__privateSyncLastError = null;
         } catch (err) {
+            window.__privateSyncLastError = err?.code ? `${err.code}: ${err.message}` : String(err);
             console.warn('Private sync push error:', err);
+        } finally {
+            privatePushInFlight = false;
+            if (privatePushQueued) {
+                privatePushQueued = false;
+                schedulePrivatePush();
+            }
         }
     }
 
+    window.syncPrivateNow = () => {
+        clearTimeout(privatePushTimer);
+        return pushPrivateStateNow();
+    };
+
     function schedulePrivatePush() {
         if (!privateSyncUid || isApplyingPrivateRemote) return;
+        lastLocalMutationAt = Date.now();
+        bumpLocalRev();
         clearTimeout(privatePushTimer);
-        privatePushTimer = setTimeout(pushPrivateStateNow, 350);
+        privatePushTimer = setTimeout(pushPrivateStateNow, 120);
     }
 
     function applyPrivateRemoteState(remote) {
         if (!remote || typeof remote !== 'object') return;
+        const incomingRev = Number(remote.rev || remote.updatedAt || 0);
+
+        // تجاهل لقطات السحابة الأقدم أو المتزامنة مع تعديل محلي لم يُرفع بعد
+        if (privatePushInFlight || privatePushQueued) return;
+        if (Date.now() - lastLocalMutationAt < 600 && incomingRev <= localRev) return;
+
         isApplyingPrivateRemote = true;
         try {
+            const localEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
             const mergedEntries = mergePrivateEntries(
-                safeJsonParse(localStorage.getItem('quran_entries'), []),
-                remote.quran_entries
+                localEntries,
+                remote.quran_entries,
+                remote.deleted_entry_keys
             );
             const mergedPlanner = mergePrivatePlanner(
                 safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
                 remote.mutqinan_tiwal_planner_v1
             );
 
-            localStorage.setItem('quran_entries', JSON.stringify(mergedEntries));
-            localStorage.setItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
+            remoteRev = Math.max(remoteRev, incomingRev);
+            origSetItem('quran_entries', JSON.stringify(mergedEntries));
+            origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
 
             if (Array.isArray(window.entries)) {
                 window.entries.length = 0;
@@ -11236,7 +11333,7 @@ ${window.location.href}`;
             if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
             if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
         } finally {
-            setTimeout(() => { isApplyingPrivateRemote = false; }, 140);
+            setTimeout(() => { isApplyingPrivateRemote = false; }, 250);
         }
     }
 
@@ -11250,11 +11347,12 @@ ${window.location.href}`;
         window.saveToLocalStorage._privateModWrapped = true;
     }
 
-    const origSetItem = localStorage.setItem.bind(localStorage);
     if (!localStorage.setItem._privateModWrapped) {
         localStorage.setItem = function (k, v) {
             origSetItem(k, v);
-            if (PRIVATE_SYNC_KEYS.includes(k)) schedulePrivatePush();
+            if (PRIVATE_SYNC_KEYS.includes(k) && !isApplyingPrivateRemote) {
+                schedulePrivatePush();
+            }
         };
         localStorage.setItem._privateModWrapped = true;
     }
@@ -11271,18 +11369,16 @@ ${window.location.href}`;
         }
 
         try {
-            await signInWithPopup(auth, provider);
+            await signInWithPopup(privateAuth, provider);
         } catch (err) {
             const code = err?.code || 'unknown';
             const msg = err?.message || 'تعذر إتمام تسجيل الدخول بحساب Google.';
 
-            if (code === 'auth/popup-closed-by-user') {
-                return;
-            }
+            if (code === 'auth/popup-closed-by-user') return;
 
             if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
                 try {
-                    await signInWithRedirect(auth, provider);
+                    await signInWithRedirect(privateAuth, provider);
                     return;
                 } catch (redirErr) {
                     alert(`تعذر فتح نافذة Google (${redirErr?.code || code}): ${redirErr?.message || msg}`);
@@ -11301,24 +11397,36 @@ ${window.location.href}`;
     }
 
     function renderPrivateAuthChip(user) {
-        let chip = document.getElementById('privateOwnerSyncChip');
-        if (!chip) {
-            chip = document.createElement('div');
-            chip.id = 'privateOwnerSyncChip';
-            chip.style.cssText = 'position:fixed;bottom:14px;left:14px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;display:flex;gap:8px;align-items:center;';
-            document.body.appendChild(chip);
+        const isSignedIn = Boolean(user && !user.isAnonymous);
+        window.__privateSyncUser = isSignedIn ? (user.email || OWNER_EMAIL) : null;
+        window.privateSyncLogin = signInPrivateGoogle;
+        window.privateSyncLogout = () => {
+            origSetItem(PRIVATE_AUTH_FLAG_KEY, '');
+            return signOut(privateAuth).catch(() => {});
+        };
+
+        const ownerParam = new URLSearchParams(location.search).get('owner');
+        if (ownerParam === '1') origSetItem('mutanafisun_show_owner_chip', '1');
+        if (ownerParam === '0') origSetItem('mutanafisun_show_owner_chip', '0');
+
+        const existing = document.getElementById('privateOwnerSyncChip');
+        const allowOwnerChip = localStorage.getItem('mutanafisun_show_owner_chip') === '1';
+
+        if (isSignedIn || !allowOwnerChip) {
+            if (existing) existing.remove();
+            return;
         }
-        if (user && !user.isAnonymous) {
-            chip.innerHTML = `<span>🔒 ${escapeHtmlSafe(user.email || 'حسابك')}</span><button id="privateSignOutBtn" style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:6px;padding:2px 7px;cursor:pointer;">خروج</button>`;
-            document.getElementById('privateSignOutBtn').onclick = () => signOut(auth).catch(() => {});
-        } else {
-            chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google للمزامنة الخاصة</button>`;
-            document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
-        }
+
+        const chip = existing || document.createElement('div');
+        chip.id = 'privateOwnerSyncChip';
+        chip.style.cssText = 'position:fixed;bottom:62px;left:12px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;';
+        chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google</button>`;
+        if (!existing) document.body.appendChild(chip);
+        document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
     }
 
-    getRedirectResult(auth).catch(() => {});
-    onAuthStateChanged(auth, (user) => {
+    getRedirectResult(privateAuth).catch(() => {});
+    onAuthStateChanged(privateAuth, (user) => {
         if (privateSyncUnsub) {
             privateSyncUnsub();
             privateSyncUnsub = null;
@@ -11326,11 +11434,13 @@ ${window.location.href}`;
 
         if (user && !user.isAnonymous) {
             if (OWNER_EMAIL && String(user.email || '').toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
-                signOut(auth).catch(() => {});
+                origSetItem(PRIVATE_AUTH_FLAG_KEY, '');
+                signOut(privateAuth).catch(() => {});
                 privateSyncUid = null;
                 renderPrivateAuthChip(null);
                 return;
             }
+            origSetItem(PRIVATE_AUTH_FLAG_KEY, '1');
             privateSyncUid = user.uid;
             renderPrivateAuthChip(user);
 
@@ -11346,11 +11456,14 @@ ${window.location.href}`;
             renderPrivateAuthChip(null);
         }
     });
-window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
-document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && privateSyncUid) pushPrivateStateNow();
-});
 
+    window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
+    window.addEventListener('pagehide', () => { if (privateSyncUid) pushPrivateStateNow(); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && privateSyncUid && Date.now() - lastLocalMutationAt > 1800) {
+            pushPrivateStateNow();
+        }
+    });
 </script>
 
     <!-- 1. قالب بطاقة السور (المستقل) -->
@@ -19819,4 +19932,5 @@ if (typeof clearGiftAndReload === "undefined") {
 
 </body>
 </html>
+
 
