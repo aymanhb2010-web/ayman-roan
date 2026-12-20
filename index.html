@@ -10116,7 +10116,7 @@ document.addEventListener('DOMContentLoaded', () => {
     import { getDatabase, ref, onValue, push, onDisconnect, runTransaction, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
     import {
         getAuth,
-        initializeAuth,
+        setPersistence,
         indexedDBLocalPersistence,
         browserLocalPersistence,
         signInAnonymously,
@@ -10141,19 +10141,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-
-    function createPersistentAuth(firebaseApp) {
-        try {
-            return initializeAuth(firebaseApp, {
-                persistence: [indexedDBLocalPersistence, browserLocalPersistence]
-            });
-        } catch (e) {
-            return getAuth(firebaseApp);
-        }
-    }
-
-    const auth = createPersistentAuth(app);
+    const auth = getAuth(app);
     const privateAuth = auth;
+
+    // تثبيت الجلسة بأمان: IndexedDB أولاً ثم LocalStorage
+    setPersistence(auth, indexedDBLocalPersistence).catch(() => {
+        setPersistence(auth, browserLocalPersistence).catch(() => {});
+    });
 
     let authReadyPromise = null;
     function ensureAnonAuth() {
