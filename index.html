@@ -11140,10 +11140,14 @@ ${window.location.href}`;
     const PRIVATE_AUTH_FLAG_KEY = 'mutanafisun_google_authed';
     const PRIVATE_DELETED_KEY = 'mutanafisun_private_deleted_keys_v1';
 
+    // تعريف origSetItem أولاً قبل أي دالة تستخدمه
+    const origSetItem = localStorage.setItem.bind(localStorage);
+
     let privateSyncUid = null;
     let privateSyncUnsub = null;
     let privatePushTimer = null;
     let isApplyingPrivateRemote = false;
+    let lastLocalWriteAt = 0;
 
     function safeJsonParse(raw, fallback) {
         try { return raw ? JSON.parse(raw) : fallback; } catch (_) { return fallback; }
@@ -11151,7 +11155,16 @@ ${window.location.href}`;
 
     function privateEntryKey(e) {
         if (!e || typeof e !== 'object') return '';
-        return [e.date || '', e.type || '', e.surah || '', e.from ?? '', e.to ?? '', e.count ?? ''].join('|');
+        if (e.id) return String(e.id);
+        return [
+            e.date || '',
+            e.type || '',
+            e.surah ?? '',
+            e.from ?? '',
+            e.to ?? '',
+            e.count ?? '',
+            e.title || e.label || e.name || ''
+        ].join('|');
     }
 
     function loadDeletedKeys() {
@@ -11184,12 +11197,15 @@ ${window.location.href}`;
         saveDeletedKeys(deleted);
 
         const map = new Map();
-        [...(Array.isArray(remoteArr) ? remoteArr : []), ...(Array.isArray(localArr) ? localArr : [])].forEach((e) => {
+        const addItem = (e) => {
             if (!e) return;
             const k = privateEntryKey(e) || JSON.stringify(e);
             if (deleted.has(k)) return;
             map.set(k, e);
-        });
+        };
+
+        (Array.isArray(remoteArr) ? remoteArr : []).forEach(addItem);
+        (Array.isArray(localArr) ? localArr : []).forEach(addItem);
         return Array.from(map.values());
     }
 
@@ -11244,12 +11260,19 @@ ${window.location.href}`;
 
     function schedulePrivatePush() {
         if (!privateSyncUid || isApplyingPrivateRemote) return;
+        lastLocalWriteAt = Date.now();
         clearTimeout(privatePushTimer);
         privatePushTimer = setTimeout(pushPrivateStateNow, 350);
     }
 
     function applyPrivateRemoteState(remote) {
         if (!remote || typeof remote !== 'object') return;
+        // لو فيه إضافة/تعديل محلي خلال آخر 1.5 ثانية، أخر تطبيق السحابة حتى يكتمل الرفع
+        if (Date.now() - lastLocalWriteAt < 1500) {
+            schedulePrivatePush();
+            return;
+        }
+
         isApplyingPrivateRemote = true;
         try {
             const localEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
@@ -11273,7 +11296,7 @@ ${window.location.href}`;
             if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
             if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
         } finally {
-            setTimeout(() => { isApplyingPrivateRemote = false; }, 140);
+            setTimeout(() => { isApplyingPrivateRemote = false; }, 250);
         }
     }
 
@@ -11287,7 +11310,6 @@ ${window.location.href}`;
         window.saveToLocalStorage._privateModWrapped = true;
     }
 
-    const origSetItem = localStorage.setItem.bind(localStorage);
     if (!localStorage.setItem._privateModWrapped) {
         localStorage.setItem = function (k, v) {
             const prevEntries = (k === 'quran_entries') ? safeJsonParse(localStorage.getItem('quran_entries'), []) : null;
@@ -11317,9 +11339,7 @@ ${window.location.href}`;
             const code = err?.code || 'unknown';
             const msg = err?.message || 'تعذر إتمام تسجيل الدخول بحساب Google.';
 
-            if (code === 'auth/popup-closed-by-user') {
-                return;
-            }
+            if (code === 'auth/popup-closed-by-user') return;
 
             if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
                 try {
@@ -11405,7 +11425,9 @@ ${window.location.href}`;
     window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
     window.addEventListener('pagehide', () => { if (privateSyncUid) pushPrivateStateNow(); });
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && privateSyncUid) pushPrivateStateNow();
+        if (document.visibilityState === 'visible' && privateSyncUid && Date.now() - lastLocalWriteAt > 1500) {
+            pushPrivateStateNow();
+        }
     });
 </script>
 
