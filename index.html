@@ -12040,25 +12040,43 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         return chunks;
     }
 
-    function normalizeChunkQueue(queue, totalVerses, thresholdDays) {
-        const pace = Math.max(1, Math.ceil(totalVerses / Math.max(1, thresholdDays)));
-        if (!Array.isArray(queue) || !queue.length) {
-            return buildShuffledTiwalChunks(totalVerses, thresholdDays);
-        }
-        const valid = queue
-            .map(c => ({
-                from: Math.max(1, Math.min(totalVerses, parseInt(c && c.from, 10) || 1)),
-                to: Math.max(1, Math.min(totalVerses, parseInt(c && c.to, 10) || totalVerses)),
-                done: Boolean(c && c.done)
-            }))
-            .filter(c => c.to >= c.from);
+    function normalizeChunkQueue(queue, totalVerses, thresholdDays, options = {}) {
+    const pace = Math.max(1, Math.ceil(totalVerses / Math.max(1, thresholdDays)));
+    const {
+        allChunksDone = false,
+        lastCompletedAt = '',
+        today = ''
+    } = options || {};
 
-        const expectedCount = Math.ceil(totalVerses / pace);
-        if (valid.length !== expectedCount) {
-            return buildShuffledTiwalChunks(totalVerses, thresholdDays);
-        }
+    // إعادة تدوير تلقائية في يوم جديد بعد اكتمال جميع مقاطع الدورة السابقة
+    if (allChunksDone && lastCompletedAt && today && lastCompletedAt < today) {
+        return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+    }
+
+    if (!Array.isArray(queue) || !queue.length) {
+        return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+    }
+
+    const valid = queue
+        .map(c => ({
+            from: Math.max(1, Math.min(totalVerses, parseInt(c && c.from, 10) || 1)),
+            to: Math.max(1, Math.min(totalVerses, parseInt(c && c.to, 10) || totalVerses)),
+            done: Boolean(c && c.done)
+        }))
+        .filter(c => c.to >= c.from);
+
+    const expectedCount = Math.ceil(totalVerses / pace);
+    if (valid.length !== expectedCount) {
+        return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+    }
+
+    // إذا كانت كل المقاطع مكتملة في نفس اليوم، أبقها كما هي حتى يبدأ يوم جديد
+    if (valid.every(c => c.done) && lastCompletedAt === today) {
         return valid;
     }
+
+    return valid;
+}
 
     function getEntriesRef() {
         if (typeof entries !== 'undefined' && Array.isArray(entries)) return entries;
@@ -13158,6 +13176,18 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                         >
                             🔄 بدء من جديد بدون تراكم
                         </button>
+
+                        <span id="tiwalPlanIndicator" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border bg-slate-900/90 text-cyan-200 border-cyan-500/40 select-none"></span>
+            <button
+                type="button"
+                onclick="resetTiwalGridToSelectedPlan()"
+                class="text-xs font-bold px-3 py-1.5 rounded-lg border bg-amber-950/90 text-amber-200 border-amber-500/50 hover:bg-amber-900/80 transition"
+                title="إعادة بناء مهام الجدول من اليوم حسب الخطة المختارة دون حذف السجلات"
+            >
+                ♻️ ريسيت الجدول
+            </button>
+
+
                         <button
                             type="button"
                             onclick="openTiwalNotesReviewModal()"
@@ -13276,15 +13306,29 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             let lastCompletedRange = null;
 
             if (orderMode === 'random') {
-                const queue = normalizeChunkQueue(info.chunkQueue, surah.total, thresholdDays);
-                const syncedQueue = queue.map((c) => {
-    const coveredInChunk = surah.reviewedTodayInEntries
-        && computeCoveredVersesInRange(surah.todayReviewSet, c.from, c.to) >= (c.to - c.from + 1);
-    return {
-        ...c,
-        done: Boolean(c.done) || (Boolean(info.lastCompletedAt === today) && coveredInChunk)
-    };
-});
+                const wasRecycled = Boolean(
+                    info.allChunksDone
+                    && info.lastCompletedAt
+                    && info.lastCompletedAt < today
+                );
+
+                const queue = normalizeChunkQueue(info.chunkQueue, surah.total, thresholdDays, {
+                    allChunksDone: Boolean(info.allChunksDone),
+                    lastCompletedAt: info.lastCompletedAt || '',
+                    today
+                });
+
+                const syncedQueue = wasRecycled
+                    ? queue.map((c) => ({ ...c, done: false }))
+                    : queue.map((c) => {
+                        const coveredInChunk = surah.reviewedTodayInEntries
+                            && computeCoveredVersesInRange(surah.todayReviewSet, c.from, c.to) >= (c.to - c.from + 1);
+                        return {
+                            ...c,
+                            done: Boolean(c.done) || (Boolean(info.lastCompletedAt === today) && coveredInChunk)
+                        };
+                    });
+
                 const prevQueueJson = JSON.stringify(info.chunkQueue || null);
                 const nextQueueJson = JSON.stringify(syncedQueue);
                 const prevAllDone = Boolean(info.allChunksDone);
@@ -13293,8 +13337,12 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
                 info.chunkQueue = syncedQueue;
                 info.allChunksDone = randomAllDone;
+                if (wasRecycled) {
+                    info.anchorVerse = 0;
+                    info.anchorDate = today;
+                }
 
-                if (prevQueueJson !== nextQueueJson || prevAllDone !== randomAllDone) {
+                if (prevQueueJson !== nextQueueJson || prevAllDone !== randomAllDone || wasRecycled) {
                     state[surah.id] = info;
                     stateMutated = true;
                 }
@@ -13801,6 +13849,202 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
     } else {
         syncTiwalOnInteraction();
     }
+})();
+</script>
+<script>
+(function () {
+  const TIWAL_KEY = 'mutqinan_tiwal_planner_v1';
+  const TIWAL_DAYS_KEY = 'mutqinan_tiwal_days_v1';
+  const TIWAL_LEGACY_DAYS_KEY = 'mutqinan_tiwal_threshold_days_v1';
+  const TIWAL_UNIT_KEY = 'mutqinan_tiwal_goal_unit_v1';
+  const TIWAL_LEGACY_UNIT_KEY = 'mutqinan_tiwal_plan_unit_v1';
+
+  function getCurrentTiwalPlan() {
+    const daysEl = document.getElementById('tiwalDaysInput')
+      || document.querySelector('#tiwalThresholdSelect, [data-tiwal-days], input[id*="tiwal"][id*="day"], select[id*="tiwal"][id*="day"]');
+    const fromDom = daysEl ? parseInt(daysEl.value, 10) : NaN;
+
+    const fromPrimary = parseInt(localStorage.getItem(TIWAL_DAYS_KEY) || '', 10);
+    const fromLegacy = parseInt(localStorage.getItem(TIWAL_LEGACY_DAYS_KEY) || '', 10);
+    const days = Number.isFinite(fromDom) && fromDom >= 1
+      ? fromDom
+      : (Number.isFinite(fromPrimary) && fromPrimary >= 1
+        ? fromPrimary
+        : (Number.isFinite(fromLegacy) && fromLegacy >= 1 ? fromLegacy : 3));
+
+    const unitEl = document.getElementById('tiwalGoalUnitSelect')
+      || document.querySelector('#tiwalPlanUnitSelect, [data-tiwal-unit], select[id*="tiwal"][id*="unit"]');
+    const unit = (unitEl && unitEl.value)
+      || localStorage.getItem(TIWAL_UNIT_KEY)
+      || localStorage.getItem(TIWAL_LEGACY_UNIT_KEY)
+      || 'days';
+
+    return { days, unit };
+  }
+
+  function formatPlanLabel({ days, unit }) {
+    if (unit === 'page' || unit === 'pages') return `خطة ${days} صفحات`;
+    if (unit === 'ayah' || unit === 'verses') return `خطة ${days} آيات`;
+    if (unit === 'none' || unit === 'days') {
+      if (days === 1) return 'خطة يوم واحد';
+      if (days === 2) return 'خطة يومان';
+      return `خطة ${days} أيام`;
+    }
+    return `خطة ${days} أيام`;
+  }
+
+  function syncPlanUI() {
+    const plan = getCurrentTiwalPlan();
+    const label = formatPlanLabel(plan);
+
+    document.querySelectorAll('#tiwalPlanIndicator').forEach((badge) => {
+      badge.textContent = label;
+      badge.title = `الخطة الحالية المطبّقة عند الريسيت (${plan.unit}: ${plan.days})`;
+    });
+
+    const grid = document.getElementById('tiwalReviewCardsGrid')
+      || document.getElementById('tiwalReviewGrid')
+      || document.querySelector('[id*="tiwal"][id*="grid"]');
+    if (!grid) return;
+
+    grid.querySelectorAll('[data-tiwal-card-plan]').forEach((el) => el.remove());
+    Array.from(grid.children).filter((el) => el.nodeType === 1).forEach((card) => {
+      const target = card.querySelector('.flex.items-center.justify-between, .flex.flex-wrap.items-center') || card.firstElementChild;
+      if (!target) return;
+      const chip = document.createElement('span');
+      chip.setAttribute('data-tiwal-card-plan', '1');
+      chip.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950/80 text-cyan-200 border border-cyan-500/40';
+      chip.textContent = label;
+      target.appendChild(chip);
+    });
+  }
+
+  window.resetTiwalGridToSelectedPlan = function () {
+    const plan = getCurrentTiwalPlan();
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    try {
+      localStorage.setItem(TIWAL_DAYS_KEY, String(plan.days));
+      localStorage.setItem(TIWAL_LEGACY_DAYS_KEY, String(plan.days));
+      localStorage.setItem('mutqinan_tiwal_days_mode_v1', 'independent');
+      localStorage.setItem(TIWAL_UNIT_KEY, plan.unit);
+      localStorage.setItem(TIWAL_LEGACY_UNIT_KEY, plan.unit);
+    } catch (_) {}
+
+    const st = JSON.parse(localStorage.getItem(TIWAL_KEY) || '{}');
+    const listData = (typeof surahsData !== 'undefined' && Array.isArray(surahsData))
+      ? surahsData
+      : (Array.isArray(window.surahsData) ? window.surahsData : []);
+    const tiwalIds = listData.slice(0, 8).map((s, i) => (s && s.id) || `surah_${i + 1}`);
+    const keys = new Set([...Object.keys(st), ...tiwalIds]);
+
+    keys.forEach((k) => {
+      const prev = (st[k] && typeof st[k] === 'object') ? st[k] : {};
+      st[k] = {
+        ...prev,
+        previousBaselineDate: prev.baselineDate || '',
+        baselineDate: today,
+        anchorDate: today,
+        anchorVerse: 0,
+        planUnit: plan.unit,
+        planDays: plan.days,
+        chunkQueue: [],
+        allChunksDone: false,
+        lastCompletedFrom: null,
+        lastCompletedTo: null,
+        lastCompletedAt: ''
+      };
+    });
+
+    localStorage.setItem(TIWAL_KEY, JSON.stringify(st));
+    if (typeof window.renderTiwalReviewGrid === 'function') window.renderTiwalReviewGrid();
+    syncPlanUI();
+    if (typeof window.showToast === 'function') {
+      window.showToast(`تم عمل ريسيت للجدول من اليوم على ${formatPlanLabel(plan)}`);
+    }
+  };
+
+  function bindPlanInputs() {
+    const daysInput = document.getElementById('tiwalDaysInput');
+    const unitSelect = document.getElementById('tiwalGoalUnitSelect');
+
+    if (daysInput && !daysInput.dataset.tiwalResetBound) {
+      daysInput.dataset.tiwalResetBound = '1';
+      const onDaysChange = () => {
+        const n = parseInt(daysInput.value, 10);
+        if (Number.isFinite(n) && n >= 1) {
+          try {
+            localStorage.setItem(TIWAL_DAYS_KEY, String(n));
+            localStorage.setItem(TIWAL_LEGACY_DAYS_KEY, String(n));
+          } catch (_) {}
+        }
+        requestAnimationFrame(syncPlanUI);
+      };
+      daysInput.addEventListener('input', onDaysChange);
+      daysInput.addEventListener('change', onDaysChange);
+    }
+
+    if (unitSelect && !unitSelect.dataset.tiwalResetBound) {
+      unitSelect.dataset.tiwalResetBound = '1';
+      const onUnitChange = () => {
+        try {
+          localStorage.setItem(TIWAL_UNIT_KEY, unitSelect.value);
+          localStorage.setItem(TIWAL_LEGACY_UNIT_KEY, unitSelect.value);
+        } catch (_) {}
+        requestAnimationFrame(syncPlanUI);
+      };
+      unitSelect.addEventListener('change', onUnitChange);
+    }
+  }
+
+  function wrapRenderAndDays() {
+    const orig = window.renderTiwalReviewGrid;
+    if (typeof orig === 'function' && !orig._hasTableResetSync) {
+      window.renderTiwalReviewGrid = function (...args) {
+        const res = orig.apply(this, args);
+        bindPlanInputs();
+        syncPlanUI();
+        requestAnimationFrame(syncPlanUI);
+        return res;
+      };
+      window.renderTiwalReviewGrid._hasTableResetSync = true;
+    }
+
+    const origSetDays = window.setTiwalIndependentDays;
+    if (typeof origSetDays === 'function' && !origSetDays._badgeWrapped) {
+      window.setTiwalIndependentDays = function (...args) {
+        const res = origSetDays.apply(this, args);
+        requestAnimationFrame(syncPlanUI);
+        return res;
+      };
+      window.setTiwalIndependentDays._badgeWrapped = true;
+    }
+  }
+
+  function forceSyncPlanBadge() {
+    wrapRenderAndDays();
+    bindPlanInputs();
+    syncPlanUI();
+  }
+
+  wrapRenderAndDays();
+  bindPlanInputs();
+  syncPlanUI();
+
+  const toolbarEl = document.getElementById('tiwalActionsToolbar');
+  if (toolbarEl && typeof MutationObserver === 'function' && !toolbarEl._planObs) {
+    toolbarEl._planObs = new MutationObserver(() => {
+      const badge = document.getElementById('tiwalPlanIndicator');
+      const expected = formatPlanLabel(getCurrentTiwalPlan());
+      if (badge && badge.textContent.trim() !== expected) {
+        forceSyncPlanBadge();
+      }
+    });
+    toolbarEl._planObs.observe(toolbarEl, { childList: true, subtree: true });
+  }
+
+  [120, 400, 1000].forEach((ms) => setTimeout(forceSyncPlanBadge, ms));
 })();
 </script>
 <script>
