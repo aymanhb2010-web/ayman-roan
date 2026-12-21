@@ -13797,6 +13797,78 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 </script>
 <script>
 (function () {
+  const TIWAL_STORAGE_KEY = 'mutqinan_tiwal_planner_v1';
+
+  window.resetTiwalTasksOnly = function (clearTodayLogs = false) {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    const st = JSON.parse(localStorage.getItem(TIWAL_STORAGE_KEY) || '{}');
+    Object.keys(st).forEach((k) => {
+      if (!st[k] || typeof st[k] !== 'object') return;
+      delete st[k].chunkQueue;
+      delete st[k].allChunksDone;
+      delete st[k].lastCompletedFrom;
+      delete st[k].lastCompletedTo;
+      delete st[k].lastCompletedAt;
+      st[k].anchorVerse = 0;
+      st[k].anchorDate = today;
+    });
+    localStorage.setItem(TIWAL_STORAGE_KEY, JSON.stringify(st));
+
+    if (clearTodayLogs) {
+      const listData = (typeof surahsData !== 'undefined' && Array.isArray(surahsData))
+        ? surahsData
+        : (Array.isArray(window.surahsData) ? window.surahsData : []);
+      const tiwalNames = new Set(listData.slice(0, 8).map((s) => s && s.name).filter(Boolean));
+      const rawEntries = JSON.parse(localStorage.getItem('quran_entries') || '[]');
+      const filtered = rawEntries.filter((e) => !(e && e.date === today && e.type === 'مراجعة' && tiwalNames.has(e.surah)));
+      localStorage.setItem('quran_entries', JSON.stringify(filtered));
+      if (Array.isArray(window.entries)) {
+        window.entries.length = 0;
+        window.entries.push(...filtered);
+      }
+    }
+
+    if (typeof window.renderTiwalReviewGrid === 'function') window.renderTiwalReviewGrid();
+    if (typeof window.showToast === 'function') {
+      window.showToast(clearTodayLogs ? 'تم تصفير مهام اليوم وسجلات مراجعة الطوال لليوم' : 'تمت إعادة ضبط مهام الطوال');
+    }
+  };
+
+  function injectResetTasksButton() {
+    const toolbar = document.getElementById('tiwalActionsToolbar');
+    if (!toolbar || document.getElementById('tiwalResetTasksBtn')) return;
+    const wrap = toolbar.querySelector('div.flex.flex-wrap');
+    if (!wrap) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'tiwalResetTasksBtn';
+    btn.type = 'button';
+    btn.className = 'text-xs font-bold px-3 py-1.5 rounded-lg border bg-rose-950/90 text-rose-200 border-rose-500/50 hover:bg-rose-900/80 transition';
+    btn.textContent = '🧹 تصفير مهام اليوم';
+    btn.title = 'إعادة توزيع المقاطع وتصفير حالة اليوم (مع تأكيد لمسح مراجعة اليوم)';
+    btn.onclick = () => {
+      const wipeLogs = confirm('هل تريد أيضاً حذف سجلات مراجعة اليوم للطوال لبدء تجربة جديدة تماماً؟ (إلغاء = تصفير المهام فقط)');
+      window.resetTiwalTasksOnly(wipeLogs);
+    };
+    wrap.appendChild(btn);
+  }
+
+  const origRender = window.renderTiwalReviewGrid;
+  if (typeof origRender === 'function' && !origRender._hasResetBtn) {
+    window.renderTiwalReviewGrid = function (...args) {
+      const res = origRender.apply(this, args);
+      injectResetTasksButton();
+      return res;
+    };
+    window.renderTiwalReviewGrid._hasResetBtn = true;
+  }
+  injectResetTasksButton();
+})();
+</script>
+<script>
+(function () {
     const FILTER_STATE_KEY = 'mutqinan_tiwal_filter_v1';
     let activeFilter = 'all';
     let searchQuery = '';
