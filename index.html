@@ -12017,9 +12017,29 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         }
     }
 
+    function reshufflePlannerKeys(state, keysList) {
+        const nextState = Object.assign({}, state || {});
+        const targets = Array.isArray(keysList) && keysList.length
+            ? keysList
+            : Object.keys(nextState).filter(k => /^surah_\d+$/.test(k));
+        targets.forEach((k) => {
+            const cur = Object.assign(
+                { note: '', anchorVerse: 0, anchorDate: '', baselineDate: '' },
+                nextState[k] || {}
+            );
+            cur.orderShuffleKey = Math.random();
+            nextState[k] = cur;
+        });
+        return nextState;
+    }
+
     window.toggleTiwalOrderMode = function () {
         const next = getTiwalOrderMode() === 'random' ? 'sequential' : 'random';
         try { localStorage.setItem(TIWAL_ORDER_MODE_KEY, next); } catch (_) {}
+        if (next === 'random') {
+            const st = reshufflePlannerKeys(loadTiwalState());
+            saveTiwalState(st);
+        }
         renderTiwalReviewGrid();
     };
 
@@ -12040,43 +12060,45 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         return chunks;
     }
 
+    function shuffleArrayInPlace(arr) {
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
     function normalizeChunkQueue(queue, totalVerses, thresholdDays, options = {}) {
-    const pace = Math.max(1, Math.ceil(totalVerses / Math.max(1, thresholdDays)));
-    const {
-        allChunksDone = false,
-        lastCompletedAt = '',
-        today = ''
-    } = options || {};
+        const pace = Math.max(1, Math.ceil(totalVerses / Math.max(1, thresholdDays)));
+        const {
+            allChunksDone = false,
+            lastCompletedAt = '',
+            today = ''
+        } = options || {};
 
-    // إعادة تدوير تلقائية في يوم جديد بعد اكتمال جميع مقاطع الدورة السابقة
-    if (allChunksDone && lastCompletedAt && today && lastCompletedAt < today) {
-        return buildShuffledTiwalChunks(totalVerses, thresholdDays);
-    }
+        if (allChunksDone && lastCompletedAt && today && lastCompletedAt < today) {
+            return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+        }
 
-    if (!Array.isArray(queue) || !queue.length) {
-        return buildShuffledTiwalChunks(totalVerses, thresholdDays);
-    }
+        if (!Array.isArray(queue) || !queue.length) {
+            return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+        }
 
-    const valid = queue
-        .map(c => ({
-            from: Math.max(1, Math.min(totalVerses, parseInt(c && c.from, 10) || 1)),
-            to: Math.max(1, Math.min(totalVerses, parseInt(c && c.to, 10) || totalVerses)),
-            done: Boolean(c && c.done)
-        }))
-        .filter(c => c.to >= c.from);
+        const valid = queue
+            .map(c => ({
+                from: Math.max(1, Math.min(totalVerses, parseInt(c && c.from, 10) || 1)),
+                to: Math.max(1, Math.min(totalVerses, parseInt(c && c.to, 10) || totalVerses)),
+                done: Boolean(c && c.done)
+            }))
+            .filter(c => c.to >= c.from);
 
-    const expectedCount = Math.ceil(totalVerses / pace);
-    if (valid.length !== expectedCount) {
-        return buildShuffledTiwalChunks(totalVerses, thresholdDays);
-    }
+        const expectedCount = Math.ceil(totalVerses / pace);
+        if (valid.length !== expectedCount) {
+            return buildShuffledTiwalChunks(totalVerses, thresholdDays);
+        }
 
-    // إذا كانت كل المقاطع مكتملة في نفس اليوم، أبقها كما هي حتى يبدأ يوم جديد
-    if (valid.every(c => c.done) && lastCompletedAt === today) {
         return valid;
     }
-
-    return valid;
-}
 
     function getEntriesRef() {
         if (typeof entries !== 'undefined' && Array.isArray(entries)) return entries;
@@ -12803,6 +12825,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             current.anchorVerse = 0;
             current.anchorDate = today;
             current.chunkQueue = buildShuffledTiwalChunks(surah.total, thresholdDays);
+            current.orderShuffleKey = Math.random();
             state[surah.id] = current;
         });
 
@@ -12935,6 +12958,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         const surahNum = Number(sObj.number || sObj.num || sObj.id || (surahIndex + 1));
         const plannerState = loadTiwalState();
         const plannerKey = `surah_${surahNum}`;
+        const thresholdDays = getThresholdDaysSafe();
         const prevInfo = Object.assign(
             { note: '', anchorVerse: 0, anchorDate: localDate, baselineDate: '' },
             plannerState[plannerKey] || {}
@@ -13016,11 +13040,28 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             });
             const nextAllDone = nextQueue.length > 0 && nextQueue.every((c) => c.done);
             if (Boolean(prevInfo.allChunksDone) !== nextAllDone) chunkUpdated = true;
-            prevInfo.chunkQueue = nextQueue;
-            prevInfo.allChunksDone = nextAllDone;
+
+            if (nextAllDone) {
+                prevInfo.chunkQueue = buildShuffledTiwalChunks(totalVerses, thresholdDays);
+                prevInfo.allChunksDone = false;
+                prevInfo.anchorVerse = 0;
+            } else if (getTiwalOrderMode() === 'random') {
+                const remaining = shuffleArrayInPlace(nextQueue.filter(c => !c.done));
+                const doneOnes = nextQueue.filter(c => c.done);
+                prevInfo.chunkQueue = [...remaining, ...doneOnes];
+                prevInfo.allChunksDone = false;
+            } else {
+                prevInfo.chunkQueue = nextQueue;
+                prevInfo.allChunksDone = nextAllDone;
+            }
         }
 
+        prevInfo.orderShuffleKey = Math.random();
+
         if (!entryAdded && !chunkUpdated) {
+            plannerState[plannerKey] = prevInfo;
+            saveTiwalState(plannerState);
+            if (typeof renderTiwalReviewGrid === 'function') renderTiwalReviewGrid();
             showToastSafe(`مهمة ${sObj.name} (${from}–${to}) مسجّلة لليوم`);
             return;
         }
@@ -13178,15 +13219,14 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                         </button>
 
                         <span id="tiwalPlanIndicator" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border bg-slate-900/90 text-cyan-200 border-cyan-500/40 select-none"></span>
-            <button
-                type="button"
-                onclick="resetTiwalGridToSelectedPlan()"
-                class="text-xs font-bold px-3 py-1.5 rounded-lg border bg-amber-950/90 text-amber-200 border-amber-500/50 hover:bg-amber-900/80 transition"
-                title="إعادة بناء مهام الجدول من اليوم حسب الخطة المختارة دون حذف السجلات"
-            >
-                ♻️ إعادة الخطة
-            </button>
-
+                        <button
+                            type="button"
+                            onclick="resetTiwalGridToSelectedPlan()"
+                            class="text-xs font-bold px-3 py-1.5 rounded-lg border bg-amber-950/90 text-amber-200 border-amber-500/50 hover:bg-amber-900/80 transition"
+                            title="إعادة بناء مهام الجدول من اليوم حسب الخطة المختارة دون حذف السجلات"
+                        >
+                            ♻️ إعادة الخطة
+                        </button>
 
                         <button
                             type="button"
@@ -13268,9 +13308,15 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
         const enrichedSurahs = completedSurahs.map((surah) => {
             const info = Object.assign(
-                { note: '', anchorVerse: 0, anchorDate: '', baselineDate: '', chunkQueue: null },
+                { note: '', anchorVerse: 0, anchorDate: '', baselineDate: '', chunkQueue: null, orderShuffleKey: Math.random() },
                 state[surah.id] || {}
             );
+            if (typeof info.orderShuffleKey !== 'number') {
+                info.orderShuffleKey = Math.random();
+                state[surah.id] = info;
+                stateMutated = true;
+            }
+
             const rawLastDate = surah.lastEntryDate || '';
             const effectiveLastDate = maxDateStr(rawLastDate, info.baselineDate);
             const daysAgo = computeDaysAgoSafe(effectiveLastDate);
@@ -13413,8 +13459,20 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 && anchorVerse > 0
                 && surah.todayReviewSet.size >= taskRequiredCount
                 && surah.todayMaxReviewedVerse >= anchorVerse;
+
+            const loggedLastRangeToday = Boolean(
+                info.lastCompletedAt === today
+                && info.lastCompletedFrom
+                && info.lastCompletedTo
+                && computeCoveredVersesInRange(
+                    surah.todayReviewSet,
+                    Number(info.lastCompletedFrom),
+                    Number(info.lastCompletedTo)
+                ) >= Math.max(1, Math.floor((Number(info.lastCompletedTo) - Number(info.lastCompletedFrom) + 1) * 0.85))
+            );
+
             const completedRandomChunkToday = (orderMode === 'random')
-                && (randomAllDone || (
+                && (randomAllDone || loggedLastRangeToday || (
                     surah.reviewedTodayInEntries
                     && activeChunkSpan > 0
                     && surah.todayReviewSet.size >= activeChunkSpan
@@ -13482,6 +13540,9 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
         enrichedSurahs.sort((a, b) => {
             if (a.doneToday !== b.doneToday) return a.doneToday ? 1 : -1;
+            if (orderMode === 'random') {
+                return Number(a.info?.orderShuffleKey || 0) - Number(b.info?.orderShuffleKey || 0);
+            }
             if (a.hasAccumulated !== b.hasAccumulated) return a.hasAccumulated ? -1 : 1;
             if (a.remainingDaysToWindow !== b.remainingDaysToWindow) {
                 return a.remainingDaysToWindow - b.remainingDaysToWindow;
