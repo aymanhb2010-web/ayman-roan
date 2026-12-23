@@ -17618,6 +17618,7 @@ function renderVisualKhatmahMap() {
         if (typeof window.__tourClosingUntil === 'number' && Date.now() < window.__tourClosingUntil) {
             return;
         }
+        window.closeOpinionsModal?.();
         if (modal.parentElement !== document.body) {
             document.body.appendChild(modal);
         }
@@ -17641,30 +17642,37 @@ function renderVisualKhatmahMap() {
         if (document.activeElement && modal.contains(document.activeElement)) {
             document.activeElement.blur();
         }
+        window.closeOpinionsModal?.();
     }
 }
 
-    function scrollToTourSec(secId) {
-        const bodyEl = document.getElementById('guidedTourScrollBody');
-        const target = document.getElementById(secId);
-        if (!bodyEl || !target) return;
+function scrollToTourSec(secId) {
+    const bodyEl = document.getElementById('guidedTourScrollBody');
+    const target = document.getElementById(secId);
+    if (!bodyEl || !target) return;
 
-        const isPerfLite = document.documentElement.classList.contains('perf-lite');
-        bodyEl.scrollTo({
-            top: Math.max(0, target.offsetTop - 8),
-            behavior: isPerfLite ? 'auto' : 'smooth'
-        });
-        setActiveTourTab(secId);
-    }
+    const isPerfLite = document.documentElement.classList.contains('perf-lite');
+    bodyEl.scrollTo({
+        top: Math.max(0, target.offsetTop - 8),
+        behavior: isPerfLite ? 'auto' : 'smooth'
+    });
+    setActiveTourTab(secId);
+}
 
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-            const modal = document.getElementById('guidedTourModal');
-            if (modal && !modal.classList.contains('hidden')) {
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        const modal = document.getElementById('guidedTourModal');
+        if (modal && !modal.classList.contains('hidden')) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof closeTourAndReturnHome === 'function') {
+                closeTourAndReturnHome(e);
+            } else {
                 toggleTourModal(false);
             }
         }
-    });
+    }
+});
 </script>
     <script>
 let isOpenedSmartAddonsFromMushaf = false;
@@ -18079,44 +18087,44 @@ document.addEventListener('click', (e) => {
     window.RELEASE_NOTES = RELEASE_NOTES;
 
     function renderReleaseModal() {
-        const currentEl = document.getElementById("releaseCurrentVersion");
-        const listEl = document.getElementById("releaseHistoryList");
-        if (currentEl) currentEl.textContent = CURRENT_VERSION;
-        if (!listEl) return;
+    const currentEl = document.getElementById("releaseCurrentVersion");
+    const listEl = document.getElementById("releaseHistoryList");
+    if (currentEl) currentEl.textContent = CURRENT_VERSION;
+    if (!listEl) return;
 
-        listEl.innerHTML = RELEASE_NOTES.map((item, index) => {
-            const isLatest = index === 0;
-            const bullets = (item.changes || [])
-                .map(c => `<li class="text-xs text-slate-300 leading-relaxed">• ${c}</li>`)
-                .join("");
+    listEl.innerHTML = RELEASE_NOTES.map((item, index) => {
+        const isLatest = index === 0;
+        const bullets = (item.changes || [])
+            .map(c => `<li class="text-xs text-slate-300 leading-relaxed">• ${c}</li>`)
+            .join("");
 
-            return `
-                <div class="rounded-xl p-3.5 border ${isLatest ? "bg-slate-800/70 border-amber-400/40" : "bg-slate-950/60 border-slate-800"}">
-                    <div class="flex items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-xs font-bold px-2 py-0.5 rounded-md ${isLatest ? "bg-amber-400/20 text-amber-300" : "bg-slate-800 text-slate-300"}">${item.version}</span>
-                            <span class="text-xs font-bold text-white">${item.title}</span>
-                        </div>
-                        <span class="text-[11px] text-slate-400">${item.date}</span>
+        return `
+            <div class="rounded-xl p-3.5 border ${isLatest ? "bg-slate-800/70 border-amber-400/40" : "bg-slate-950/60 border-slate-800"}">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-2 min-w-0 flex-1">
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-md shrink-0 whitespace-nowrap ${isLatest ? "bg-amber-400/20 text-amber-300" : "bg-slate-800 text-slate-300"}">${item.version}</span>
+                        <span class="text-xs font-bold text-white leading-snug break-words">${item.title}</span>
                     </div>
-                    <p class="text-xs text-slate-400 mt-1.5">${item.summary}</p>
-                    <ul class="mt-2 space-y-1">${bullets}</ul>
+                    <span dir="ltr" class="text-[11px] text-slate-400 whitespace-nowrap shrink-0 tabular-nums [unicode-bidi:isolate]">${item.date}</span>
                 </div>
-            `;
-        }).join("");
-    }
+                <p class="text-xs text-slate-400 mt-1.5">${item.summary}</p>
+                <ul class="mt-2 space-y-1">${bullets}</ul>
+            </div>
+        `;
+    }).join("");
+}
 
-    window.openReleaseModal = () => {
-  renderReleaseModal();
-  const modal = document.getElementById("releaseModal");
-  if (!modal) return;
-  if (modal.parentElement !== document.body) {
-    document.body.appendChild(modal);
-  }
-  modal.classList.remove("hidden");
-  modal.classList.add("flex");
-  modal.style.display = "flex";
-  modal.style.zIndex = "100000";
+window.openReleaseModal = () => {
+    renderReleaseModal();
+    const modal = document.getElementById("releaseModal");
+    if (!modal) return;
+    if (modal.parentElement !== document.body) {
+        document.body.appendChild(modal);
+    }
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    modal.style.display = "flex";
+    modal.style.zIndex = "100000";
 };
 
 window.closeReleaseModal = () => {
@@ -18458,14 +18466,32 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     }
   }
 
+  function closeModal() {
+    if (!overlay) return;
+    overlay.classList.add("hidden");
+    overlay.classList.remove("flex");
+    overlay.style.removeProperty("display");
+    overlay.style.removeProperty("opacity");
+    overlay.style.removeProperty("visibility");
+    overlay.style.removeProperty("pointer-events");
+    overlay.style.removeProperty("z-index");
+    overlay.style.setProperty("display", "none", "important");
+    overlay.style.setProperty("opacity", "0", "important");
+    overlay.style.setProperty("pointer-events", "none", "important");
+    if (document.activeElement && overlay.contains(document.activeElement)) {
+      document.activeElement.blur();
+    }
+  }
+  window.closeOpinionsModal = closeModal;
+
   window.openOpinionsModal = function(e) {
     const tourModal = document.getElementById("guidedTourModal");
     const tourVisible = tourModal && !tourModal.classList.contains("hidden") && getComputedStyle(tourModal).display !== "none";
     const tourClosing = typeof window.__tourClosingUntil === "number" && Date.now() < window.__tourClosingUntil;
 
-    // السماح بالفتح فقط إذا كان استدعاءً صريحاً من مستخدم بعد إغلاق الجولة
     const isTrustedUserClick = !!(e && e.isTrusted);
     if ((tourVisible || tourClosing || window.__skipTourPostAction) && !isTrustedUserClick) {
+      closeModal();
       return;
     }
 
@@ -18483,15 +18509,6 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     overlay.style.setProperty("z-index", "99999", "important");
     renderList();
   };
-
-  function closeModal() {
-    if (!overlay) return;
-    overlay.classList.add("hidden");
-    overlay.classList.remove("flex");
-    overlay.style.setProperty("display", "none", "important");
-    overlay.style.setProperty("opacity", "0", "important");
-    overlay.style.setProperty("pointer-events", "none", "important");
-  }
 
   function bindOpinionButtons() {
     const btns = Array.from(document.querySelectorAll("button, a, [role='button'], [onclick]"));
@@ -18514,6 +18531,17 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
     document.addEventListener("DOMContentLoaded", bindOpinionButtons, { once: true });
   }
   window.addEventListener("load", bindOpinionButtons, { once: true });
+
+  const tourEl = document.getElementById("guidedTourModal");
+  if (tourEl && typeof MutationObserver !== "undefined") {
+    new MutationObserver(() => {
+      const isOpen = !tourEl.classList.contains("hidden") && getComputedStyle(tourEl).display !== "none";
+      const isClosing = typeof window.__tourClosingUntil === "number" && Date.now() < window.__tourClosingUntil;
+      if (isOpen || isClosing || window.__skipTourPostAction) {
+        closeModal();
+      }
+    }).observe(tourEl, { attributes: true, attributeFilter: ["class", "style"] });
+  }
 
   if (form) {
     form.addEventListener("submit", async (e) => {
