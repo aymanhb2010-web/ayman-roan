@@ -3753,7 +3753,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v1.7</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v2.0</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -17321,7 +17321,7 @@ function renderVisualKhatmahMap() {
 </script>
 
     <!-- 🧭 نافذة الجولة التعريفية الشاملة في رحاب «مُتَنَافِسُونَ» -->
-<div id="guidedTourModal" role="dialog" aria-modal="true" aria-labelledby="guidedTourTitle" onclick="if(event.target === this) toggleTourModal(false)" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[99997] hidden flex items-center justify-center p-3 sm:p-5">
+<div id="guidedTourModal" role="dialog" aria-modal="true" aria-labelledby="guidedTourTitle" onclick="if(event.target === this) closeTourAndReturnHome(event)" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[99997] hidden flex items-center justify-center p-3 sm:p-5">
     <div class="bg-slate-900 border border-emerald-500/40 rounded-2xl shadow-2xl max-w-4xl w-full flex flex-col max-h-[90vh] overflow-hidden text-slate-100">
         
         <!-- رأس النافذة الثابت -->
@@ -17333,7 +17333,7 @@ function renderVisualKhatmahMap() {
                     <p class="text-[11px] sm:text-xs text-amber-400 font-bold">لتعاهد كتاب الله، وتنافس الصالحين في أبواب الخير • مجاناً وبدون إعلانات</p>
                 </div>
             </div>
-            <button type="button" onclick="toggleTourModal(false)" class="smart-close-pulse bg-slate-900/90 hover:bg-rose-950/70 border border-slate-700/80 px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0">إغلاق ✕</button>
+            <button type="button" onclick="closeTourAndReturnHome(event)" class="smart-close-pulse bg-slate-900/90 hover:bg-rose-950/70 border border-slate-700/80 px-3 py-1.5 rounded-xl font-bold text-xs transition cursor-pointer whitespace-nowrap shrink-0">إغلاق ✕</button>
         </div>
 
         <!-- شريط تقدم قراءة الجولة -->
@@ -17347,7 +17347,8 @@ function renderVisualKhatmahMap() {
             <button type="button" data-tour-target="tourSec2" onclick="scrollToTourSec('tourSec2')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">ثانياً: التنافس والفتور</button>
             <button type="button" data-tour-target="tourSec3" onclick="scrollToTourSec('tourSec3')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">ثالثاً: آلية الحساب والبطاقات</button>
             <button type="button" data-tour-target="tourSec4" onclick="scrollToTourSec('tourSec4')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">رابعاً: المصحف والفهارس والإضافات</button>
-            <button type="button" data-tour-target="tourSec5" onclick="scrollToTourSec('tourSec5')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">خامساً: المزامنة والنسخ</button>
+            <button type="button" data-tour-target="tourSec5" onclick="scrollToTourSec('tourSec5')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">خامساً: المحضرة والإشراف</button>
+            <button type="button" data-tour-target="tourSec6" onclick="scrollToTourSec('tourSec6')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">سادساً: المزامنة والنسخ</button>
         </div>
 
         <!-- محتوى الجولة التعريفية القابل للتمرير -->
@@ -17466,10 +17467,32 @@ function renderVisualKhatmahMap() {
                 </ul>
             </section>
 
-            <!-- خامساً: المزامنة والنسخ الاحتياطي -->
+            <!-- خامساً: المحضرة والإشراف والمتابعة -->
             <section id="tourSec5" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
                 <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
                     <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">خامساً</span>
+                    <span>المحضرة: أدوار المشرف والطالب والمتابعة</span>
+                </h4>
+                <p class="text-xs sm:text-sm text-slate-300">
+                    نظام متابعة تعليمي يربط الحلقات والمحاضر بالمنصة مع الحفاظ على خصوصية البيانات وسلامة السجلات عبر المزامنة السحابية ولقطات الإنجاز:
+                </p>
+                <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+                        <strong class="text-emerald-400">🧑‍🏫 المشرف / الشيخ (لوحة إشراف المحضرة):</strong> تسجيل الطلاب وتوليد الأكواد الفردية، وإدارة المجموعات والحالة والنشاط، ومتابعة التحضير والغياب، ومراجعة طلبات الاعتماد المعلّقة، وفتح <strong class="text-emerald-400">المعاينة الحية لأداء الطالب</strong> ببطاقات السور الأصلية والإحصائيات دون تعديل عشوائي.
+                    </li>
+                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+                        <strong class="text-emerald-400">🎓 الطالب المرتبط بالمحضرة:</strong> ربط حسابه بكود المحضرة لرفع إنجازه ولقطات السجلات (`entriesSnapshot`) بسلاسة، مع <strong class="text-emerald-400">حماية تلقائية ضد إعادة الضبط أو الاستيراد العشوائي</strong> ما دام مرتبطاً بالمحضرة (ولا يُفك القفل أو يُعاد الضبط إلا بصلاحية المشرف).
+                    </li>
+                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+                        <strong class="text-emerald-400">🔄 تكامل الختمات والمحضرة:</strong> توحيد مصادر السجلات النشطة لضمان تطابق الأرقام بين الجدول اليومي، وبطاقات السور، واللوحة الإشرافية، مع إمكانية العودة من المعاينة إلى لوحة المحضرة بضغطة واحدة.
+                    </li>
+                </ul>
+            </section>
+
+            <!-- سادساً: المزامنة والنسخ الاحتياطي -->
+            <section id="tourSec6" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
+                <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
+                    <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">سادساً</span>
                     <span>المزامنة والنسخ الاحتياطي</span>
                 </h4>
                 <p class="text-xs sm:text-sm text-slate-300">إذا رغبت في نقل سجلاتك وإعداداتك من جهاز إلى آخر بسهولة وأمان:</p>
@@ -17495,13 +17518,46 @@ function renderVisualKhatmahMap() {
                 <span class="text-emerald-400 font-bold">بداية مريحة:</span>
                 افتح <span class="text-amber-400 font-bold">المصحف</span> للتلاوة وتسجيل الأخطاء (<span class="text-rose-400 font-bold">⚠️</span>)، ثم <span class="text-amber-400 font-bold">الإضافات الذكية</span> لمتابعة المتفلت والسور الطوال — بياناتك تبقى على جهازك ولا إعلانات.
             </div>
-            <button type="button" onclick="toggleTourModal(false);" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm px-6 py-2 rounded-xl shadow-lg shadow-emerald-500/20 transition cursor-pointer whitespace-nowrap shrink-0">
+            <button type="button" onclick="closeTourAndReturnHome(event)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm px-6 py-2 rounded-xl shadow-lg shadow-emerald-500/20 transition cursor-pointer whitespace-nowrap shrink-0">
                 ابدأ التنافس الآن ✨
             </button>
         </div>
 
     </div>
 </div>
+
+<script>
+    function closeTourAndReturnHome(event) {
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+
+        window.__skipTourPostAction = true;
+        try {
+            if (typeof toggleTourModal === 'function') {
+                toggleTourModal(false);
+            } else {
+                const modal = document.getElementById('guidedTourModal');
+                if (modal) modal.classList.add('hidden');
+            }
+        } finally {
+            setTimeout(() => {
+                window.__skipTourPostAction = false;
+            }, 150);
+        }
+
+        // إغلاق نافذة آراء المتنافسين إذا فُتحت بالخطأ أثناء الإغلاق
+        document.querySelectorAll('[id*="opinion" i][id*="modal" i], [id*="reviews" i][id*="modal" i], [id*="feedback" i][id*="modal" i]').forEach((el) => {
+            if (!el.classList.contains('hidden')) {
+                el.classList.add('hidden');
+            }
+        });
+
+        // العودة الطبيعية إلى أعلى الشاشة الرئيسية
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
 
 <!-- Modal تكبير الشارت المنفرد -->
 <div id="expandedChartModal" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-sm p-3 sm:p-6 flex items-center justify-center transition-opacity duration-200" onclick="if(event.target === this) window.closeExpandedChartModal && window.closeExpandedChartModal()">
@@ -17555,30 +17611,38 @@ function renderVisualKhatmahMap() {
     }
 
     function toggleTourModal(show) {
-        const modal = document.getElementById('guidedTourModal');
-        if (!modal) return;
-        const shouldOpen = typeof show === 'boolean' ? show : modal.classList.contains('hidden');
-        if (shouldOpen) {
-            if (modal.parentElement !== document.body) {
-                document.body.appendChild(modal);
-            }
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            modal.style.display = 'flex';
-            modal.style.zIndex = '100000';
-            document.body.style.overflow = 'hidden';
-            const bodyEl = document.getElementById('guidedTourScrollBody');
-            if (bodyEl) bodyEl.scrollTop = 0;
-            if (typeof updateTourScrollState === 'function') {
-                updateTourScrollState();
-            }
-        } else {
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-            modal.style.display = 'none';
-            document.body.style.overflow = 'auto';
+    const modal = document.getElementById('guidedTourModal');
+    if (!modal) return;
+    const shouldOpen = typeof show === 'boolean' ? show : modal.classList.contains('hidden');
+    if (shouldOpen) {
+        if (typeof window.__tourClosingUntil === 'number' && Date.now() < window.__tourClosingUntil) {
+            return;
+        }
+        if (modal.parentElement !== document.body) {
+            document.body.appendChild(modal);
+        }
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        modal.style.display = 'flex';
+        modal.style.zIndex = '100000';
+        document.body.style.overflow = 'hidden';
+        const bodyEl = document.getElementById('guidedTourScrollBody');
+        if (bodyEl) bodyEl.scrollTop = 0;
+        if (typeof updateTourScrollState === 'function') {
+            updateTourScrollState();
+        }
+    } else {
+        window.__tourClosingUntil = Date.now() + 400;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.style.display = 'none';
+        modal.style.removeProperty('z-index');
+        document.body.style.overflow = 'auto';
+        if (document.activeElement && modal.contains(document.activeElement)) {
+            document.activeElement.blur();
         }
     }
+}
 
     function scrollToTourSec(secId) {
         const bodyEl = document.getElementById('guidedTourScrollBody');
@@ -17752,7 +17816,7 @@ document.addEventListener('click', (e) => {
     }
 })();
 (() => {
-    const APP_VERSION = "v1.7";
+    const APP_VERSION = "v2.0";
     const STORAGE_KEY = "app_perf_mode";
     const VALID_MODES = ["auto", "full", "lite"];
 
@@ -17903,10 +17967,23 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v1.7";
+    const CURRENT_VERSION = window.APP_VERSION || "v2.0";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
+        {
+            version: "v2.0",
+            date: "2026-12-23",
+            title: "تكامل المحضرة والختمات، المعاينة الحية للطلاب، وحماية إعادة الضبط والمزامنة",
+            summary: "إطلاق الإصدار v2.0 بتوحيد مصادر السجلات، وحماية بيانات الطلاب المرتبطين بالمحضرة من إعادة الضبط أو الاستيراد غير المصرح به، واستعادة بطاقات السور الأصلية في المعاينة الحية، وتحسين تنسيق الجوال والـ RTL.",
+            changes: [
+                "تفعيل حراسة إعادة الضبط والاستيراد (guardMahdharaReset / isStudentLockedByMahdhara) لحماية سجلات الطلاب المرتبطين بالمحضرة مع إبقاء صلاحية تجاوز المشرف.",
+                "توحيد قراءة السجلات عبر getActiveEntriesList() في renderStats وتصدير البيانات واستيرادها لتفادي تضارب window.entries مع التخزين المحلي.",
+                "تحديث mountSurahCardsForStudent لاستدعاء renderKhatmahCards بعزل مؤقت أثناء معاينة الطلاب (مثل أيمن ومازن وخالد) مع الحفاظ على شارة المعاينة الحية.",
+                "ضبط أزرار الإجراءات في الجداول لوضع RTL والجوال بقيود عدم الالتفاف ومنع القص، وتحسين ثبات لقطات student_entries ومزامنة Supabase.",
+                "توحيد رقم الإصدار إلى v2.0 في الفوتر ومتغير APP_VERSION ونافذة سجل الإصدارات."
+            ]
+        },
         {
             version: "v1.7",
             date: "2026-12-19",
@@ -18382,6 +18459,16 @@ window.addEventListener("load", scheduleReleaseToastAfterLoad, { once: true });
   }
 
   window.openOpinionsModal = function(e) {
+    const tourModal = document.getElementById("guidedTourModal");
+    const tourVisible = tourModal && !tourModal.classList.contains("hidden") && getComputedStyle(tourModal).display !== "none";
+    const tourClosing = typeof window.__tourClosingUntil === "number" && Date.now() < window.__tourClosingUntil;
+
+    // السماح بالفتح فقط إذا كان استدعاءً صريحاً من مستخدم بعد إغلاق الجولة
+    const isTrustedUserClick = !!(e && e.isTrusted);
+    if ((tourVisible || tourClosing || window.__skipTourPostAction) && !isTrustedUserClick) {
+      return;
+    }
+
     if (e && typeof e.preventDefault === "function") e.preventDefault();
     if (!overlay) return;
     if (overlay.parentElement !== document.body) {
