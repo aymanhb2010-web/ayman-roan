@@ -17527,6 +17527,17 @@ function renderVisualKhatmahMap() {
 </div>
 
 <script>
+    function restoreOpinionsModalBtn() {
+        const btn = document.getElementById('openOpinionsModalBtn');
+        if (!btn) return;
+        btn.classList.remove('hidden');
+        btn.hidden = false;
+        btn.style.removeProperty('display');
+        btn.style.removeProperty('visibility');
+        btn.style.removeProperty('opacity');
+        btn.style.removeProperty('pointer-events');
+    }
+
     function closeTourAndReturnHome(event) {
         if (event) {
             event.preventDefault();
@@ -17539,20 +17550,33 @@ function renderVisualKhatmahMap() {
                 toggleTourModal(false);
             } else {
                 const modal = document.getElementById('guidedTourModal');
-                if (modal) modal.classList.add('hidden');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    modal.style.display = 'none';
+                }
             }
         } finally {
             setTimeout(() => {
                 window.__skipTourPostAction = false;
-            }, 150);
+                restoreOpinionsModalBtn();
+            }, 120);
         }
 
-        // إغلاق نافذة آراء المتنافسين إذا فُتحت بالخطأ أثناء الإغلاق
-        document.querySelectorAll('[id*="opinion" i][id*="modal" i], [id*="reviews" i][id*="modal" i], [id*="feedback" i][id*="modal" i]').forEach((el) => {
-            if (!el.classList.contains('hidden')) {
-                el.classList.add('hidden');
+        // إغلاق نافذة الآراء المنبثقة فقط (وليس الأزرار)
+        const opinionsOverlay = document.getElementById('opinionsModalOverlay');
+        if (opinionsOverlay) {
+            if (typeof window.closeOpinionsModal === 'function') {
+                window.closeOpinionsModal();
+            } else {
+                opinionsOverlay.classList.add('hidden');
+                opinionsOverlay.classList.remove('flex');
+                opinionsOverlay.style.setProperty('display', 'none', 'important');
             }
-        });
+        }
+
+        // إبقاء زر آراء المتنافسين ظاهراً فوراً
+        restoreOpinionsModalBtn();
 
         // العودة الطبيعية إلى أعلى الشاشة الرئيسية
         window.scrollTo({ top: 0, behavior: 'smooth' });
