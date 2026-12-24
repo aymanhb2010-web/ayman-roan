@@ -283,25 +283,10 @@
             </button>
         </div>
 
-        <form id="studentSubmissionForm" onsubmit="submitStudentDailyReport(event)" class="hidden space-y-2.5 border-t border-slate-800 pt-3">
-            <div id="studentLinkedInfo" class="text-emerald-200 font-bold"></div>
-            <div class="grid grid-cols-1 gap-2">
-                <input
-                    id="studentReportSummary"
-                    type="text"
-                    required
-                    placeholder="مثال: البقرة 1-20 + مراجعة الجزء 1"
-                    class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-emerald-400"
-                >
-            </div>
-            <button
-                type="submit"
-                class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold cursor-pointer"
-            >
-                إرسال الإقرار لاعتماد الشيخ
-            </button>
-            <div id="studentSubmissionsList" class="space-y-1.5 pt-1"></div>
-        </form>
+        <div id="studentSubmissionForm" class="hidden space-y-2.5 border-t border-slate-800 pt-3">
+    <div id="studentLinkedInfo" class="text-emerald-200 font-bold"></div>
+    <div id="studentSubmissionsList" class="space-y-1.5 pt-1"></div>
+</div>
     </div>
 </section>
 
@@ -3502,6 +3487,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                         <span>➕</span> <span id="btnAddText">إضافة الإنجاز</span>
                     </button>
                 </div>
+                <div id="reviewMemorizedWarning" class="hidden lg:col-span-7 rounded-xl border border-rose-500/50 bg-rose-950/40 px-3.5 py-2 text-xs font-bold text-rose-200"></div>
             </form>
         </div>
 
@@ -4048,6 +4034,7 @@ window.syncBackToTopBtn();
                 <button onclick="quickAddEntry()" id="btnQuickSave" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-1.5 rounded-lg font-bold shadow transition text-xs flex items-center gap-1">
                     حفظ الإنجاز 💾
                 </button>
+                <div id="quickReviewWarning" class="hidden w-full rounded-xl border border-rose-500/50 bg-rose-950/40 px-3 py-1.5 text-xs font-bold text-rose-200 text-center"></div>
             </div>
 
             <!-- شريط عائم سفلي في وضع ملء الشاشة -->
@@ -7717,7 +7704,11 @@ function renderApprovalsTab(students) {
         };
         const safeStudents = Array.isArray(students) ? students : (typeof loadStudents === 'function' ? loadStudents() : []);
         const byId = Object.fromEntries(safeStudents.map((s) => [s.id, s]));
-        const subs = readSubsSafe().slice();
+        const isStudentActive = (sub) => {
+            const st = byId[sub.studentId];
+            return Boolean(st && st.codeStatus === 'active');
+        };
+        const subs = readSubsSafe().filter(isStudentActive).slice();
 
         const activeFilter = window.__mahdharaApprovalFilter || 'all';
         const searchQuery = String(window.__mahdharaApprovalSearch || '').trim().toLowerCase();
@@ -7777,6 +7768,7 @@ function renderApprovalsTab(students) {
                 ${filterBar}
                 ${filteredSubs.length ? filteredSubs.map((sub) => {
                     const st = byId[sub.studentId];
+                    const activeStudent = isStudentActive(sub);
                     const identifier = (st && st.phone) || sub.phone || sub.inviteCode || sub.studentId;
                     const status = String(sub.status || '').trim().toLowerCase();
 
@@ -7789,12 +7781,16 @@ function renderApprovalsTab(students) {
                     const safeId = escHtml(sub.id);
                     const subTime = typeof formatSubmissionTime === 'function' ? formatSubmissionTime(sub) : '';
 
-                    const approveBtn = (status !== 'needs_review' && status !== 'approved')
+                    const approveBtn = (activeStudent && status !== 'needs_review' && status !== 'approved')
                         ? `<button type="button" onclick="reviewSubmissionWithNote('${safeId}', 'approved')" class="px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold whitespace-nowrap cursor-pointer">اعتماد الحفظ</button>`
                         : '';
 
-                    const returnBtn = status !== 'needs_review'
+                    const returnBtn = (activeStudent && status !== 'needs_review')
                         ? `<button type="button" onclick="reviewSubmissionWithNote('${safeId}', 'needs_review')" class="px-2.5 py-1 rounded bg-rose-800 hover:bg-rose-700 text-white font-bold whitespace-nowrap cursor-pointer">إرجاع للطالب</button>`
+                        : '';
+
+                    const certBtn = (status === 'approved' && typeof window.maybeOpenJuzCertificateAfterApproval === 'function')
+                        ? `<button type="button" onclick="(function(){ const list=(function(){ try{ if(typeof loadSubmissions==='function'){ const r=loadSubmissions(); if(Array.isArray(r)) return r; } }catch(_){} try{ const raw=JSON.parse(localStorage.getItem('mutqinan_mahdhara_submissions_v1')||'[]'); return Array.isArray(raw)?raw:[]; }catch(_){ return []; } })(); const s=list.find(x=>x.id==='${safeId}'); const stList=(typeof loadStudents==='function'?loadStudents():[]); const st=(Array.isArray(stList)?stList:[]).find(x=>x.id===(s&&s.studentId))||null; if(s) window.maybeOpenJuzCertificateAfterApproval(s, st, s.supervisorNote||''); })()" class="px-2.5 py-1 rounded bg-amber-700/80 hover:bg-amber-600 text-amber-100 font-bold whitespace-nowrap cursor-pointer">بطاقة الجزء</button>`
                         : '';
 
                     return `
@@ -7809,6 +7805,7 @@ function renderApprovalsTab(students) {
                                     ${badge}
                                     ${approveBtn}
                                     ${returnBtn}
+                                    ${certBtn}
                                 </div>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -7864,6 +7861,15 @@ function renderApprovalsTab(students) {
         const target = subs.find((x) => x.id === subId);
 
         if (target) {
+            const studentsList = typeof loadStudents === 'function' ? loadStudents() : [];
+            const studentObj = Array.isArray(studentsList)
+                ? studentsList.find((s) => s.id === target.studentId)
+                : null;
+            if (!studentObj || studentObj.codeStatus !== 'active') {
+                (window.showToast || alert)('حساب الطالب موقوف في المحضرة');
+                return;
+            }
+
             if (status === 'needs_review' && !note) {
                 note = 'مُعاد للطالب — أعد الحفظ والمراجعة ثم أرسل التعميد من جديد';
             }
@@ -7921,6 +7927,16 @@ function renderApprovalsTab(students) {
         }
         if (typeof window.renderTable === 'function') window.renderTable();
         if (typeof window.__refreshMahdharaApprovals === 'function') window.__refreshMahdharaApprovals();
+
+        if (status === 'approved' && typeof window.maybeOpenJuzCertificateAfterApproval === 'function') {
+            const latestSubs = readSubsSafe();
+            const approvedSub = latestSubs.find((x) => x.id === subId) || target;
+            const studentsList = typeof loadStudents === 'function' ? loadStudents() : [];
+            const stObj = (Array.isArray(studentsList) ? studentsList : []).find(
+                (s) => s.id === (approvedSub && approvedSub.studentId)
+            ) || null;
+            window.maybeOpenJuzCertificateAfterApproval(approvedSub, stObj, note);
+        }
     };
 
 
@@ -9762,11 +9778,26 @@ function renderTable() {
                 : ((item && item.entryKey) || `idx_${safeIdx}_${item?.date || ''}_${item?.type || ''}_${item?.surah || ''}`);
 
             let isMatched = false;
+            let isStudentSuspended = false;
             try {
                 const subs = JSON.parse(localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '[]');
                 const ret = JSON.parse(localStorage.getItem('mutqinan_returned_submission_v1') || 'null');
                 const endorsed = JSON.parse(localStorage.getItem('mutqinan_endorsed_entries_v1') || '[]');
                 const list = Array.isArray(subs) ? subs : [];
+
+                const linked = JSON.parse(localStorage.getItem('mutqinan_student_linked_v1') || 'null');
+                const students = JSON.parse(localStorage.getItem('mutqinan_mahdhara_students_v1') || '[]');
+                if (linked && Array.isArray(students)) {
+                    const normPhone = (p) => String(p || '').replace(/\D+/g, '');
+                    const student = students.find((s) =>
+                        s.id === linked.studentId ||
+                        (linked.inviteCode && String(s.inviteCode || '').toUpperCase() === String(linked.inviteCode || '').toUpperCase()) ||
+                        (linked.phone && normPhone(s.phone) && normPhone(s.phone) === normPhone(linked.phone))
+                    );
+                    if (!student || student.codeStatus !== 'active') {
+                        isStudentSuspended = true;
+                    }
+                }
 
                 const matchByKeyOrFields = (s) => {
                     if (!s || typeof s !== 'object') return false;
@@ -9784,6 +9815,8 @@ function renderTable() {
             } catch (_) {
                 isMatched = false;
             }
+
+            if (isStudentSuspended) return '';
 
             if (!isMatched) {
                 if (typeof window.submitEntryForEndorsement === 'function' && safeIdx >= 0) {
@@ -10034,12 +10067,29 @@ window.submitEntryForEndorsement = async function submitEntryForEndorsement(orig
         }
     };
 
+    const linked = readJson('mutqinan_student_linked_v1', null);
+    if (linked && (linked.studentId || linked.inviteCode || linked.phone)) {
+        const students = readJson('mutqinan_mahdhara_students_v1', []);
+        const normPhone = (p) => String(p || '').replace(/\D+/g, '');
+        const student = Array.isArray(students)
+            ? students.find((s) =>
+                (linked.studentId && s.id === linked.studentId) ||
+                (linked.inviteCode && String(s.inviteCode || '').toUpperCase() === String(linked.inviteCode || '').toUpperCase()) ||
+                (linked.phone && normPhone(s.phone) && normPhone(s.phone) === normPhone(linked.phone))
+            )
+            : null;
+        if (!student || student.codeStatus !== 'active') {
+            (window.showToast || alert)('حسابك موقوف في المحضرة');
+            return;
+        }
+    }
+
     const list = Array.isArray(window.entries) ? window.entries : readJson('quran_entries', []);
     const item = list[origIndex];
     if (!item) return;
 
-    const linked = readJson('mutqinan_student_linked_v1', {});
-    const targetStudentId = String(linked.studentId || linked.id || window.__mahdharaActiveStudentId || '').trim();
+    const linkedObj = linked || {};
+    const targetStudentId = String(linkedObj.studentId || linkedObj.id || window.__mahdharaActiveStudentId || '').trim();
     const rowKey = typeof buildMahdharaRowKey === 'function'
         ? buildMahdharaRowKey(item, origIndex)
         : (item.entryKey || `idx_${origIndex}_${item.date || ''}_${item.type || ''}_${item.surah || ''}`);
@@ -10054,7 +10104,7 @@ window.submitEntryForEndorsement = async function submitEntryForEndorsement(orig
         arr.unshift({
             id: 'sub_' + Date.now() + '_' + origIndex,
             studentId: targetStudentId,
-            phone: linked.phone || '',
+            phone: linkedObj.phone || '',
             entryKey: rowKey,
             date: item.date || '',
             type: item.type || '',
@@ -10129,7 +10179,351 @@ document.addEventListener('DOMContentLoaded', () => {
 
 initApp();
 </script>
+<script>
+(function () {
+    const normalizeSurahKey = (name) => String(name || '')
+        .replace(/^\s*\d+\s*[\.\-–:]\s*/u, '')
+        .replace(/\s*\(\s*\d+\s*آية\s*\)\s*$/u, '')
+        .replace(/^سورة\s+/u, '')
+        .replace(/\s+/g, ' ')
+        .trim();
 
+    function getSurahTotalVerses(surahName) {
+        const selectEl = document.getElementById('entrySurah');
+        const selectedOption = selectEl?.selectedOptions?.[0];
+        const label = String(selectedOption?.textContent || surahName || '');
+        const match = label.match(/\((\d+)\s*آية\)/);
+        if (match) return Number(match[1]);
+
+        const map = window.SURAHS_VERSES || window.surahVerses || window.SURAH_AYAH_COUNTS;
+        if (map && typeof map === 'object') {
+            const clean = normalizeSurahKey(surahName);
+            const n = Number(map[clean] || map[`سورة ${clean}`] || map[surahName]);
+            if (Number.isFinite(n) && n > 0) return n;
+        }
+        return 0;
+    }
+
+    function getMemorizedRanges(surahName, ignoreIndex) {
+        const targetKey = normalizeSurahKey(surahName);
+        if (!targetKey) return [];
+
+        let list = Array.isArray(window.entries) ? window.entries : [];
+        if (!list.length) {
+            try {
+                const raw = JSON.parse(localStorage.getItem('quran_entries') || '[]');
+                if (Array.isArray(raw)) list = raw;
+            } catch (_) {}
+        }
+
+        const ranges = [];
+        list.forEach((entry, i) => {
+            if (i === ignoreIndex || !entry) return;
+            if (String(entry.type || '').trim() !== 'حفظ') return;
+            if (normalizeSurahKey(entry.surah) !== targetKey) return;
+
+            const from = Number(entry.from);
+            const to = Number(entry.to);
+            if (!Number.isFinite(from) || !Number.isFinite(to)) return;
+            ranges.push([Math.min(from, to), Math.max(from, to)]);
+        });
+
+        if (!ranges.length) return [];
+        ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+
+        const merged = [ranges[0].slice()];
+        for (let i = 1; i < ranges.length; i++) {
+            const last = merged[merged.length - 1];
+            const [s, e] = ranges[i];
+            if (s <= last[1] + 1) last[1] = Math.max(last[1], e);
+            else merged.push([s, e]);
+        }
+        return merged;
+    }
+
+    function isSurahFullyMemorized(ranges, surahName) {
+        const total = getSurahTotalVerses(surahName);
+        if (!total || !Array.isArray(ranges) || !ranges.length) return false;
+        let cursor = 1;
+        for (const [s, e] of ranges) {
+            if (e < cursor) continue;
+            if (s > cursor) return false;
+            cursor = e + 1;
+            if (cursor > total) return true;
+        }
+        return cursor > total;
+    }
+
+    function checkReviewMemorized(showNotice) {
+        const type = String(document.getElementById('entryType')?.value || '').trim();
+        const surah = String(document.getElementById('entrySurah')?.value || '').trim();
+        const fromVal = Number(document.getElementById('entryFrom')?.value);
+        const toVal = Number(document.getElementById('entryTo')?.value);
+        const editIdx = Number(document.getElementById('editIndex')?.value ?? -1);
+        const warnEl = document.getElementById('reviewMemorizedWarning');
+
+        const hide = () => {
+            if (!warnEl) return;
+            warnEl.textContent = '';
+            warnEl.classList.add('hidden');
+        };
+
+        if (type !== 'مراجعة') {
+            hide();
+            return true;
+        }
+
+        const ranges = getMemorizedRanges(surah, editIdx);
+        if (!ranges.length) {
+            const msg = `لم يتم تسجيل حفظ لسورة ${surah || 'المحددة'} أولاً؛ لا يمكن تسجيل مراجعة لها.`;
+            if (showNotice && warnEl) {
+                warnEl.textContent = `⚠️ ${msg}`;
+                warnEl.classList.remove('hidden');
+            }
+            return false;
+        }
+
+        if (isSurahFullyMemorized(ranges, surah)) {
+            if (!Number.isFinite(fromVal) || !Number.isFinite(toVal) || fromVal < 1 || toVal < 1) {
+                hide();
+                return true;
+            }
+            const total = getSurahTotalVerses(surah);
+            const reqStart = Math.min(fromVal, toVal);
+            const reqEnd = Math.max(fromVal, toVal);
+            if (total && reqEnd > total) {
+                if (showNotice && warnEl) {
+                    warnEl.textContent = `⚠️ رقم الآية (${reqEnd}) يتجاوز عدد آيات السورة (${total}).`;
+                    warnEl.classList.remove('hidden');
+                }
+                return false;
+            }
+            hide();
+            return true;
+        }
+
+        if (!Number.isFinite(fromVal) || !Number.isFinite(toVal) || fromVal < 1 || toVal < 1) {
+            if (showNotice && warnEl) {
+                const txt = ranges.map(([s, e]) => `${s}–${e}`).join('، ');
+                warnEl.textContent = `ℹ️ المحفوظ المسجل في سورة ${surah}: الآيات (${txt}).`;
+                warnEl.classList.remove('hidden');
+            }
+            return true;
+        }
+
+        const reqStart = Math.min(fromVal, toVal);
+        const reqEnd = Math.max(fromVal, toVal);
+
+        let cursor = reqStart;
+        for (const [s, e] of ranges) {
+            if (e < cursor) continue;
+            if (s > cursor) break;
+            cursor = e + 1;
+            if (cursor > reqEnd) break;
+        }
+
+        if (cursor <= reqEnd) {
+            const txt = ranges.map(([s, e]) => `${s}–${e}`).join('، ');
+            const msg = `لم يتم تسجيل حفظ للآيات المذكورة في سورة ${surah} (${reqStart}–${reqEnd}). المحفوظ المسجل: ${txt}.`;
+            if (showNotice && warnEl) {
+                warnEl.textContent = `⚠️ ${msg}`;
+                warnEl.classList.remove('hidden');
+            }
+            return false;
+        }
+
+        hide();
+        return true;
+    }
+
+    const form = document.getElementById('entryForm');
+    if (form && !window.__reviewGateBound) {
+        window.__reviewGateBound = true;
+        form.addEventListener('submit', (e) => {
+            if (!checkReviewMemorized(true)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                (window.showToast || alert)('لم يتم تسجيل حفظ للآيات المذكورة في المراجعة');
+            }
+        }, true);
+    }
+
+    ['entrySurah', 'entryFrom', 'entryTo'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => checkReviewMemorized(true));
+        el.addEventListener('change', () => checkReviewMemorized(true));
+    });
+
+    const pills = document.getElementById('entryTypePills');
+    if (pills) {
+        pills.addEventListener('click', () => setTimeout(() => checkReviewMemorized(true), 0));
+    }
+
+    window.validateReviewAgainstMemorized = checkReviewMemorized;
+})();
+</script>
+<script>
+(function () {
+    const normKey = (name) => String(name || '')
+        .replace(/^\s*\d+\s*[\.\-–:]\s*/u, '')
+        .replace(/\s*\(\s*\d+\s*آية\s*\)\s*$/u, '')
+        .replace(/^سورة\s+/u, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    function getQuickSurahInfo() {
+    const sel = document.getElementById('quranReaderSurahSelect');
+    const opt = sel?.selectedOptions?.[0];
+    const name = String(opt?.textContent || sel?.value || '').trim();
+
+    const cardText = String(document.getElementById('surahInfoCard')?.textContent || '');
+    const mCard = cardText.match(/(\d+)\s*آية/);
+    if (mCard) return { name, total: Number(mCard[1]) };
+
+    const mOpt = name.match(/(\d+)\s*آية/);
+    return { name, total: mOpt ? Number(mOpt[1]) : 0 };
+}
+
+    function getQuickMemorizedRanges(surahName) {
+        const target = normKey(surahName);
+        if (!target) return [];
+        let list = Array.isArray(window.entries) ? window.entries : [];
+        if (!list.length) {
+            try {
+                const raw = JSON.parse(localStorage.getItem('quran_entries') || '[]');
+                if (Array.isArray(raw)) list = raw;
+            } catch (_) {}
+        }
+        const ranges = [];
+        list.forEach((entry) => {
+            if (!entry || String(entry.type || '').trim() !== 'حفظ') return;
+            if (normKey(entry.surah) !== target) return;
+            const f = Number(entry.from);
+            const t = Number(entry.to);
+            if (!Number.isFinite(f) || !Number.isFinite(t)) return;
+            ranges.push([Math.min(f, t), Math.max(f, t)]);
+        });
+        if (!ranges.length) return [];
+        ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+        const merged = [ranges[0].slice()];
+        for (let i = 1; i < ranges.length; i++) {
+            const last = merged[merged.length - 1];
+            const [s, e] = ranges[i];
+            if (s <= last[1] + 1) last[1] = Math.max(last[1], e);
+            else merged.push([s, e]);
+        }
+        return merged;
+    }
+
+    function isQuickSurahFull(ranges, total) {
+        if (!total || !ranges.length) return false;
+        let cursor = 1;
+        for (const [s, e] of ranges) {
+            if (e < cursor) continue;
+            if (s > cursor) return false;
+            cursor = e + 1;
+            if (cursor > total) return true;
+        }
+        return cursor > total;
+    }
+
+    function checkQuickReview(showNotice = true) {
+        const type = String(document.getElementById('quickEntryType')?.value || '').trim();
+        const { name: surah, total } = getQuickSurahInfo();
+        const fromVal = Number(document.getElementById('quickEntryFrom')?.value);
+        const toVal = Number(document.getElementById('quickEntryTo')?.value);
+        const warnEl = document.getElementById('quickReviewWarning');
+
+        const hide = () => {
+            if (!warnEl) return;
+            warnEl.textContent = '';
+            warnEl.classList.add('hidden');
+        };
+
+        if (type !== 'مراجعة') {
+            hide();
+            return true;
+        }
+
+        const ranges = getQuickMemorizedRanges(surah);
+        if (!ranges.length) {
+            if (showNotice && warnEl) {
+                warnEl.textContent = `⚠️ لم يتم تسجيل حفظ لسورة ${surah || 'الحالية'} أولاً؛ لا يمكن تسجيل مراجعة لها.`;
+                warnEl.classList.remove('hidden');
+            }
+            return false;
+        }
+
+        if (isQuickSurahFull(ranges, total)) {
+            if (Number.isFinite(toVal) && total && Math.max(fromVal || 0, toVal) > total) {
+                if (showNotice && warnEl) {
+                    warnEl.textContent = `⚠️ رقم الآية (${Math.max(fromVal || 0, toVal)}) يتجاوز عدد آيات السورة (${total}).`;
+                    warnEl.classList.remove('hidden');
+                }
+                return false;
+            }
+            hide();
+            return true;
+        }
+
+        if (!Number.isFinite(fromVal) || !Number.isFinite(toVal) || fromVal < 1 || toVal < 1) {
+            if (showNotice && warnEl) {
+                const txt = ranges.map(([s, e]) => `${s}–${e}`).join('، ');
+                warnEl.textContent = `ℹ️ المحفوظ المسجل في سورة ${surah}: الآيات (${txt}).`;
+                warnEl.classList.remove('hidden');
+            }
+            return true;
+        }
+
+        const reqS = Math.min(fromVal, toVal);
+        const reqE = Math.max(fromVal, toVal);
+        let cursor = reqS;
+        for (const [s, e] of ranges) {
+            if (e < cursor) continue;
+            if (s > cursor) break;
+            cursor = e + 1;
+            if (cursor > reqE) break;
+        }
+
+        if (cursor <= reqE) {
+            const txt = ranges.map(([s, e]) => `${s}–${e}`).join('، ');
+            if (showNotice && warnEl) {
+                warnEl.textContent = `⚠️ لم يتم تسجيل حفظ للآيات المذكورة في سورة ${surah} (${reqS}–${reqE}). المحفوظ المسجل: ${txt}.`;
+                warnEl.classList.remove('hidden');
+            }
+            return false;
+        }
+
+        hide();
+        return true;
+    }
+
+    const btnQuick = document.getElementById('btnQuickSave');
+    if (btnQuick && !window.__quickReviewGateBound) {
+        window.__quickReviewGateBound = true;
+        btnQuick.addEventListener('click', (e) => {
+            if (!checkQuickReview(true)) {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                (window.showToast || alert)('لم يتم تسجيل حفظ للآيات المذكورة في المراجعة');
+            }
+        }, true);
+    }
+
+    ['quranReaderSurahSelect', 'quickEntryFrom', 'quickEntryTo'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => checkQuickReview(true));
+        el.addEventListener('change', () => checkQuickReview(true));
+    });
+
+    const quickPills = document.getElementById('quickEntryTypePills');
+    if (quickPills) {
+        quickPills.addEventListener('click', () => setTimeout(() => checkQuickReview(true), 0));
+    }
+})();
+</script>
     <!-- Services & Athan Script -->
 <script>
     function syncAutoAthanToggleUI(enabled) {
@@ -10771,6 +11165,7 @@ window.applySectionCollapseState = function applySectionCollapseState(targetId, 
     const button = btnEl || document.querySelector(`button[onclick*="toggleSectionCollapse('${targetId}'"]`);
 
     if (shouldCollapse) {
+        target.classList.add('hidden');
         target.style.display = 'none';
         if (button) {
             button.textContent = '➕';
@@ -10778,8 +11173,8 @@ window.applySectionCollapseState = function applySectionCollapseState(targetId, 
             button.setAttribute('aria-expanded', 'false');
         }
     } else {
-        target.style.display = '';
         target.classList.remove('hidden');
+        target.style.display = '';
         if (button) {
             button.textContent = '➖';
             button.title = 'طي المحتوى';
@@ -10800,9 +11195,19 @@ function toggleSectionCollapse(targetId, btnEl) {
 }
 
 window.restoreSavedCollapsedSections = function restoreSavedCollapsedSections() {
-    const savedIds = window.getSavedCollapsedSections();
+    const savedIds = new Set(window.getSavedCollapsedSections());
+    const explicitManagedIds = ['mahdharaAddStudentForm'];
+
+    explicitManagedIds.forEach(targetId => {
+        if (document.getElementById(targetId)) {
+            window.applySectionCollapseState(targetId, null, savedIds.has(targetId));
+        }
+    });
+
     savedIds.forEach(targetId => {
-        window.applySectionCollapseState(targetId, null, true);
+        if (!explicitManagedIds.includes(targetId)) {
+            window.applySectionCollapseState(targetId, null, true);
+        }
     });
 };
 
@@ -21532,6 +21937,33 @@ if (typeof clearGiftAndReload === "undefined") {
         return window.__opinionsSb || null;
     }
 
+    function hasActiveAddStudentDraft() {
+        const form = document.getElementById('mahdharaAddStudentForm');
+        if (!form || form.classList.contains('hidden')) return false;
+        const active = document.activeElement;
+        if (active && form.contains(active)) return true;
+        return Array.from(form.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"]'))
+            .some((el) => el.id !== 'mahdharaStudentAge' && (el.value || '').trim().length > 0);
+    }
+
+    function ensureDraftFlushOnBlur() {
+        if (window.__mahdharaDraftFlushBound) return;
+        window.__mahdharaDraftFlushBound = true;
+        document.addEventListener('focusout', () => {
+            setTimeout(() => {
+                if (!window.__mahdharaPendingRender) return;
+                if (hasActiveAddStudentDraft()) return;
+                window.__mahdharaPendingRender = false;
+                if (typeof isSessionValid === 'function' && isSessionValid()) {
+                    const dashboard = document.getElementById('supervisorDashboardSection');
+                    if (dashboard && !dashboard.classList.contains('hidden')) {
+                        renderMahdharaDashboard();
+                    }
+                }
+            }, 150);
+        }, true);
+    }
+
     async function pullMahdharaFromCloud(silent = true) {
         if (_cloudPullInFlight) return false;
         _cloudPullInFlight = true;
@@ -21580,7 +22012,12 @@ if (typeof clearGiftAndReload === "undefined") {
             if (isSessionValid()) {
                 const dashboard = document.getElementById('supervisorDashboardSection');
                 if (dashboard && !dashboard.classList.contains('hidden')) {
-                    renderMahdharaDashboard();
+                    if (hasActiveAddStudentDraft()) {
+                        window.__mahdharaPendingRender = true;
+                        ensureDraftFlushOnBlur();
+                    } else {
+                        renderMahdharaDashboard();
+                    }
                 }
             }
             return true;
@@ -21730,6 +22167,51 @@ if (typeof clearGiftAndReload === "undefined") {
     function saveStudents(list) {
         writeJSON(KEY_MAHDHARA_STUDENTS, list);
         scheduleCloudPush({ students: list });
+    }
+
+    function appendStudentStatusLog(student, action, note = '', actor = '') {
+        if (!student || typeof student !== 'object') return student;
+        const history = Array.isArray(student.statusHistory) ? student.statusHistory.slice() : [];
+        history.unshift({
+            id: 'hst_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            action, // 'registered' | 'linked' | 'revoked' | 'activated' | 'regenerated'
+            note,
+            actor,
+            at: new Date().toISOString()
+        });
+        student.statusHistory = history.slice(0, 30);
+        return student;
+    }
+
+    function formatStudentLogLabel(action) {
+        if (action === 'registered') return 'تسجيل الطالب وأول نشاط';
+        if (action === 'linked') return 'تم القبول والربط بالمحضرة';
+        if (action === 'revoked') return 'تم إيقاف الحساب من المشرف';
+        if (action === 'activated') return 'تم فتح الإيقاف وتفعيل الحساب';
+        if (action === 'regenerated') return 'تم تجديد الكود وتفعيله';
+        return 'تحديث حالة';
+    }
+
+    function formatStudentLogTime(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        return `${d.toISOString().slice(0, 10)} · ${d.toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+
+    function getStudentStatusHistory(student) {
+        const raw = Array.isArray(student?.statusHistory) ? student.statusHistory.slice() : [];
+        const hasRegistered = raw.some((h) => h && h.action === 'registered');
+        if (!hasRegistered && student?.createdAt) {
+            raw.push({
+                id: 'reg_' + (student.id || ''),
+                action: 'registered',
+                note: student.inviteCode ? `الكود: ${student.inviteCode}` : '',
+                actor: 'المشرف',
+                at: student.createdAt
+            });
+        }
+        return raw;
     }
 
     function loadAttendance() {
@@ -22024,13 +22506,15 @@ if (typeof clearGiftAndReload === "undefined") {
             }
             editingMahdharaStudentId = '';
         } else {
-            students.unshift({
+            const actor = readJSON(KEY_LOCAL)?.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
+            const newStudent = appendStudentStatusLog({
                 id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                 name, group, phone, email, birthType, birthDate, age, city, district, studentStatus, track, target,
                 inviteCode: generateStudentCode(),
                 codeStatus: 'active',
                 createdAt: new Date().toISOString()
-            });
+            }, 'registered', 'أول نشاط', actor);
+            students.unshift(newStudent);
         }
 
         saveStudents(students);
@@ -22039,6 +22523,7 @@ if (typeof clearGiftAndReload === "undefined") {
         } else {
             form.reset();
         }
+        window.__mahdharaPendingRender = false;
         renderMahdharaDashboard();
     };
 
@@ -22466,6 +22951,46 @@ if (typeof clearGiftAndReload === "undefined") {
 
         const attLabel = (st) => st === 'present' ? 'حاضر' : st === 'late' ? 'متأخر' : st === 'excused' ? 'مستأذن' : 'غائب';
 
+        const isActive = selected.codeStatus === 'active';
+        const statusCardTone = isActive
+            ? 'border-emerald-500/50 bg-emerald-950/15'
+            : 'border-rose-500/50 bg-rose-950/15';
+        const statusBadgeTone = isActive
+            ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
+            : 'bg-rose-950 text-rose-300 border-rose-500/40';
+        const statusLogs = getStudentStatusHistory(selected);
+        const firstActiveIso = selected.createdAt || (statusLogs[statusLogs.length - 1]?.at) || '';
+
+        const statusHistoryHtml = `
+            <div class="rounded-xl border ${statusCardTone} p-3 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-white text-xs">سجل حالات الحساب</span>
+                        <span class="px-2 py-0.5 rounded border text-[11px] font-bold ${statusBadgeTone}">${isActive ? 'نشط' : 'موقوف'}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-300">
+                        أول نشاط (التسجيل): <span class="font-mono text-emerald-300" dir="ltr">${escHtml(formatStudentLogTime(firstActiveIso))}</span>
+                    </div>
+                </div>
+                ${statusLogs.length ? `
+                    <div class="space-y-1.5">
+                        ${statusLogs.slice(0, 10).map((h) => {
+                            const isStop = h.action === 'revoked';
+                            const rowTone = isStop
+                                ? 'border-rose-500/35 bg-rose-950/20 text-rose-200'
+                                : 'border-emerald-500/35 bg-emerald-950/20 text-emerald-200';
+                            return `
+                                <div class="flex items-center justify-between gap-2 text-[11px] rounded-lg border px-2.5 py-1.5 ${rowTone}">
+                                    <span>${escHtml(formatStudentLogLabel(h.action))}${h.actor ? ` · <span class="text-slate-300">${escHtml(h.actor)}</span>` : ''}</span>
+                                    <span class="font-mono text-slate-300 whitespace-nowrap" dir="ltr">${escHtml(formatStudentLogTime(h.at))}</span>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                ` : '<div class="text-[11px] text-slate-400">لا توجد أحداث مسجلة بعد.</div>'}
+            </div>
+        `;
+
         box.innerHTML = `
             <div class="space-y-4 min-w-0">
                 ${leaderboardHtml}
@@ -22478,6 +23003,7 @@ if (typeof clearGiftAndReload === "undefined") {
                     </div>
                     <div class="text-left"><div class="text-[11px] text-slate-400">متوسط الأخطاء (تقدير الشيخ)</div><div class="font-mono font-bold text-cyan-300 text-sm">${avgErrors}</div></div>
                 </div>
+                ${statusHistoryHtml}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
                         <div class="flex items-center justify-between font-bold text-slate-200"><span>توزيع الإقرارات (${allSubs.length})</span><span class="text-emerald-300">${Math.round((approvedCount / totalSubs) * 100)}% اعتماد</span></div>
@@ -22565,26 +23091,29 @@ if (typeof clearGiftAndReload === "undefined") {
     };
 
     window.syncMahdharaDashboardNow = async function syncMahdharaDashboardNow(forceRender = false) {
-    if (window.__mahdharaSyncInFlight) return;
-    const body = document.getElementById('supervisorDashboardBody');
-    if (!body || document.hidden) return;
-    window.__mahdharaSyncInFlight = true;
-    try {
-        const beforeRaw = localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '';
-        if (typeof window.syncMahdharaFromCloud === 'function') {
-            await window.syncMahdharaFromCloud();
-        }
-        const afterRaw = localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '';
-        if (forceRender || beforeRaw !== afterRaw) {
-            if (typeof window.renderMahdharaDashboard === 'function') {
-                window.renderMahdharaDashboard();
+        if (window.__mahdharaSyncInFlight) return;
+        const body = document.getElementById('supervisorDashboardBody');
+        if (!body || document.hidden) return;
+        window.__mahdharaSyncInFlight = true;
+        try {
+            const beforeRaw = localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '';
+            if (typeof window.syncMahdharaFromCloud === 'function') {
+                await window.syncMahdharaFromCloud();
             }
+            const afterRaw = localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '';
+            if (forceRender || beforeRaw !== afterRaw) {
+                if (hasActiveAddStudentDraft()) {
+                    window.__mahdharaPendingRender = true;
+                    ensureDraftFlushOnBlur();
+                } else if (typeof window.renderMahdharaDashboard === 'function') {
+                    window.renderMahdharaDashboard();
+                }
+            }
+        } catch (_) {
+        } finally {
+            window.__mahdharaSyncInFlight = false;
         }
-    } catch (_) {
-    } finally {
-        window.__mahdharaSyncInFlight = false;
-    }
-};
+    };
 
     function ensureMahdharaCloudAutoSync() {
         if (window.__mahdharaAutoSyncBound) return;
@@ -22601,69 +23130,52 @@ if (typeof clearGiftAndReload === "undefined") {
         }, 15000);
     }
 
-window.manualRefreshMahdhara = async function manualRefreshMahdhara(btn) {
-    if (window.__mahdharaManualRefreshBusy) return;
-    window.__mahdharaManualRefreshBusy = true;
-    const prevText = btn ? btn.textContent : '';
-    if (btn) {
-        btn.disabled = true;
-        btn.textContent = '⏳ جاري التحديث...';
-    }
-    try {
-        if (typeof window.syncMahdharaFromCloud === 'function') {
-            await window.syncMahdharaFromCloud();
-        }
-        const body = document.getElementById('supervisorDashboardBody');
-        if (body) body.classList.remove('hidden');
-
-        const students = typeof loadStudents === 'function' ? loadStudents() : [];
-        const tab = window.activeMahdharaTab || 'approvals';
-        if (tab === 'students' && typeof renderStudentsTab === 'function') {
-            renderStudentsTab(students);
-        } else if (tab === 'attendance' && typeof renderAttendanceTab === 'function') {
-            renderAttendanceTab(students);
-        } else if (tab === 'performance' && typeof renderPerformanceTab === 'function') {
-            renderPerformanceTab(students);
-        } else if (typeof renderApprovalsTab === 'function') {
-            renderApprovalsTab(students);
-        } else if (typeof window.renderMahdharaDashboard === 'function') {
-            window.renderMahdharaDashboard();
-        }
-    } catch (_) {
-    } finally {
-        window.__mahdharaManualRefreshBusy = false;
+    window.manualRefreshMahdhara = async function manualRefreshMahdhara(btn) {
+        if (window.__mahdharaManualRefreshBusy) return;
+        window.__mahdharaManualRefreshBusy = true;
+        const prevText = btn ? btn.textContent : '';
         if (btn) {
-            btn.disabled = false;
-            btn.textContent = prevText || '🔄 تحديث';
+            btn.disabled = true;
+            btn.textContent = '⏳ جاري التحديث...';
         }
-    }
-};
+        try {
+            if (typeof window.syncMahdharaFromCloud === 'function') {
+                await window.syncMahdharaFromCloud();
+            }
+            const body = document.getElementById('supervisorDashboardBody');
+            if (body) body.classList.remove('hidden');
 
-window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(btn) {
-    const prev = btn ? btn.textContent : '';
-    if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
-    try {
-        if (typeof window.syncMahdharaFromCloud === 'function') {
-            await window.syncMahdharaFromCloud();
+            const students = typeof loadStudents === 'function' ? loadStudents() : [];
+            const tab = window.activeMahdharaTab || 'approvals';
+            if (tab === 'students' && typeof renderStudentsTab === 'function') {
+                if (hasActiveAddStudentDraft()) {
+                    window.__mahdharaPendingRender = true;
+                    ensureDraftFlushOnBlur();
+                } else {
+                    renderStudentsTab(students);
+                }
+            } else if (tab === 'attendance' && typeof renderAttendanceTab === 'function') {
+                renderAttendanceTab(students);
+            } else if (tab === 'performance' && typeof renderPerformanceTab === 'function') {
+                renderPerformanceTab(students);
+            } else if (typeof renderApprovalsTab === 'function') {
+                renderApprovalsTab(students);
+            } else if (typeof window.renderMahdharaDashboard === 'function') {
+                window.renderMahdharaDashboard();
+            }
+        } catch (_) {
+        } finally {
+            window.__mahdharaManualRefreshBusy = false;
+            if (btn) {
+                btn.disabled = false;
+                btn.textContent = prevText || '🔄 تحديث';
+            }
         }
-        if (typeof window.renderTable === 'function') {
-            window.renderTable();
-        }
-    } finally {
-        if (btn) { btn.disabled = false; btn.textContent = prev || '🔄 تحديث'; }
-    }
-};
+    };
 
-(() => {
-    if (window.__studentAutoSyncOnReturnBound) return;
-    window.__studentAutoSyncOnReturnBound = true;
-    let lastSyncAt = 0;
-
-    const triggerReturnSync = async () => {
-        if (document.hidden) return;
-        const now = Date.now();
-        if (now - lastSyncAt < 3000) return;
-        lastSyncAt = now;
+    window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(btn) {
+        const prev = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
         try {
             if (typeof window.syncMahdharaFromCloud === 'function') {
                 await window.syncMahdharaFromCloud();
@@ -22671,12 +23183,37 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
             if (typeof window.renderTable === 'function') {
                 window.renderTable();
             }
-        } catch (_) {}
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = prev || '🔄 تحديث'; }
+        }
     };
 
-    document.addEventListener('visibilitychange', triggerReturnSync);
-    window.addEventListener('focus', triggerReturnSync);
-})();
+    (() => {
+        if (window.__studentAutoSyncOnReturnBound) return;
+        window.__studentAutoSyncOnReturnBound = true;
+        let lastSyncAt = 0;
+
+        const triggerReturnSync = async () => {
+            if (document.hidden) return;
+            const now = Date.now();
+            if (now - lastSyncAt < 3000) return;
+            lastSyncAt = now;
+            try {
+                if (typeof window.syncMahdharaFromCloud === 'function') {
+                    await window.syncMahdharaFromCloud();
+                }
+                if (typeof window.renderTable === 'function') {
+                    window.renderTable();
+                }
+                if (typeof renderStudentPortal === 'function') {
+                    renderStudentPortal();
+                }
+            } catch (_) {}
+        };
+
+        document.addEventListener('visibilitychange', triggerReturnSync);
+        window.addEventListener('focus', triggerReturnSync);
+    })();
 
     function renderMahdharaDashboard() {
         const body = document.getElementById('supervisorDashboardBody');
@@ -22684,9 +23221,20 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
 
         ensureMahdharaCloudAutoSync();
 
+        if (activeMahdharaTab === 'students' && hasActiveAddStudentDraft()) {
+            window.__mahdharaPendingRender = true;
+            ensureDraftFlushOnBlur();
+            return;
+        }
+        window.__mahdharaPendingRender = false;
+
         const students = typeof loadStudents === 'function' ? loadStudents() : [];
+        const activeStudentIds = new Set(
+            students.filter((s) => s && s.codeStatus === 'active').map((s) => s.id)
+        );
         const subs = loadSubmissionsSafe();
         const pendingCount = subs.filter((x) => {
+            if (!activeStudentIds.has(x?.studentId)) return false;
             const st = String(x?.status || '').trim().toLowerCase();
             return st === 'pending' || st === 'needs_review' || st === 'waiting_review';
         }).length;
@@ -22815,6 +23363,12 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
                 </table>
             </div>
         `;
+        const isAddStudentCollapsed = window.getSavedCollapsedSections
+            ? window.getSavedCollapsedSections().includes('mahdharaAddStudentForm')
+            : true;
+        if (window.applySectionCollapseState) {
+            window.applySectionCollapseState('mahdharaAddStudentForm', null, isAddStudentCollapsed);
+        }
     }
 
     window.setStudentAttendancePeriod = function (studentId, period) {
@@ -22945,6 +23499,9 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
         const statusEl = document.getElementById('studentLinkedStatus');
         const formEl = document.getElementById('studentSubmissionForm');
         const infoEl = document.getElementById('studentLinkedInfo');
+        const listEl = document.getElementById('studentSubmissionsList');
+        const codeInput = document.getElementById('studentInviteCodeInput');
+        const linkBtn = codeInput?.closest('div')?.querySelector('button');
         if (!statusEl || !formEl) return;
 
         const students = loadStudents();
@@ -22952,15 +23509,44 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
             ? students.find((s) => s.id === linked.studentId && (linked.phone ? normalizePhone(s.phone) === normalizePhone(linked.phone) : s.inviteCode === linked.inviteCode))
             : null;
 
-        if (!student || student.codeStatus !== 'active') {
-            statusEl.textContent = student && student.codeStatus !== 'active' ? 'الحساب موقوف من المشرف' : 'غير مرتبط';
-            formEl.classList.add('hidden');
+        statusEl.classList.remove('text-slate-400', 'text-rose-400', 'text-emerald-400', 'font-bold');
+        formEl.classList.remove('border-emerald-500/50', 'border-rose-500/50', 'border-slate-800');
+
+        if (!linked) {
+            statusEl.textContent = 'غير مرتبط';
+            statusEl.classList.add('text-slate-400');
+            formEl.classList.add('hidden', 'border-slate-800');
+            if (codeInput) codeInput.classList.remove('hidden');
+            if (linkBtn) linkBtn.classList.remove('hidden');
+            if (infoEl) infoEl.textContent = '';
+            if (listEl) listEl.innerHTML = '';
             return;
         }
 
-        statusEl.textContent = 'مرتبط نشط';
+        if (!student || student.codeStatus !== 'active') {
+            statusEl.textContent = 'موقوف من قبل المشرف';
+            statusEl.classList.add('text-rose-400', 'font-bold');
+            formEl.classList.remove('hidden');
+            formEl.classList.add('border-rose-500/50');
+            if (codeInput) codeInput.classList.add('hidden');
+            if (linkBtn) linkBtn.classList.add('hidden');
+            if (infoEl) {
+                infoEl.textContent = `تم إيقاف حسابك من قبل المشرف${linked.inviteCode ? ` · الكود: ${linked.inviteCode}` : ''}`;
+            }
+            if (listEl) listEl.innerHTML = '';
+            return;
+        }
+
+        statusEl.textContent = 'تم قبولك في المحضرة · نشط';
+        statusEl.classList.add('text-emerald-400', 'font-bold');
         formEl.classList.remove('hidden');
-        if (infoEl) infoEl.textContent = `الطالب: ${student.name} · الجوال: ${student.phone || '—'} · المسار: ${student.track} · الورد: ${student.target || '—'}`;
+        formEl.classList.add('border-emerald-500/50');
+        if (codeInput) codeInput.classList.add('hidden');
+        if (linkBtn) linkBtn.classList.add('hidden');
+        if (infoEl) {
+            infoEl.textContent = `تم قبولك في المحضرة وحسابك نشط — الطالب: ${student.name} · الجوال: ${student.phone || '—'} · الكود: ${student.inviteCode}`;
+        }
+        if (listEl) listEl.innerHTML = '';
     }
 
     function syncSupervisorUI() {
@@ -23001,7 +23587,14 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
             const reviewer = localSess.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
             if (nameEl) nameEl.textContent = reviewer;
             if (devEl) devEl.textContent = `الجهاز: ${localSess.device || getDeviceLabel()} · دخول: ${localSess.loginAtLabel || ''}`;
-            if (dashboard && !dashboard.classList.contains('hidden')) renderMahdharaDashboard();
+            if (dashboard && !dashboard.classList.contains('hidden')) {
+                if (hasActiveAddStudentDraft()) {
+                    window.__mahdharaPendingRender = true;
+                    ensureDraftFlushOnBlur();
+                } else {
+                    renderMahdharaDashboard();
+                }
+            }
         }
     }
 
@@ -23175,14 +23768,31 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
     };
 
     window.toggleStudentCode = (id) => {
-        const list = loadStudents().map((s) => s.id === id ? Object.assign({}, s, { codeStatus: s.codeStatus === 'active' ? 'revoked' : 'active' }) : s);
+        const reviewerName = readJSON(KEY_LOCAL)?.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
+        const list = loadStudents().map((s) => {
+            if (s.id !== id) return s;
+            const nextStatus = s.codeStatus === 'active' ? 'revoked' : 'active';
+            const updated = Object.assign({}, s, { codeStatus: nextStatus });
+            return appendStudentStatusLog(
+                updated,
+                nextStatus === 'active' ? 'activated' : 'revoked',
+                nextStatus === 'active' ? 'فتح الإيقاف' : 'تعطيل الكود',
+                reviewerName
+            );
+        });
         saveStudents(list);
         renderMahdharaDashboard();
         renderStudentPortal();
     };
 
     window.regenerateStudentCode = (id) => {
-        const list = loadStudents().map((s) => s.id === id ? Object.assign({}, s, { inviteCode: generateStudentCode(), codeStatus: 'active' }) : s);
+        const reviewerName = readJSON(KEY_LOCAL)?.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
+        const list = loadStudents().map((s) => {
+            if (s.id !== id) return s;
+            const nextCode = generateStudentCode();
+            const updated = Object.assign({}, s, { inviteCode: nextCode, codeStatus: 'active' });
+            return appendStudentStatusLog(updated, 'regenerated', `الكود الجديد: ${nextCode}`, reviewerName);
+        });
         saveStudents(list);
         renderMahdharaDashboard();
         renderStudentPortal();
@@ -23214,10 +23824,15 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
         await pullMahdharaFromCloud(true);
         const student = loadStudents().find((s) => String(s.inviteCode || '').toUpperCase() === code);
         if (!student) { setStatus('كود الدعوة غير موجود', 'error'); return; }
-        if (student.codeStatus !== 'active') { setStatus('هذا الكود موقوف من المشرف', 'error'); return; }
+        if (student.codeStatus !== 'active') { setStatus('موقوف من قبل المشرف', 'error'); return; }
+        const allStudents = loadStudents().map((s) => {
+            if (s.id !== student.id) return s;
+            const copy = Object.assign({}, s);
+            return appendStudentStatusLog(copy, 'linked', `الكود: ${s.inviteCode}`, 'الطالب');
+        });
+        saveStudents(allStudents);
         writeJSON(KEY_STUDENT_LINK, { studentId: student.id, phone: student.phone || '', inviteCode: student.inviteCode });
         renderStudentPortal();
-        setStatus('مرتبط نشط', 'ok');
     };
 
     const pinInputEl = document.getElementById('supervisorPinInput');
@@ -23234,7 +23849,14 @@ window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(
         if (e.key === KEY_LOCK || e.key === KEY_LOCAL) syncSupervisorUI();
         else if (e.key === KEY_MAHDHARA_STUDENTS || e.key === KEY_MAHDHARA_SUBMISSIONS || e.key === KEY_STUDENT_LINK) {
             renderStudentPortal();
-            if (isSessionValid()) renderMahdharaDashboard();
+            if (isSessionValid()) {
+                if (hasActiveAddStudentDraft()) {
+                    window.__mahdharaPendingRender = true;
+                    ensureDraftFlushOnBlur();
+                } else {
+                    renderMahdharaDashboard();
+                }
+            }
         }
     });
 
@@ -23996,5 +24618,1418 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
         <div id="supervisorDashboardBody" class="flex-1 min-w-0"></div>
     </div>
 </section>
+<script id="mutanafisunJuzCertificateCore">
+  (function () {
+    const JUZ_CERT_STORAGE_PREFIX = "mutanafisun_juz_cert_sent_v1_";
+
+    function normalizeEntryType(val) {
+      return String(val || "").trim().toLowerCase();
+    }
+
+    function getJuzAyahFallbackCount(juzNumber) {
+      const n = Number(juzNumber);
+      if (!Number.isFinite(n) || n < 1 || n > 30) return 0;
+      if (typeof window.getJuzAyahCount === "function") {
+        const c = Number(window.getJuzAyahCount(n));
+        if (c > 0) return c;
+      }
+      return 0;
+    }
+
+    window.checkJuzCompletionForCertificate = function checkJuzCompletionForCertificate(studentEntries, juzNumber) {
+      const juz = Number(juzNumber);
+      const list = Array.isArray(studentEntries) ? studentEntries : [];
+      const memorizedAyahs = new Set();
+      const reviewedAyahs = new Set();
+      let hasMemorizeAfterReviewEvidence = false;
+      let latestReviewTs = 0;
+      let earliestMemorizeTs = Infinity;
+
+      for (const entry of list) {
+        if (!entry || typeof entry !== "object") continue;
+        const entryJuz = Number(entry.juz ?? entry.part ?? entry.juzNumber ?? 0);
+        if (entryJuz !== juz) continue;
+
+        const fromA = Number(entry.fromAyah ?? entry.from_ayah ?? entry.ayahStart ?? entry.ayah ?? 0);
+        const toA = Number(entry.toAyah ?? entry.to_ayah ?? entry.ayahEnd ?? fromA);
+        const type = normalizeEntryType(entry.type || entry.category || entry.kind);
+        const ts = Date.parse(entry.date || entry.created_at || entry.timestamp || "") || 0;
+
+        const isMem = type.includes("حفظ") || type.includes("memor");
+        const isRev = type.includes("مراجع") || type.includes("review");
+
+        const start = Math.max(1, Math.min(fromA || 1, toA || fromA || 1));
+        const end = Math.max(start, Math.max(fromA || start, toA || start));
+
+        if (isMem) {
+          for (let a = start; a <= end; a++) memorizedAyahs.add(a);
+          if (ts > 0 && ts < earliestMemorizeTs) earliestMemorizeTs = ts;
+        }
+        if (isRev) {
+          for (let a = start; a <= end; a++) reviewedAyahs.add(a);
+          if (ts > latestReviewTs) latestReviewTs = ts;
+        }
+      }
+
+      const totalExpected = getJuzAyahFallbackCount(juz);
+      const memDone = totalExpected > 0 ? memorizedAyahs.size >= totalExpected : memorizedAyahs.size > 0;
+      const revDone = totalExpected > 0 ? reviewedAyahs.size >= totalExpected : reviewedAyahs.size > 0;
+      const reviewAfterMemorize =
+        latestReviewTs > 0 && (earliestMemorizeTs === Infinity || latestReviewTs >= earliestMemorizeTs);
+
+      return {
+        juzNumber: juz,
+        eligible: Boolean(memDone && revDone && reviewAfterMemorize),
+        memDone,
+        revDone,
+        reviewAfterMemorize,
+        memorizedCount: memorizedAyahs.size,
+        reviewedCount: reviewedAyahs.size,
+        expectedCount: totalExpected,
+        hasMemorizeAfterReviewEvidence
+      };
+    };
+
+    window.buildJuzCongratulationCard = function buildJuzCongratulationCard(opts) {
+      const {
+        sheikhName = "الشيخ المشرف",
+        studentName = "الطالب",
+        juzNumber = "",
+        note = "",
+        mahdaraName = "المحضرة"
+      } = opts || {};
+
+      const cleanNote = String(note || "").trim();
+      const lines = [
+        `مبارك يا ${studentName} إتمام حفظ ومراجعة الجزء (${juzNumber}) من كتاب الله.`,
+        `تم اعتماد إتقانك في ${mahdaraName} بإشراف ${sheikhName}.`,
+        cleanNote ? `ملاحظة الشيخ: ${cleanNote}` : "",
+        `ثبّتك الله وزادك علماً وعملاً — «مُتَنَافِسُونَ».`
+      ].filter(Boolean);
+
+      const text = lines.join("\n");
+      return {
+        juzNumber: Number(juzNumber),
+        title: `بطاقة إتمام ومراجعة الجزء ${juzNumber}`,
+        text,
+        whatsappUrl(phone) {
+          const digits = String(phone || "").replace(/\D/g, "");
+          return digits
+            ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+            : `https://wa.me/?text=${encodeURIComponent(text)}`;
+        },
+        mailtoUrl(email) {
+          const subject = encodeURIComponent(`تهنئة بإتمام ومراجعة الجزء ${juzNumber} — مُتَنَافِسُونَ`);
+          const body = encodeURIComponent(text);
+          return `mailto:${encodeURIComponent(String(email || "").trim())}?subject=${subject}&body=${body}`;
+        }
+      };
+    };
+
+    window.wasJuzCertificateSent = function wasJuzCertificateSent(studentId, juzNumber) {
+      try {
+        return localStorage.getItem(`${JUZ_CERT_STORAGE_PREFIX}${studentId}_${juzNumber}`) === "1";
+      } catch (_) {
+        return false;
+      }
+    };
+
+    window.markJuzCertificateSent = function markJuzCertificateSent(studentId, juzNumber) {
+      try {
+        localStorage.setItem(`${JUZ_CERT_STORAGE_PREFIX}${studentId}_${juzNumber}`, "1");
+      } catch (_) {}
+    };
+  })();
+</script>
+
+<script id="mutanafisunJuzCertificateDispatch">
+  (function () {
+    window.approveReviewAndDispatchCard = async function approveReviewAndDispatchCard(opts) {
+      const {
+        student = {},
+        juzNumber,
+        sheikhName = "الشيخ المشرف",
+        mahdaraName = "المحضرة",
+        note = "",
+        sendWhatsapp = false,
+        sendEmail = false,
+        forceResend = false,
+        onApproveReview,
+        onSendEmailApi
+      } = opts || {};
+
+      const studentId = student.id || student.code || student.name || "student";
+      const juz = Number(juzNumber);
+      if (!Number.isFinite(juz) || juz < 1 || juz > 30) {
+        return { ok: false, reason: "invalid_juz" };
+      }
+
+      // 1. اعتماد المراجعة أولاً
+      if (typeof onApproveReview === "function") {
+        await onApproveReview({ studentId, juzNumber: juz, note });
+      }
+
+      const card = window.buildJuzCongratulationCard
+        ? window.buildJuzCongratulationCard({
+            sheikhName,
+            studentName: student.name || "الطالب",
+            juzNumber: juz,
+            note,
+            mahdaraName
+          })
+        : null;
+
+      if (!card) return { ok: false, reason: "card_builder_missing" };
+
+      const alreadySent =
+        typeof window.wasJuzCertificateSent === "function" &&
+        window.wasJuzCertificateSent(studentId, juz);
+
+      if (alreadySent && !forceResend) {
+        return { ok: true, skippedDuplicate: true, card };
+      }
+
+      const channelsUsed = [];
+
+      // 2. واتساب (بموافقة الشيخ الصريحة)
+      if (sendWhatsapp) {
+        const waUrl = card.whatsappUrl(student.phone || student.whatsapp || "");
+        window.open(waUrl, "_blank", "noopener,noreferrer");
+        channelsUsed.push("whatsapp");
+      }
+
+      // 3. البريد الإلكتروني المسجّل (بموافقة الشيخ الصريحة)
+      if (sendEmail && (student.email || student.mail)) {
+        const emailAddr = String(student.email || student.mail).trim();
+        if (typeof onSendEmailApi === "function") {
+          await onSendEmailApi({
+            to: emailAddr,
+            subject: card.title,
+            text: card.text,
+            juzNumber: juz,
+            studentId
+          });
+        } else {
+          window.location.href = card.mailtoUrl(emailAddr);
+        }
+        channelsUsed.push("email");
+      }
+
+      if (channelsUsed.length > 0 && typeof window.markJuzCertificateSent === "function") {
+        window.markJuzCertificateSent(studentId, juz);
+      }
+
+      return { ok: true, channelsUsed, card };
+    };
+  })();
+</script>
+
+<script id="mutanafisunJuzCertificateModal">
+  (function () {
+    const MODAL_ID = "juzCertificateModalOverlay";
+    const STORAGE_SUBS = "mutqinan_mahdhara_submissions_v1";
+    const STORAGE_STUDS = "mutqinan_mahdhara_students_v1";
+
+    // حدود الأجزاء (1..30): [سورة البداية, آية البداية, سورة النهاية, آية النهاية]
+    const JUZ_RANGES = {
+      1:  [1, 1, 2, 141],    2:  [2, 142, 2, 252],  3:  [2, 253, 3, 92],
+      4:  [3, 93, 4, 23],    5:  [4, 24, 4, 147],   6:  [4, 148, 5, 81],
+      7:  [5, 82, 6, 110],   8:  [6, 111, 7, 87],   9:  [7, 88, 8, 40],
+      10: [8, 41, 9, 92],    11: [9, 93, 11, 5],    12: [11, 6, 12, 52],
+      13: [12, 53, 14, 52],  14: [15, 1, 16, 128],  15: [17, 1, 18, 74],
+      16: [18, 75, 20, 135], 17: [21, 1, 22, 78],   18: [23, 1, 25, 20],
+      19: [25, 21, 27, 55],  20: [27, 56, 29, 45],  21: [29, 46, 33, 30],
+      22: [33, 31, 36, 27],  23: [36, 28, 39, 31],  24: [39, 32, 41, 46],
+      25: [41, 47, 45, 37],  26: [46, 1, 51, 30],   27: [51, 31, 57, 29],
+      28: [58, 1, 66, 12],   29: [67, 1, 77, 50],   30: [78, 1, 114, 6]
+    };
+
+    const SURAH_LAST_AYAH = {
+      1: 7, 2: 286, 3: 200, 4: 176, 5: 120, 6: 165, 7: 206, 8: 75, 9: 129, 10: 109,
+      11: 123, 12: 111, 13: 43, 14: 52, 15: 99, 16: 128, 17: 111, 18: 110, 19: 98, 20: 135,
+      21: 112, 22: 78, 23: 118, 24: 64, 25: 77, 26: 227, 27: 93, 28: 88, 29: 69, 30: 60,
+      31: 34, 32: 30, 33: 73, 34: 54, 35: 45, 36: 83, 37: 182, 38: 88, 39: 75, 40: 85,
+      41: 54, 42: 53, 43: 89, 44: 59, 45: 37, 46: 35, 47: 38, 48: 29, 49: 18, 50: 45,
+      51: 60, 52: 49, 53: 62, 54: 55, 55: 78, 56: 96, 57: 29, 58: 22, 59: 24, 60: 13,
+      61: 14, 62: 11, 63: 11, 64: 18, 65: 12, 66: 12, 67: 30, 68: 52, 69: 52, 70: 44,
+      71: 28, 72: 28, 73: 20, 74: 56, 75: 40, 76: 31, 77: 50, 78: 40, 79: 46, 80: 42,
+      81: 29, 82: 19, 83: 36, 84: 25, 85: 22, 86: 17, 87: 19, 88: 26, 89: 30, 90: 20,
+      91: 15, 92: 21, 93: 11, 94: 8, 95: 8, 96: 19, 97: 5, 98: 8, 99: 8, 100: 11,
+      101: 11, 102: 8, 103: 3, 104: 9, 105: 5, 106: 4, 107: 7, 108: 3, 109: 6, 110: 3,
+      111: 5, 112: 4, 113: 5, 114: 6
+    };
+
+    const SURAH_NAMES = [
+      [1, "فاتحة"], [2, "بقرة"], [3, "عمران"], [4, "نساء"], [5, "مائدة"],
+      [6, "أنعام"], [7, "أعراف"], [8, "أنفال"], [9, "توبة"], [10, "يونس"],
+      [11, "هود"], [12, "يوسف"], [13, "رعد"], [14, "إبراهيم"], [15, "حجر"],
+      [16, "نحل"], [17, "إسراء"], [18, "كهف"], [19, "مريم"], [20, "طه"],
+      [21, "أنبياء"], [22, "حج"], [23, "مؤمنون"], [24, "نور"], [25, "فرقان"],
+      [26, "شعراء"], [27, "نمل"], [28, "قصص"], [29, "عنكبوت"], [30, "روم"],
+      [31, "لقمان"], [32, "سجدة"], [33, "أحزاب"], [34, "سبأ"], [35, "فاطر"],
+      [36, "يس"], [37, "صافات"], [38, "ص"], [39, "زمر"], [40, "غافر"],
+      [41, "فصلت"], [42, "شورى"], [43, "زخرف"], [44, "دخان"], [45, "جاثية"],
+      [46, "أحقاف"], [47, "محمد"], [48, "فتح"], [49, "حجرات"], [50, "ق"],
+      [51, "ذاريات"], [52, "طور"], [53, "نجم"], [54, "قمر"], [55, "رحمن"],
+      [56, "واقعة"], [57, "حديد"], [58, "مجادلة"], [59, "حشر"], [60, "ممتحنة"],
+      [61, "صف"], [62, "جمعة"], [63, "منافقون"], [64, "تغابن"], [65, "طلاق"],
+      [66, "تحريم"], [67, "ملك"], [68, "قلم"], [69, "حاقة"], [70, "معارج"],
+      [71, "نوح"], [72, "جن"], [73, "مزمل"], [74, "مدثر"], [75, "قيامة"],
+      [76, "إنسان"], [77, "مرسلات"], [78, "نبأ"], [79, "نازعات"], [80, "عبس"],
+      [81, "تكوير"], [82, "انفطار"], [83, "مطففين"], [84, "انشقاق"], [85, "بروج"],
+      [86, "طارق"], [87, "أعلى"], [88, "غاشية"], [89, "فجر"], [90, "بلد"],
+      [91, "شمس"], [92, "ليل"], [93, "ضحى"], [94, "شرح"], [95, "تين"],
+      [96, "علق"], [97, "قدر"], [98, "بينة"], [99, "زلزلة"], [100, "عاديات"],
+      [101, "قارعة"], [102, "تكاثر"], [103, "عصر"], [104, "همزة"], [105, "فيل"],
+      [106, "قريش"], [107, "ماعون"], [108, "كوثر"], [109, "كافرون"], [110, "نصر"],
+      [111, "مسد"], [112, "إخلاص"], [113, "فلق"], [114, "ناس"]
+    ];
+
+    function readJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function normalizeSheikhName(raw) {
+      const val = String(raw || "").replace(/^(الشيخ|المشرف)\s*[:：]?\s*/i, "").trim();
+      if (!val) return "";
+      if (/^(الشيخ المشرف|المشرف|المحضرة|تسجيل الخروج|تغيير الرمز)$/i.test(val)) return "";
+      return val;
+    }
+
+    function getActiveSheikhName(sub) {
+      const localSess = readJson("mutqinan_supervisor_local_session_v1", null);
+      const lockSess = readJson("mutqinan_supervisor_session_lock_v1", null);
+      const candidates = [
+        sub?.reviewedBy,
+        sub?.sheikhName,
+        sub?.supervisorName,
+        window.currentSupervisorName,
+        localStorage.getItem("mahdhara_supervisor_name_v1"),
+        localStorage.getItem("mutanafisun_supervisor_name_v1"),
+        localSess?.name,
+        lockSess?.name
+      ];
+      for (const c of candidates) {
+        const cleaned = normalizeSheikhName(c);
+        if (cleaned) return cleaned;
+      }
+      return "الشيخ المشرف";
+    }
+
+    function getActiveMahdaraName(sub) {
+      const candidates = [
+        sub?.mahdaraName,
+        window.currentMahdaraName,
+        localStorage.getItem("mutanafisun_mahdara_name_v1")
+      ];
+      for (const c of candidates) {
+        const v = String(c || "").trim();
+        if (v) return v;
+      }
+      return "المحضرة";
+    }
+
+    function normalizeArabic(s) {
+      return String(s || "")
+        .replace(/[إأآا]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .replace(/[\u064B-\u065F]/g, "")
+        .trim();
+    }
+
+    function resolveSurahNumber(raw) {
+      if (typeof raw === "number" && raw >= 1 && raw <= 114) return raw;
+      const clean = normalizeArabic(raw);
+      for (const [num, name] of SURAH_NAMES) {
+        if (clean.includes(normalizeArabic(name))) return num;
+      }
+      return 0;
+    }
+
+    function toLinearAyah(surah, ayah) {
+      const s = Number(surah) || 0;
+      const a = Number(ayah) || 0;
+      if (s < 1 || s > 114 || a < 1) return -1;
+      let sum = 0;
+      for (let i = 1; i < s; i++) sum += (SURAH_LAST_AYAH[i] || 0);
+      return sum + Math.min(a, SURAH_LAST_AYAH[s] || a);
+    }
+
+    function mergeIntervals(intervals) {
+      const valid = intervals
+        .filter(([a, b]) => a >= 0 && b >= a)
+        .sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+      if (!valid.length) return [];
+      const merged = [valid[0].slice()];
+      for (let i = 1; i < valid.length; i++) {
+        const last = merged[merged.length - 1];
+        const [s, e] = valid[i];
+        if (s <= last[1] + 1) last[1] = Math.max(last[1], e);
+        else merged.push([s, e]);
+      }
+      return merged;
+    }
+
+    function isReviewSubmission(entry) {
+      if (!entry || typeof entry !== "object") return false;
+      const tag = String(
+        entry.type || entry.kind || entry.category || entry.mode || entry.track || entry.summary || entry.title || ""
+      ).toLowerCase();
+      return /review|revision|مراجع|تعاهد|تثبيت/.test(tag);
+    }
+
+    function collectApprovedVerseIntervals(student, sub) {
+      const subs = readJson(STORAGE_SUBS, []);
+      const studentId = student?.id || sub?.studentId;
+      const phone = student?.phone || sub?.phone;
+
+      const approvedSubs = (Array.isArray(subs) ? subs : []).filter((s) => {
+        if (!s || s.status !== "approved") return false;
+        return (studentId && s.studentId === studentId) || (phone && s.phone === phone);
+      });
+
+      const reviewSubs = approvedSubs.filter(isReviewSubmission);
+      const sourceSubs = reviewSubs.length ? reviewSubs : approvedSubs;
+
+      const intervals = [];
+      const addEntry = (e) => {
+        if (!e || typeof e !== "object") return;
+        const sNum = resolveSurahNumber(e.surah || e.surahName || e.summary || e.title || "");
+        const text = String(e.summary || e.title || "");
+        const m = text.match(/(\d{1,3})\s*[-–—]\s*(\d{1,3})/);
+        const from = Number(e.from ?? e.fromAyah ?? (m ? m[1] : 0) ?? 0);
+        const to = Number(e.to ?? e.toAyah ?? (m ? m[2] : 0) ?? 0);
+        if (sNum && from > 0 && to >= from) {
+          intervals.push([toLinearAyah(sNum, from), toLinearAyah(sNum, to)]);
+        }
+        if (Array.isArray(e.entriesSnapshot)) e.entriesSnapshot.forEach(addEntry);
+      };
+
+      for (const s of sourceSubs) addEntry(s);
+      if (sub && sub.status === "approved") addEntry(sub);
+      if (Array.isArray(student?.entriesSnapshot)) student.entriesSnapshot.forEach(addEntry);
+      return mergeIntervals(intervals);
+    }
+
+    function isJuzCompletedFromMerged(merged, juzNumber) {
+      const j = Number(juzNumber) || 0;
+      const range = JUZ_RANGES[j];
+      if (!range || !Array.isArray(merged) || !merged.length) return false;
+      const [s1, a1, s2, a2] = range;
+      const start = toLinearAyah(s1, a1);
+      const end = toLinearAyah(s2, a2);
+      return merged.some(([ms, me]) => ms <= start && me >= end);
+    }
+
+    function hasPreviousJuzSatisfied(merged, targetJuz) {
+      if (targetJuz <= 1) return true;
+      const fatihaStart = toLinearAyah(1, 1);
+      const fatihaEnd = toLinearAyah(1, 7);
+      const hasFatihaApproved = merged.some(([ms, me]) => ms <= fatihaStart && me >= fatihaEnd);
+      if (!hasFatihaApproved) return false;
+
+      const strictPrev = window.MUTANAFISUN_STRICT_PREVIOUS_JUZ !== false;
+      if (!strictPrev) return true;
+
+      for (let prev = 1; prev < targetJuz; prev++) {
+        if (!isJuzCompletedFromMerged(merged, prev)) return false;
+      }
+      return true;
+    }
+
+    function getAppCompletedJuzData(student, sub) {
+      const merged = collectApprovedVerseIntervals(student, sub);
+      const completedJuzList = [];
+      for (let j = 1; j <= 30; j++) {
+        if (isJuzCompletedFromMerged(merged, j) && hasPreviousJuzSatisfied(merged, j)) {
+          completedJuzList.push(j);
+        }
+      }
+      return { merged, completedJuzList, completedJuzCount: completedJuzList.length };
+    }
+
+    function extractJuzNumberFromSubmission(sub) {
+      if (!sub || typeof sub !== "object") return 0;
+      const direct = Number(sub.juz ?? sub.juzNumber ?? sub.part ?? sub.juz_num ?? 0);
+      if (Number.isFinite(direct) && direct >= 1 && direct <= 30) return direct;
+
+      const text = String(sub.summary || sub.title || "");
+      const mAr = text.match(/(?:الجزء|جزء)\s*(?:رقم\s*)?([1-9]|[12][0-9]|30)/);
+      if (mAr) return Number(mAr[1]);
+
+      const mEn = text.match(/\bjuz\s*[:#-]?\s*([1-9]|[12][0-9]|30)\b/i);
+      if (mEn) return Number(mEn[1]);
+
+      const sNum = resolveSurahNumber(text);
+      if (sNum) {
+        for (let j = 1; j <= 30; j++) {
+          const [s1, , s2] = JUZ_RANGES[j];
+          if (sNum >= s1 && sNum <= s2) return j;
+        }
+      }
+      return 0;
+    }
+
+    function canIssueJuzCertificate(student, sub, requestedJuz) {
+      if (!sub || sub.status !== "approved") return { ok: false, juz: 0, reason: "not_approved" };
+      const { merged, completedJuzList } = getAppCompletedJuzData(student, sub);
+      if (!completedJuzList.length) return { ok: false, juz: 0, reason: "no_completed_juz" };
+
+      const juz = Number(requestedJuz) || extractJuzNumberFromSubmission(sub) || 0;
+      const targetJuz =
+        juz && completedJuzList.includes(juz)
+          ? juz
+          : completedJuzList[completedJuzList.length - 1];
+
+      if (!targetJuz || !isJuzCompletedFromMerged(merged, targetJuz)) {
+        return { ok: false, juz: 0, reason: "juz_incomplete" };
+      }
+      if (!hasPreviousJuzSatisfied(merged, targetJuz)) {
+        return { ok: false, juz: targetJuz, reason: "previous_not_satisfied" };
+      }
+      return { ok: true, juz: targetJuz, merged, completedJuzList };
+    }
+
+    function getSubMaxLinearAyah(sub) {
+      if (!sub || typeof sub !== "object") return -1;
+      const points = [];
+      const addEntry = (e) => {
+        if (!e || typeof e !== "object") return;
+        const sNum = resolveSurahNumber(e.surah || e.surahName || e.summary || e.title || "");
+        const text = String(e.summary || e.title || "");
+        const m = text.match(/(\d{1,3})\s*[-–—]\s*(\d{1,3})/);
+        const to = Number(e.to ?? e.toAyah ?? (m ? m[2] : 0) ?? 0);
+        if (sNum && to > 0) points.push(toLinearAyah(sNum, to));
+        if (Array.isArray(e.entriesSnapshot)) e.entriesSnapshot.forEach(addEntry);
+      };
+      addEntry(sub);
+      return points.length ? Math.max(...points) : -1;
+    }
+
+    function drawCornerOrnament(ctx, x, y, flipX, flipY, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 44);
+      ctx.lineTo(0, 12);
+      ctx.quadraticCurveTo(0, 0, 12, 0);
+      ctx.lineTo(44, 0);
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(14, 14);
+      ctx.lineTo(22, 10);
+      ctx.lineTo(30, 14);
+      ctx.lineTo(22, 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function drawIslamicLattice(ctx, x, y, w, h) {
+      ctx.save();
+      drawRoundedRect(ctx, x, y, w, h, 24);
+      ctx.clip();
+
+      ctx.strokeStyle = "rgba(232, 194, 102, 0.055)";
+      ctx.lineWidth = 1;
+      const step = 64;
+
+      for (let gx = x - h; gx < x + w + h; gx += step) {
+        ctx.beginPath();
+        ctx.moveTo(gx, y);
+        ctx.lineTo(gx + h, y + h);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(gx + h, y);
+        ctx.lineTo(gx, y + h);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function recordSentJuzCertificate(studentId, juzNumber) {
+      const key = "mutanafisun_sent_juz_certificates_v1";
+      const current = readJson(key, {});
+      const map = current && typeof current === "object" ? current : {};
+      const sKey = String(studentId || "student");
+      const list = Array.isArray(map[sKey]) ? map[sKey] : [];
+      const j = Number(juzNumber) || 1;
+      if (!list.includes(j)) list.push(j);
+      map[sKey] = list;
+      try {
+        localStorage.setItem(key, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    if (typeof window.wasJuzCertificateSent !== "function") {
+      window.wasJuzCertificateSent = function wasJuzCertificateSent(studentId, juzNumber) {
+        const map = readJson("mutanafisun_sent_juz_certificates_v1", {});
+        const list = map?.[String(studentId || "student")];
+        return Array.isArray(list) && list.includes(Number(juzNumber) || 1);
+      };
+    }
+
+    function drawRoyalSeal(ctx, cx, cy, sheikhName, isKhatma) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      const ringGrad = ctx.createLinearGradient(-70, -70, 70, 70);
+      ringGrad.addColorStop(0, "#fff2bd");
+      ringGrad.addColorStop(0.5, "#d4a843");
+      ringGrad.addColorStop(1, "#8d6418");
+
+      ctx.strokeStyle = ringGrad;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 60, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 51, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "rgba(232, 194, 102, 0.12)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 47, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.direction = "rtl";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f7df94";
+      ctx.font = "bold 12px Tahoma, Arial, sans-serif";
+      ctx.fillText(isKhatma ? "ختم القرآن" : "اعتماد الجزء", 0, -14, 86);
+
+      ctx.fillStyle = "#fff9e6";
+      ctx.font = "bold 15px Tahoma, Arial, sans-serif";
+      ctx.fillText(String(sheikhName || "").slice(0, 18), 0, 8, 88);
+
+      ctx.fillStyle = "rgba(232, 194, 102, 0.88)";
+      ctx.font = "bold 10.5px Tahoma, Arial, sans-serif";
+      ctx.fillText("مُتَنَافِسُونَ", 0, 29, 82);
+
+      ctx.restore();
+    }
+
+    function liftOverlay(overlay) {
+      if (!overlay) return;
+      if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+      overlay.classList.remove("hidden");
+      overlay.style.setProperty("position", "fixed", "important");
+      overlay.style.setProperty("inset", "0", "important");
+      overlay.style.setProperty("display", "flex", "important");
+      overlay.style.setProperty("visibility", "visible", "important");
+      overlay.style.setProperty("opacity", "1", "important");
+      overlay.style.setProperty("z-index", "2147483647", "important");
+    }
+
+    window.extractJuzNumberFromSubmission = extractJuzNumberFromSubmission;
+    window.getActiveSheikhName = getActiveSheikhName;
+    window.canIssueJuzCertificate = canIssueJuzCertificate;
+
+    function recordSentJuzCertificate(studentId, juzNumber) {
+      const key = "mutanafisun_sent_juz_certificates_v1";
+      const current = readJson(key, {});
+      const map = current && typeof current === "object" ? current : {};
+      const sKey = String(studentId || "student");
+      const list = Array.isArray(map[sKey]) ? map[sKey] : [];
+      const j = Number(juzNumber) || 1;
+      if (!list.includes(j)) list.push(j);
+      map[sKey] = list;
+      try {
+        localStorage.setItem(key, JSON.stringify(map));
+      } catch (_) {}
+    }
+
+    if (typeof window.wasJuzCertificateSent !== "function") {
+      window.wasJuzCertificateSent = function wasJuzCertificateSent(studentId, juzNumber) {
+        const map = readJson("mutanafisun_sent_juz_certificates_v1", {});
+        const list = map?.[String(studentId || "student")];
+        return Array.isArray(list) && list.includes(Number(juzNumber) || 1);
+      };
+    }
+
+    function drawRoyalSeal(ctx, cx, cy, sheikhName, isKhatma) {
+      ctx.save();
+      ctx.translate(cx, cy);
+
+      const ringGrad = ctx.createLinearGradient(-70, -70, 70, 70);
+      ringGrad.addColorStop(0, "#fff2bd");
+      ringGrad.addColorStop(0.5, "#d4a843");
+      ringGrad.addColorStop(1, "#8d6418");
+
+      ctx.strokeStyle = ringGrad;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 60, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 51, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = "rgba(232, 194, 102, 0.12)";
+      ctx.beginPath();
+      ctx.arc(0, 0, 47, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.direction = "rtl";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f7df94";
+      ctx.font = "bold 12px Tahoma, Arial, sans-serif";
+      ctx.fillText(isKhatma ? "ختم القرآن" : "اعتماد الجزء", 0, -14, 86);
+
+      ctx.fillStyle = "#fff9e6";
+      ctx.font = "bold 15px Tahoma, Arial, sans-serif";
+      ctx.fillText(String(sheikhName || "").slice(0, 18), 0, 8, 88);
+
+      ctx.fillStyle = "rgba(232, 194, 102, 0.88)";
+      ctx.font = "bold 10.5px Tahoma, Arial, sans-serif";
+      ctx.fillText("مُتَنَافِسُونَ", 0, 29, 82);
+
+      ctx.restore();
+    }
+
+    function liftOverlay(overlay) {
+      if (!overlay) return;
+      if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
+      overlay.classList.remove("hidden");
+      overlay.style.setProperty("position", "fixed", "important");
+      overlay.style.setProperty("inset", "0", "important");
+      overlay.style.setProperty("display", "flex", "important");
+      overlay.style.setProperty("visibility", "visible", "important");
+      overlay.style.setProperty("opacity", "1", "important");
+      overlay.style.setProperty("z-index", "2147483647", "important");
+    }
+
+    window.extractJuzNumberFromSubmission = extractJuzNumberFromSubmission;
+    window.getActiveSheikhName = getActiveSheikhName;
+    window.canIssueJuzCertificate = canIssueJuzCertificate;
+
+    const JUZ_TEMPLATES = {
+      10: { src: "./assets/juz-bg/juz-10.jpg", accent: "#d6ae4b", nameColor: "#fffaf0" },
+      21: { src: "./assets/juz-bg/juz-21.jpg", accent: "#d9b04c", nameColor: "#fffaf0" }
+    };
+
+    const juzTemplateImageCache = new Map();
+
+    function loadJuzTemplateImage(src) {
+      if (!src) return Promise.resolve(null);
+      if (juzTemplateImageCache.has(src)) return juzTemplateImageCache.get(src);
+
+      const promise = new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+
+      juzTemplateImageCache.set(src, promise);
+      return promise;
+    }
+
+    function resolveJuzTemplate(juzNum, khatmaMode) {
+      if (JUZ_TEMPLATES[juzNum]) return JUZ_TEMPLATES[juzNum];
+      if (khatmaMode && JUZ_TEMPLATES[21]) return JUZ_TEMPLATES[21];
+      return JUZ_TEMPLATES[21] || JUZ_TEMPLATES[10] || null;
+    }
+
+    window.generateJuzCertificatePng = async function generateJuzCertificatePng(opts) {
+      const {
+        sheikhName = "الشيخ المشرف",
+        mahdaraName = "المحضرة",
+        studentName = "الطالب",
+        juzNumber = 1,
+        completedJuzCount = 0,
+        completedJuzList = [],
+        isKhatma = false,
+        note = ""
+      } = opts || {};
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+
+      const juzNum = Number(juzNumber) || 1;
+      const count = Math.max(0, Math.min(30, Number(completedJuzCount) || completedJuzList.length || 0));
+      const khatmaMode = Boolean(isKhatma || count >= 30);
+      const resolvedSheikh = normalizeSheikhName(sheikhName) || getActiveSheikhName(null);
+      const cleanMahdara = String(mahdaraName || "").trim();
+      const orgLabel = cleanMahdara && cleanMahdara !== "المحضرة"
+        ? `مُتَنَافِسُونَ • ${cleanMahdara}`
+        : "مُتَنَافِسُونَ";
+
+      const tpl = resolveJuzTemplate(juzNum, khatmaMode);
+      const bgImg = tpl ? await loadJuzTemplateImage(tpl.src) : null;
+
+      const W = bgImg?.naturalWidth || 1408;
+      const H = bgImg?.naturalHeight || 792;
+      canvas.width = W;
+      canvas.height = H;
+
+      const accentColor = tpl?.accent || "#f3d586";
+      const nameColor = tpl?.nameColor || "#ffe89e";
+
+      const fitText = (text, x, y, maxBoxW, basePx, minPx, color, weight = "bold", align = "center") => {
+        const str = String(text || "");
+        if (!str) return;
+        ctx.save();
+        ctx.direction = "rtl";
+        ctx.textAlign = align;
+        ctx.fillStyle = color;
+        ctx.shadowColor = "rgba(0, 0, 0, 0.98)";
+        ctx.shadowBlur = Math.max(10, Math.round(W * 0.011));
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.max(2, Math.round(H * 0.0025));
+
+        let size = Math.round(basePx);
+        const minSize = Math.round(minPx);
+        ctx.font = `${weight} ${size}px Tahoma, Arial, sans-serif`;
+        while (size > minSize && ctx.measureText(str).width > maxBoxW) {
+          size -= 1;
+          ctx.font = `${weight} ${size}px Tahoma, Arial, sans-serif`;
+        }
+        ctx.fillText(str, x, y, maxBoxW);
+        ctx.restore();
+      };
+
+      const drawSlotText = (slotKey, fallbackSlot, text, baseRatio, minRatio, color, weight = "bold", align = "center") => {
+        const slot = tpl?.slots?.[slotKey] || fallbackSlot;
+        const cx = W * slot.x;
+        const cy = H * slot.y;
+        const boxW = W * slot.w;
+        const boxH = H * (slot.h || 0.06);
+
+        ctx.save();
+        if (slot.pill) {
+          ctx.fillStyle = slot.pillFill || "rgba(4, 20, 14, 0.72)";
+          drawRoundedRect(ctx, cx - boxW / 2, cy - boxH * 0.68, boxW, boxH, boxH / 2);
+          ctx.fill();
+          ctx.strokeStyle = slot.pillStroke || "rgba(242, 207, 120, 0.35)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        drawRoundedRect(ctx, cx - boxW / 2 - 4, cy - boxH * 0.85, boxW + 8, boxH * 1.25, 12);
+        ctx.clip();
+        fitText(text, cx, cy, boxW, H * baseRatio, H * minRatio, color, weight, align);
+        ctx.restore();
+      };
+
+      if (bgImg) {
+        ctx.drawImage(bgImg, 0, 0, W, H);
+        const alpha = typeof tpl?.overlayAlpha === "number" ? tpl.overlayAlpha : 0.08;
+        ctx.fillStyle = `rgba(2, 12, 8, ${alpha})`;
+        ctx.fillRect(0, 0, W, H);
+
+        const archSafeW = tpl?.archSafeWidthRatio ?? 0.34;
+        const titleSafeW = tpl?.titleSafeWidthRatio ?? 0.40;
+        const nameSafeW = tpl?.nameSafeWidthRatio ?? 0.25;
+
+        drawSlotText(
+          "org",
+          { x: 0.50, y: 0.298, w: 0.17, h: 0.048 },
+          orgLabel,
+          0.027,
+          0.018,
+          accentColor,
+          "bold"
+        );
+
+        const titleText = khatmaMode
+          ? "بطاقة ختم القرآن الكريم كاملاً"
+          : `بطاقة إتمام ومراجعة الجزء (${juzNum})`;
+        drawSlotText(
+          "title",
+          { x: 0.50, y: 0.404, w: titleSafeW, h: 0.075 },
+          titleText,
+          0.046,
+          0.030,
+          "#fff9e6",
+          "bold"
+        );
+
+        drawSlotText(
+          "name",
+          { x: 0.50, y: 0.514, w: nameSafeW, h: 0.072, pill: true },
+          `هنيئاً للطالب: ${studentName}`,
+          0.036,
+          0.023,
+          nameColor,
+          "bold"
+        );
+
+        const sheikhLine = khatmaMode
+          ? `تم اعتماد ختم القرآن الكريم بإشراف: الشيخ ${resolvedSheikh}`
+          : `تم اعتماد إتمام الحفظ والمراجعة بإشراف: الشيخ ${resolvedSheikh}`;
+        drawSlotText(
+          "sheikh",
+          { x: 0.50, y: 0.598, w: archSafeW + 0.09, h: 0.055 },
+          sheikhLine,
+          0.029,
+          0.020,
+          "#f8fafc",
+          "normal"
+        );
+
+        const listLabel = completedJuzList.length
+          ? `الأجزاء المكتملة: ${completedJuzList.join("، ")}  •  `
+          : "";
+        const badgeText = khatmaMode
+          ? "إتمام الجزء الثلاثين والمصحف كاملاً (30 / 30 جزءاً)"
+          : `${listLabel}المحفوظ المعتمد: ${count} من 30 جزءاً`;
+        drawSlotText(
+          "meta",
+          { x: 0.50, y: 0.656, w: archSafeW + 0.07, h: 0.048 },
+          badgeText,
+          0.023,
+          0.016,
+          accentColor,
+          "bold"
+        );
+
+        if (String(note || "").trim()) {
+          drawSlotText(
+            "note",
+            { x: 0.50, y: 0.702, w: archSafeW, h: 0.046 },
+            `«${String(note).trim().slice(0, 95)}»`,
+            0.023,
+            0.016,
+            "#ffe89e",
+            "normal"
+          );
+        }
+
+        const duaText = khatmaMode
+          ? "بارك الله فيك وجعله حجة لك لا عليك، وزادك من فضله علماً وعملاً"
+          : "ثبّتك الله وزادك علماً وعملاً، وعقبال إتمام القرآن الكريم كاملاً";
+        drawSlotText(
+          "dua",
+          { x: 0.50, y: 0.760, w: archSafeW + 0.09, h: 0.050 },
+          duaText,
+          0.024,
+          0.017,
+          "#e2e8f0",
+          "normal"
+        );
+
+        drawSlotText(
+          "juzTag",
+          { x: 0.805, y: 0.856, w: 0.095, h: 0.048 },
+          khatmaMode ? "ختمة مباركة" : `الجزء (${juzNum})`,
+          0.022,
+          0.016,
+          accentColor,
+          "bold",
+          "center"
+        );
+
+        const showGrid =
+          new URLSearchParams(location.search).get("calib") === "1" ||
+          Boolean(window.__CERT_CALIB);
+        if (showGrid) {
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 215, 0, 0.35)";
+          ctx.fillStyle = "rgba(255, 235, 120, 0.9)";
+          ctx.font = "bold 14px monospace";
+          for (let gx = 0; gx <= W; gx += 100) {
+            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+            ctx.fillText(String(gx), gx + 4, 18);
+          }
+          for (let gy = 0; gy <= H; gy += 100) {
+            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+            ctx.fillText(String(gy), 6, gy - 4);
+          }
+          ctx.restore();
+        }
+      } else {
+        const goldGrad = ctx.createLinearGradient(0, 0, W, H);
+        goldGrad.addColorStop(0, "#f8e39c");
+        goldGrad.addColorStop(0.5, "#d8ac48");
+        goldGrad.addColorStop(1, "#9a6e1c");
+
+        const bg = ctx.createRadialGradient(W * 0.5, H * 0.22, 60, W * 0.5, H * 0.55, W * 0.85);
+        bg.addColorStop(0, khatmaMode ? "#5b1d2e" : "#14573e");
+        bg.addColorStop(0.58, khatmaMode ? "#260b14" : "#07261c");
+        bg.addColorStop(1, "#020d09");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        drawIslamicLattice(ctx, 44, 44, W - 88, H - 88);
+        ctx.strokeStyle = goldGrad;
+        ctx.lineWidth = 4;
+        drawRoundedRect(ctx, 34, 34, W - 68, H - 68, 26);
+        ctx.stroke();
+
+        fitText(orgLabel, W * 0.5, H * 0.158, W * 0.45, H * 0.032, H * 0.022, accentColor, "bold");
+        fitText(
+          khatmaMode ? "بطاقة ختم القرآن الكريم كاملاً" : `بطاقة إتمام ومراجعة الجزء (${juzNum})`,
+          W * 0.5,
+          H * 0.275,
+          W * 0.82,
+          H * 0.068,
+          H * 0.042,
+          "#fff9e6",
+          "bold"
+        );
+        fitText(`هنيئاً للطالب: ${studentName}`, W * 0.5, H * 0.512, W * 0.65, H * 0.058, H * 0.036, nameColor, "bold");
+        drawRoyalSeal(ctx, W - 205, 678, resolvedSheikh, khatmaMode);
+        fitText(`ختم الاعتماد: ${resolvedSheikh}`, 330, H * 0.871, 320, H * 0.028, H * 0.02, accentColor, "bold");
+      }
+
+      return canvas.toDataURL("image/png");
+    };
+
+    window.renderJuzCertificateModal = function renderJuzCertificateModal(config) {
+      const {
+        student = {},
+        submission = null,
+        juzNumber = 1,
+        sheikhName: rawSheikh,
+        mahdaraName: rawMahdara,
+        defaultNote = "",
+        onApproveReview,
+        onSendEmailApi
+      } = config || {};
+
+      document.getElementById(MODAL_ID)?.remove();
+
+      const check = canIssueJuzCertificate(student, submission, juzNumber);
+      if (!check.ok) return;
+
+      const targetJuz = check.juz;
+      const { completedJuzList, completedJuzCount } = getAppCompletedJuzData(student, submission);
+      const resolvedSheikh = normalizeSheikhName(rawSheikh) || getActiveSheikhName(submission);
+      const resolvedMahdara = String(rawMahdara || "").trim() || getActiveMahdaraName(submission);
+      const isKhatma = completedJuzCount >= 30;
+
+      const modalTitle = isKhatma
+        ? "👑 بطاقة ختم القرآن الكريم كاملاً (الجزء الثلاثون)"
+        : `🏅 اعتماد وبطاقة تهنئة — الجزء ${targetJuz}`;
+
+      const completedSummary = completedJuzList.length
+        ? `الأجزاء المكتملة: (${completedJuzList.join("، ")})`
+        : `الجزء المعتمد (${targetJuz})`;
+
+      const overlay = document.createElement("div");
+      overlay.id = MODAL_ID;
+      overlay.dir = "rtl";
+      overlay.className = "fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4";
+
+      const studentId = student.id || student.code || student.name || "student";
+      const safeFileId = String(studentId).replace(/[^a-zA-Z0-9_-]/g, "_");
+      const alreadySent =
+        typeof window.wasJuzCertificateSent === "function" &&
+        window.wasJuzCertificateSent(studentId, targetJuz);
+
+      const buildCertificateDataUrl = async (noteValue) =>
+        await window.generateJuzCertificatePng({
+          sheikhName: resolvedSheikh,
+          mahdaraName: resolvedMahdara,
+          studentName: student.name || "الطالب",
+          juzNumber: targetJuz,
+          completedJuzCount,
+          completedJuzList,
+          isKhatma,
+          note: noteValue
+        });
+
+      overlay.innerHTML = `
+        <div class="bg-gradient-to-b from-emerald-950 via-slate-900 to-slate-950 border border-amber-400/55 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden text-slate-100 shadow-2xl">
+          <div class="flex items-center justify-between border-b border-amber-500/20 px-5 py-3 shrink-0">
+            <div class="min-w-0">
+              <h3 class="font-black text-amber-300 text-base truncate">${escapeHtml(modalTitle)}</h3>
+              <p class="text-xs text-slate-300 truncate">
+                الطالب: ${escapeHtml(student.name || "طالب")} • بإشراف: <span class="text-amber-200 font-bold">${escapeHtml(resolvedSheikh)}</span> • ${alreadySent ? "تم إرسال البطاقة" : "جاهزة للاعتماد"}
+              </p>
+            </div>
+            <button type="button" data-close-cert class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer shrink-0 mr-2">✕</button>
+          </div>
+
+          <div class="p-5 space-y-3.5 overflow-y-auto">
+            <div class="rounded-xl border border-amber-400/35 bg-emerald-950/60 px-3.5 py-2 text-xs text-amber-100 flex flex-wrap items-center justify-between gap-2">
+              <span>${escapeHtml(completedSummary)}</span>
+              <span class="font-bold text-emerald-300">${isKhatma ? "30 / 30 جزءاً" : `${completedJuzCount} / 30 جزءاً`}</span>
+            </div>
+
+            <div class="rounded-xl border border-amber-400/30 bg-slate-950/90 p-2 flex items-center justify-center min-h-[160px] overflow-hidden">
+              <img data-cert-preview alt="معاينة البطاقة" class="max-h-56 w-full rounded-lg object-contain hidden" />
+              <span data-cert-preview-status class="text-xs text-slate-400">جاري تجهيز المعاينة...</span>
+            </div>
+
+            <label class="block text-xs font-bold text-emerald-300 space-y-1">
+              <span>ملاحظة الشيخ (اختياري)</span>
+              <input data-cert-note type="text" value="${escapeHtml(defaultNote || "")}" placeholder="مثال: إتقان طيب، واصل التعاهد" class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100" />
+            </label>
+
+            <div class="flex flex-wrap gap-4 text-xs font-bold">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" data-send-wa ${student.phone || student.whatsapp ? "checked" : ""} class="rounded" />
+                <span>إرسال واتساب</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" data-send-email ${student.email || student.mail ? "checked" : ""} class="rounded" />
+                <span>إرسال بريد إلكتروني</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" data-force-resend ${alreadySent ? "" : "checked"} class="rounded" />
+                <span>${alreadySent ? "إعادة إرسال رغم الإرسال السابق" : "تأكيد الإرسال"}</span>
+              </label>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+              <button type="button" data-download-png class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold cursor-pointer">
+                تحميل البطاقة PNG
+              </button>
+              <button type="button" data-confirm-dispatch class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">
+                اعتماد المراجعة وإرسال البطاقة
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const previewImg = overlay.querySelector("[data-cert-preview]");
+      const previewStatus = overlay.querySelector("[data-cert-preview-status]");
+      const noteInput = overlay.querySelector("[data-cert-note]");
+
+      let previewTimer = null;
+      let previewToken = 0;
+
+      const refreshPreview = async () => {
+        const token = ++previewToken;
+        if (previewStatus && (!previewImg || previewImg.classList.contains("hidden"))) {
+          previewStatus.textContent = "جاري تجهيز المعاينة...";
+          previewStatus.classList.remove("hidden");
+        }
+        const url = await buildCertificateDataUrl(noteInput?.value || "");
+        if (token !== previewToken || !overlay.isConnected) return;
+        if (!url || !previewImg) {
+          if (previewStatus) {
+            previewStatus.textContent = "تعذر توليد المعاينة";
+            previewStatus.classList.remove("hidden");
+          }
+          return;
+        }
+        previewImg.src = url;
+        previewImg.classList.remove("hidden");
+        previewStatus?.classList.add("hidden");
+      };
+
+      const closeModal = () => {
+        clearTimeout(previewTimer);
+        overlay.remove();
+      };
+
+      overlay.addEventListener("click", (e) => {
+        if (e.target === overlay || e.target.closest("[data-close-cert]")) closeModal();
+      });
+
+      noteInput?.addEventListener("input", () => {
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(refreshPreview, 250);
+      });
+
+      overlay.querySelector("[data-download-png]")?.addEventListener("click", async () => {
+        const note = overlay.querySelector("[data-cert-note]")?.value || "";
+        const dataUrl = await buildCertificateDataUrl(note);
+        if (!dataUrl) return;
+        const a = document.createElement("a");
+        a.href = dataUrl;
+        a.download = isKhatma
+          ? `khatma-quran-30-${safeFileId}.png`
+          : `juz-${targetJuz}-${safeFileId}.png`;
+        a.click();
+      });
+
+      overlay.querySelector("[data-confirm-dispatch]")?.addEventListener("click", async () => {
+        const note = overlay.querySelector("[data-cert-note]")?.value || "";
+        const sendWhatsapp = Boolean(overlay.querySelector("[data-send-wa]")?.checked);
+        const sendEmail = Boolean(overlay.querySelector("[data-send-email]")?.checked);
+        const forceResend = Boolean(overlay.querySelector("[data-force-resend]")?.checked);
+        const certificateDataUrl = await buildCertificateDataUrl(note);
+
+        if (typeof window.approveReviewAndDispatchCard === "function") {
+          await window.approveReviewAndDispatchCard({
+            student,
+            submission,
+            juzNumber: targetJuz,
+            completedJuzCount,
+            completedJuzList,
+            isKhatma,
+            sheikhName: resolvedSheikh,
+            mahdaraName: resolvedMahdara,
+            note,
+            certificateDataUrl,
+            sendWhatsapp,
+            sendEmail,
+            forceResend,
+            onApproveReview,
+            onSendEmailApi
+          });
+        } else if (typeof onApproveReview === "function") {
+          await onApproveReview({ note, certificateDataUrl, sendWhatsapp, sendEmail, forceResend });
+        }
+
+        if (!alreadySent || forceResend) {
+          recordSentJuzCertificate(studentId, targetJuz);
+        }
+
+        window.syncJuzCertificateButtons?.();
+        closeModal();
+      });
+
+      liftOverlay(overlay);
+      refreshPreview();
+    };
+
+    window.maybeOpenJuzCertificateAfterApproval = function maybeOpenJuzCertificateAfterApproval(sub, student, note) {
+      if (!sub || typeof window.renderJuzCertificateModal !== "function") return false;
+      const students = readJson(STORAGE_STUDS, []);
+      const resolvedStudent =
+        student ||
+        (Array.isArray(students) ? students.find((st) => st && st.id === sub.studentId) : null) ||
+        { id: sub.studentId, name: sub.studentId, phone: sub.phone, email: sub.email };
+
+      const check = canIssueJuzCertificate(resolvedStudent, sub, extractJuzNumberFromSubmission(sub));
+      if (!check.ok) return false;
+
+      window.renderJuzCertificateModal({
+        student: resolvedStudent,
+        submission: sub,
+        juzNumber: check.juz,
+        sheikhName: getActiveSheikhName(sub),
+        mahdaraName: getActiveMahdaraName(sub),
+        defaultNote: note || sub.supervisorNote || "",
+        onApproveReview: async ({ note: certNote }) => {
+          if (typeof certNote === "string" && certNote.trim()) {
+            sub.supervisorNote = certNote.trim();
+          }
+        }
+      });
+      return true;
+    };
+
+    let isSyncingCertButtons = false;
+
+    function ensureSentBadge(card, anchorEl, alreadySent) {
+      if (!card || !anchorEl) return;
+      let badge = card.querySelector("[data-cert-sent-badge]");
+      if (alreadySent) {
+        if (!badge) {
+          badge = document.createElement("span");
+          badge.setAttribute("data-cert-sent-badge", "1");
+          badge.className = "inline-flex items-center px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-900/80 text-emerald-200 border border-emerald-400/40 mr-2";
+          anchorEl.insertAdjacentElement("afterend", badge);
+        }
+        if (badge.textContent !== "تم إرسال البطاقة") badge.textContent = "تم إرسال البطاقة";
+      } else {
+        badge?.remove();
+      }
+    }
+
+    function normalizeMatchText(str) {
+      return String(str || "")
+        .replace(/[–—−]/g, "-")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function extractRangeFromCardText(text) {
+      const clean = normalizeMatchText(text);
+      const sNum = resolveSurahNumber(clean);
+      const m = clean.match(/(\d{1,3})\s*-\s*(\d{1,3})/);
+      const from = m ? Number(m[1]) : 0;
+      const to = m ? Number(m[2]) : 0;
+      const maxLinear = sNum && to > 0 ? toLinearAyah(sNum, to) : -1;
+      return { sNum, from, to, maxLinear };
+    }
+
+    function findSubmissionForCard(btn, card, subs) {
+      const subId = card?.getAttribute("data-submission-id") || btn.getAttribute("data-submission-id");
+      if (subId) {
+        const byId = subs.find((s) => s && String(s.id) === String(subId));
+        if (byId) return byId;
+      }
+
+      const containers = [
+        btn.closest("[data-submission-id]"),
+        btn.parentElement?.parentElement,
+        btn.parentElement?.parentElement?.parentElement,
+        card
+      ].filter(Boolean);
+
+      for (const box of containers) {
+        const boxText = normalizeMatchText(box.innerText || box.textContent || "");
+        const matches = subs.filter((s) => {
+          if (!s) return false;
+          const sum = normalizeMatchText(s.summary || "");
+          const alt = normalizeMatchText(`${s.type || ""} ${s.surah || ""} ${s.from ?? ""}-${s.to ?? ""}`);
+          return (sum && boxText.includes(sum)) || (alt && boxText.includes(alt));
+        });
+        if (matches.length === 1) return matches[0];
+        if (matches.length > 1) {
+          const exact = matches.find((s) =>
+            boxText.includes(normalizeMatchText(`${s.surah || ""} ${s.from ?? ""}-${s.to ?? ""}`))
+          );
+          if (exact) return exact;
+        }
+      }
+
+      const range = extractRangeFromCardText(card?.innerText || card?.textContent || "");
+      if (range.sNum) {
+        return (
+          subs.find(
+            (s) =>
+              s &&
+              resolveSurahNumber(s.surah || s.summary || "") === range.sNum &&
+              Number(s.to) === range.to
+          ) || null
+        );
+      }
+
+      return null;
+    }
+
+    function syncJuzCertificateButtons() {
+      if (isSyncingCertButtons) return;
+      isSyncingCertButtons = true;
+
+      try {
+        const subs = readJson(STORAGE_SUBS, []);
+        const students = readJson(STORAGE_STUDS, []);
+        const buttons = [...document.querySelectorAll("button, a")].filter(
+          (btn) => !btn.closest(`#${MODAL_ID}`) && /بطاقة\s*الجزء/.test((btn.textContent || "").trim())
+        );
+
+        const items = buttons.map((btn, idx) => {
+          const card =
+            btn.closest("[data-submission-id], .submission-card") ||
+            btn.parentElement?.parentElement?.parentElement ||
+            btn.closest("div");
+
+          const cardText = normalizeMatchText(card?.innerText || card?.textContent || "");
+          const cardRange = extractRangeFromCardText(cardText);
+          const sub = Array.isArray(subs) ? findSubmissionForCard(btn, card, subs) : null;
+
+          const student = sub && Array.isArray(students)
+            ? students.find((st) => st && st.id === sub.studentId)
+            : null;
+
+          const check = sub
+            ? canIssueJuzCertificate(student, sub, extractJuzNumberFromSubmission(sub))
+            : { ok: false, juz: 0 };
+
+          const maxLinear = Math.max(sub ? getSubMaxLinearAyah(sub) : -1, cardRange.maxLinear);
+          const studentKey = student?.id || sub?.studentId || "default_student";
+
+          return { btn, card, sub, student, check, maxLinear, studentKey, idx };
+        });
+
+        const winnerByStudent = new Map();
+        for (const item of items) {
+          const isQualified = item.sub
+            ? Boolean(item.check?.ok)
+            : /معتمد/.test(item.card?.innerText || "");
+
+          if (!isQualified) continue;
+
+          const prev = winnerByStudent.get(item.studentKey);
+          const isBetter =
+            !prev ||
+            item.maxLinear > prev.maxLinear ||
+            (item.maxLinear === prev.maxLinear && item.idx > prev.idx);
+
+          if (isBetter) winnerByStudent.set(item.studentKey, item);
+        }
+
+        const winners = new Set([...winnerByStudent.values()].map((x) => x.btn));
+
+        for (const item of items) {
+          const { btn, card, sub, student, check } = item;
+          const shouldShow = winners.has(btn);
+
+          btn.disabled = !shouldShow;
+          btn.style.display = shouldShow ? "" : "none";
+
+          if (!shouldShow) {
+            card?.querySelector("[data-cert-sent-badge]")?.remove();
+            continue;
+          }
+
+          const juzNum = check?.juz || 1;
+          const studentId = student?.id || sub?.studentId || student?.name || "student";
+          const alreadySent =
+            typeof window.wasJuzCertificateSent === "function" &&
+            window.wasJuzCertificateSent(studentId, juzNum);
+
+          ensureSentBadge(card, btn, alreadySent);
+          btn.title = alreadySent
+            ? `تم إرسال بطاقة الجزء ${juzNum} سابقاً`
+            : `فتح بطاقة الجزء ${juzNum}`;
+        }
+      } finally {
+        isSyncingCertButtons = false;
+      }
+    }
+
+    window.syncJuzCertificateButtons = syncJuzCertificateButtons;
+
+    const observer = new MutationObserver((mutations) => {
+      const onlyBadgeChanges = mutations.every((m) => {
+        const target = m.target instanceof Element ? m.target : m.target?.parentElement;
+        return Boolean(target?.closest?.("[data-cert-sent-badge]"));
+      });
+      if (!onlyBadgeChanges) syncJuzCertificateButtons();
+    });
+
+    if (document.body) {
+      observer.observe(document.body, { childList: true, subtree: true });
+      syncJuzCertificateButtons();
+    } else {
+      document.addEventListener("DOMContentLoaded", () => {
+        observer.observe(document.body, { childList: true, subtree: true });
+        syncJuzCertificateButtons();
+      });
+    }
+  })();
+</script>
 </body>
 </html>
