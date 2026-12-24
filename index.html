@@ -3010,7 +3010,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
             <span id="btnImport">استيراد</span>
             <input type="file" id="importFile" onchange="importData(event)" class="hidden" accept=".json, .xlsx, .xls, .csv" aria-label="استيراد ملف البيانات">
         </label>
-        <button type="button" data-reset-action="1" onclick="if(typeof window.guardMahdharaReset==='function' && !window.guardMahdharaReset('resetDataDrawer')) return; if(typeof resetDataDrawer==='function') resetDataDrawer();" id="btnReset" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
+        <button type="button" data-reset-action="1" onclick="if(typeof resetDataDrawer==='function') resetDataDrawer();" id="btnReset" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-red-400 bg-slate-950 border border-red-500/70 rounded-xl animate-pulse-red hover:bg-slate-800 transition-colors">إعادة ضبط</button>
         <button type="button" id="btnHisnMuslim" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openHisnModal==='function') window.openHisnModal();" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-cyan-300 bg-slate-950 border border-cyan-400/70 rounded-xl animate-pulse-cyan hover:bg-slate-800 transition-colors gap-1.5">
             <span>🕌</span><span>حصن المسلم</span>
         </button>
@@ -5862,28 +5862,40 @@ function getActiveEntriesList() {
         }
 
         function resetDataDrawer() {
-            if (typeof window.guardMahdharaReset === 'function' && !window.guardMahdharaReset('resetDataDrawer')) {
-                return;
-            }
-            if (confirm('هل تريد إعادة تعيين البيانات وإفراغ السجل بالكامل؟')) {
-                // 1. إفراغ المصفوفة العامة و window.entries معاً دون خصم من العدادات السحابية
-                window.entries = [];
-                if (typeof entries !== 'undefined') {
-                    entries = [];
-                }
+    if (!confirm('هل تريد إعادة تعيين البيانات وإفراغ السجل بالكامل؟')) {
+        return;
+    }
 
-                // 2. مواءمة مرجع مزامنة سور المراجعة والختمات محلياً حتى لا يُحسب تفريغ المحلي كخصم سحابي
-                const uid = localStorage.getItem('mutanafisun_stable_uid');
-                if (uid) {
-                    localStorage.setItem('mutanafisun_last_review_' + uid, '0');
-                }
-                localStorage.setItem('mutanafisun_synced_review', '0');
-                localStorage.setItem('mutanafisun_synced_khatmat', '0');
-
-                saveToLocalStorage();
-                renderAll();
+    try {
+        // 1. إفراغ المصفوفة العامة و window.entries معاً دون خصم من العدادات السحابية
+        window.entries = [];
+        try {
+            if (typeof entries !== 'undefined') {
+                entries = [];
             }
+        } catch (_) {
+            // تجاهل إذا كانت entries مقيدة في نطاق خارجي
         }
+
+        // 2. مواءمة مرجع مزامنة سور المراجعة والختمات محلياً حتى لا يُحسب تفريغ المحلي كخصم سحابي
+        const uid = localStorage.getItem('mutanafisun_stable_uid');
+        if (uid) {
+            localStorage.setItem('mutanafisun_last_review_' + uid, '0');
+        }
+        localStorage.setItem('mutanafisun_synced_review', '0');
+        localStorage.setItem('mutanafisun_synced_khatmat', '0');
+
+        if (typeof saveToLocalStorage === 'function') {
+            saveToLocalStorage();
+        }
+        if (typeof renderAll === 'function') {
+            renderAll();
+        }
+    } catch (err) {
+        console.error('resetDataDrawer error:', err);
+        alert('تعذّر إتمام إعادة الضبط، راجع الكونسول.');
+    }
+}
 
         function printReport() {
             window.print();
@@ -17873,26 +17885,26 @@ function renderVisualKhatmahMap() {
             </section>
 
             <!-- خامساً: المحضرة والإشراف والمتابعة -->
-            <section id="tourSec5" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
-                <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
-                    <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">خامساً</span>
-                    <span>المحضرة: أدوار المشرف والطالب والمتابعة</span>
-                </h4>
-                <p class="text-xs sm:text-sm text-slate-300">
-                    نظام متابعة تعليمي يربط الحلقات والمحاضر بالمنصة مع الحفاظ على خصوصية البيانات وسلامة السجلات عبر المزامنة السحابية ولقطات الإنجاز:
-                </p>
-                <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
-                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🧑‍🏫 المشرف / الشيخ (لوحة إشراف المحضرة):</strong> تسجيل الطلاب وتوليد الأكواد الفردية، وإدارة المجموعات والحالة والنشاط، ومتابعة التحضير والغياب، ومراجعة طلبات الاعتماد المعلّقة، وفتح <strong class="text-emerald-400">المعاينة الحية لأداء الطالب</strong> ببطاقات السور الأصلية والإحصائيات دون تعديل عشوائي.
-                    </li>
-                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🎓 الطالب المرتبط بالمحضرة:</strong> ربط حسابه بكود المحضرة لرفع إنجازه ولقطات السجلات (`entriesSnapshot`) بسلاسة، مع <strong class="text-emerald-400">حماية تلقائية ضد إعادة الضبط أو الاستيراد العشوائي</strong> ما دام مرتبطاً بالمحضرة (ولا يُفك القفل أو يُعاد الضبط إلا بصلاحية المشرف).
-                    </li>
-                    <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
-                        <strong class="text-emerald-400">🔄 تكامل الختمات والمحضرة:</strong> توحيد مصادر السجلات النشطة لضمان تطابق الأرقام بين الجدول اليومي، وبطاقات السور، واللوحة الإشرافية، مع إمكانية العودة من المعاينة إلى لوحة المحضرة بضغطة واحدة.
-                    </li>
-                </ul>
-            </section>
+<section id="tourSec5" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
+    <h4 class="font-black text-sm sm:text-base text-emerald-400 flex items-center gap-2 border-b border-slate-800 pb-2.5">
+        <span class="bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 px-2.5 py-0.5 rounded-lg text-xs">خامساً</span>
+        <span>المحضرة: أدوار المشرف والطالب والمتابعة</span>
+    </h4>
+    <p class="text-xs sm:text-sm text-slate-300">
+        نظام متابعة تعليمي يربط الحلقات والمحاضر بالمنصة مع الحفاظ على خصوصية البيانات وسلامة السجلات عبر المزامنة السحابية ولقطات الإنجاز:
+    </p>
+    <ul class="space-y-2.5 text-xs sm:text-sm text-slate-300">
+        <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+            <strong class="text-emerald-400">🧑‍🏫 المشرف / الشيخ (لوحة إشراف المحضرة):</strong> تسجيل الطلاب وتوليد الأكواد الفردية، وإدارة المجموعات والحالة والنشاط، ومتابعة التحضير والغياب، ومراجعة طلبات الاعتماد المعلّقة، والتحكم في فك أو إعادة قفل إعادة الضبط للطلاب النشطين، وفتح <strong class="text-emerald-400">المعاينة الحية لأداء الطالب</strong> ببطاقات السور الأصلية والإحصائيات دون تعديل عشوائي.
+        </li>
+        <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+            <strong class="text-emerald-400">🎓 الطالب المرتبط بالمحضرة:</strong> ربط حسابه بكود المحضرة لرفع إنجازه ولقطات السجلات (`entriesSnapshot`) بسلاسة، مع <strong class="text-emerald-400">حماية تلقائية ضد إعادة الضبط</strong> ما دام مرتبطاً ونشطاً في المحضرة (ولا يُفك القفل إلا بصلاحية المشرف)، بينما يُسمح بإعادة الضبط المحلية تلقائياً لغير المرتبطين أو الحسابات الموقوفة.
+        </li>
+        <li class="bg-slate-900/70 border border-slate-800/80 rounded-xl p-3">
+            <strong class="text-emerald-400">🔄 تكامل الختمات والمحضرة:</strong> توحيد مصادر السجلات النشطة لضمان تطابق الأرقام بين الجدول اليومي، وبطاقات السور، واللوحة الإشرافية، مع إمكانية العودة من المعاينة إلى لوحة المحضرة بضغطة واحدة.
+        </li>
+    </ul>
+</section>
 
             <!-- سادساً: المزامنة والنسخ الاحتياطي -->
             <section id="tourSec6" class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 scroll-mt-3">
@@ -23283,94 +23295,168 @@ if (typeof clearGiftAndReload === "undefined") {
         return d.toISOString().slice(0, 10);
     }
 
-    function renderStudentsTab(students) {
-        const box = document.getElementById('mahdharaTabContent');
-        if (!box) return;
-        box.innerHTML = `
-            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 mb-3 min-w-0">
-                <div class="flex items-center gap-3">
-                    <button type="button" onclick="toggleSectionCollapse('mahdharaAddStudentForm', this)" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0 cursor-pointer" title="طي / إظهار نموذج التسجيل">➕</button>
-                    <div class="min-w-0">
-                        <h3 class="text-sm font-bold text-emerald-300">تسجيل طالب جديد وتوليد كود</h3>
-                        <p class="text-[11px] text-slate-400">اضغط لفتح أو طي نموذج الإضافة دون التأثير على جدول الطلاب</p>
-                    </div>
-                </div>
-                <form id="mahdharaAddStudentForm" onsubmit="if (!validateMahdharaStudentForm(this)) { event.preventDefault(); return false; } return addMahdharaStudent(event);" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-800/80 min-w-0 transition-[opacity,transform] duration-200">
-                    <input id="mahdharaStudentName" type="text" required oninput="this.setCustomValidity('')" placeholder="اسم الطالب (الثنائي أو الثلاثي)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
-                    <input id="mahdharaStudentGroup" type="text" placeholder="المجموعة / الحلقة (اختياري)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
-                    <input id="mahdharaStudentPhone" type="tel" required inputmode="tel" dir="ltr" oninput="this.setCustomValidity('')" placeholder="05XXXXXXXX (إجباري)" class="min-w-0 w-full bg-slate-900 border border-amber-500/60 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400 text-left font-mono">
-                    <input id="mahdharaStudentEmail" type="email" dir="ltr" placeholder="البريد الإلكتروني (اختياري)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400 text-left">
-                    <select id="mahdharaStudentBirthType" onchange="updateMahdharaStudentAge()" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
-                        <option value="gregorian">تاريخ الميلاد: ميلادي</option>
-                        <option value="hijri">تاريخ الميلاد: هجري</option>
-                    </select>
-                    <input id="mahdharaStudentBirthDate" type="text" required maxlength="10" dir="ltr" oninput="updateMahdharaStudentAge()" placeholder="YYYY-MM-DD (إجباري)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400 text-left font-mono">
-                    <input id="mahdharaStudentAge" type="text" readonly placeholder="العمر (يُحسب تلقائياً)" class="min-w-0 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-amber-300 font-bold outline-none cursor-default">
-                    <div class="grid grid-cols-2 gap-2 min-w-0">
-                        <input id="mahdharaStudentCity" type="text" placeholder="المدينة" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 outline-none focus:border-amber-400">
-                        <input id="mahdharaStudentDistrict" type="text" placeholder="الحي" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 outline-none focus:border-amber-400">
-                    </div>
-                    <select id="mahdharaStudentStatus" class="sm:col-span-2 lg:col-span-4 min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
-                        <option value="مستجد">حالة الطالب: مستجد</option>
-                        <option value="منتظم">حالة الطالب: منتظم</option>
-                        <option value="متوقف">حالة الطالب: متوقف</option>
-                        <option value="منقطع">حالة الطالب: منقطع</option>
-                    </select>
-                    <input id="mahdharaStudentTrack" type="hidden" value="حفظ جديد">
-                    <input id="mahdharaStudentTarget" type="hidden" value="">
-                    <button type="submit" class="sm:col-span-2 lg:col-span-4 w-full bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-lg px-3 py-2 whitespace-nowrap cursor-pointer">+ إضافة وتوليد كود</button>
-                </form>
-            </div>
-            <div class="hidden sm:block w-full overflow-x-auto bg-slate-950/60 border border-slate-800 rounded-xl">
-                <table class="w-full min-w-[920px] text-right">
-                    <thead class="border-b border-slate-800 text-slate-400">
-                        <tr>
-                            <th class="py-2 px-3 whitespace-nowrap">الطالب</th>
-                            <th class="py-2 px-3 whitespace-nowrap">المجموعة</th>
-                            <th class="py-2 px-3 whitespace-nowrap">رقم الجوال</th>
-                            <th class="py-2 px-3 whitespace-nowrap">العمر</th>
-                            <th class="py-2 px-3 whitespace-nowrap">حالة الطالب</th>
-                            <th class="py-2 px-3 whitespace-nowrap">تاريخ التسجيل</th>
-                            <th class="py-2 px-3 whitespace-nowrap">المدينة / الحي</th>
-                            <th class="py-2 px-3 whitespace-nowrap">الكود الفردي</th>
-                            <th class="py-2 px-3 whitespace-nowrap">الكود</th>
-                            <th class="py-2 px-3 whitespace-nowrap">إجراء</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${students.length ? students.map((s) => `
-                            <tr class="border-b border-slate-800/70">
-                                <td class="py-2 px-3 font-bold text-white whitespace-nowrap">${escHtml(s.name)}</td>
-                                <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escHtml(s.group || '—')}</td>
-                                <td class="py-2 px-3 font-mono text-emerald-300 whitespace-nowrap" dir="ltr">${escHtml(s.phone || '—')}</td>
-                                <td class="py-2 px-3 text-cyan-300 whitespace-nowrap">${escHtml(s.age || '—')}</td>
-                                <td class="py-2 px-3 text-amber-200 whitespace-nowrap">${escHtml(s.studentStatus || 'مستجد')}</td>
-                                <td class="py-2 px-3 font-mono text-slate-300 whitespace-nowrap" dir="ltr">${escHtml(formatMahdharaJoinDate(s.createdAt))}</td>
-                                <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escHtml([s.city, s.district].filter(Boolean).join(' - ') || '—')}</td>
-                                <td class="py-2 px-3 font-mono text-amber-300 whitespace-nowrap">${escHtml(s.inviteCode)}</td>
-                                <td class="py-2 px-3 whitespace-nowrap">${s.codeStatus === 'active' ? '<span class="text-emerald-400">نشط</span>' : '<span class="text-rose-400">موقوف</span>'}</td>
-                                <td class="py-2 px-3 whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-1.5 flex-nowrap">
-                                        <button type="button" onclick="editMahdharaStudent('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-500/40 whitespace-nowrap cursor-pointer">تعديل</button>
-                                        <button type="button" onclick="copyStudentCode('${escHtml(s.inviteCode)}')" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/40 whitespace-nowrap cursor-pointer">نسخ الكود</button>
-                                        <button type="button" onclick="toggleStudentCode('${s.id}')" class="px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/40 whitespace-nowrap cursor-pointer">${s.codeStatus === 'active' ? 'تعطيل' : 'تفعيل'}</button>
-                                        <button type="button" onclick="regenerateStudentCode('${s.id}')" class="px-2 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-500/40 whitespace-nowrap cursor-pointer">تجديد</button>
-                                    </div>
-                                </td>
-                            </tr>
-                        `).join('') : '<tr><td colspan="10" class="py-5 text-center text-slate-400">لم يُضف طلاب بعد.</td></tr>'}
-                    </tbody>
-                </table>
-            </div>
-        `;
-        const isAddStudentCollapsed = window.getSavedCollapsedSections
-            ? window.getSavedCollapsedSections().includes('mahdharaAddStudentForm')
-            : true;
-        if (window.applySectionCollapseState) {
-            window.applySectionCollapseState('mahdharaAddStudentForm', null, isAddStudentCollapsed);
+    function isResetUnlockedForStudent(studentId) {
+    if (!studentId) return false;
+    try {
+        const raw = localStorage.getItem('mutqinan_supervisor_reset_unlock_v1');
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            if (Array.isArray(parsed.studentIds)) return parsed.studentIds.includes(studentId);
+            if (parsed.unlocked === true && (!parsed.studentId || parsed.studentId === studentId)) return true;
         }
-    }
+    } catch (_) {}
+    return false;
+}
 
+
+
+function renderStudentsTab(students) {
+    const box = document.getElementById('mahdharaTabContent');
+    if (!box) return;
+    box.innerHTML = `
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 mb-3 min-w-0">
+            <div class="flex items-center gap-3">
+                <button type="button" onclick="toggleSectionCollapse('mahdharaAddStudentForm', this)" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0 cursor-pointer" title="طي / إظهار نموذج التسجيل">➕</button>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-bold text-emerald-300">تسجيل طالب جديد وتوليد كود</h3>
+                    <p class="text-[11px] text-slate-400">اضغط لفتح أو طي نموذج الإضافة دون التأثير على جدول الطلاب</p>
+                </div>
+            </div>
+            <form id="mahdharaAddStudentForm" onsubmit="if (!validateMahdharaStudentForm(this)) { event.preventDefault(); return false; } return addMahdharaStudent(event);" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3 pt-3 border-t border-slate-800/80 min-w-0 transition-[opacity,transform] duration-200">
+                <input id="mahdharaStudentName" type="text" required oninput="this.setCustomValidity('')" placeholder="اسم الطالب (الثنائي أو الثلاثي)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
+                <input id="mahdharaStudentGroup" type="text" placeholder="المجموعة / الحلقة (اختياري)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
+                <input id="mahdharaStudentPhone" type="tel" required inputmode="tel" dir="ltr" oninput="this.setCustomValidity('')" placeholder="05XXXXXXXX (إجباري)" class="min-w-0 w-full bg-slate-900 border border-amber-500/60 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400 text-left font-mono">
+                <input id="mahdharaStudentEmail" type="email" dir="ltr" placeholder="البريد الإلكتروني (اختياري)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400 text-left">
+                <select id="mahdharaStudentBirthType" onchange="updateMahdharaStudentAge()" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
+                    <option value="gregorian">تاريخ الميلاد: ميلادي</option>
+                    <option value="hijri">تاريخ الميلاد: هجري</option>
+                </select>
+                <input id="mahdharaStudentBirthDate" type="text" required maxlength="10" dir="ltr" oninput="updateMahdharaStudentAge()" placeholder="YYYY-MM-DD (إجباري)" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400 text-left font-mono">
+                <input id="mahdharaStudentAge" type="text" readonly placeholder="العمر (يُحسب تلقائياً)" class="min-w-0 w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-amber-300 font-bold outline-none cursor-default">
+                <div class="grid grid-cols-2 gap-2 min-w-0">
+                    <input id="mahdharaStudentCity" type="text" placeholder="المدينة" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 outline-none focus:border-amber-400">
+                    <input id="mahdharaStudentDistrict" type="text" placeholder="الحي" class="min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 outline-none focus:border-amber-400">
+                </div>
+                <select id="mahdharaStudentStatus" class="sm:col-span-2 lg:col-span-4 min-w-0 w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
+                    <option value="مستجد">حالة الطالب: مستجد</option>
+                    <option value="منتظم">حالة الطالب: منتظم</option>
+                    <option value="متوقف">حالة الطالب: متوقف</option>
+                    <option value="منقطع">حالة الطالب: منقطع</option>
+                </select>
+                <input id="mahdharaStudentTrack" type="hidden" value="حفظ جديد">
+                <input id="mahdharaStudentTarget" type="hidden" value="">
+                <button type="submit" class="sm:col-span-2 lg:col-span-4 w-full bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-lg px-3 py-2 whitespace-nowrap cursor-pointer">+ إضافة وتوليد كود</button>
+            </form>
+        </div>
+        <div class="hidden sm:block w-full overflow-x-auto bg-slate-950/60 border border-slate-800 rounded-xl">
+            <table class="w-full min-w-[980px] text-right">
+                <thead class="border-b border-slate-800 text-slate-400">
+                    <tr>
+                        <th class="py-2 px-3 whitespace-nowrap">الطالب</th>
+                        <th class="py-2 px-3 whitespace-nowrap">المجموعة</th>
+                        <th class="py-2 px-3 whitespace-nowrap">رقم الجوال</th>
+                        <th class="py-2 px-3 whitespace-nowrap">العمر</th>
+                        <th class="py-2 px-3 whitespace-nowrap">حالة الطالب</th>
+                        <th class="py-2 px-3 whitespace-nowrap">تاريخ التسجيل</th>
+                        <th class="py-2 px-3 whitespace-nowrap">المدينة / الحي</th>
+                        <th class="py-2 px-3 whitespace-nowrap">الكود الفردي</th>
+                        <th class="py-2 px-3 whitespace-nowrap">الكود</th>
+                        <th class="py-2 px-3 whitespace-nowrap">إجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${students.length ? students.map((s) => {
+                        const resetUnlocked = isResetUnlockedForStudent(s.id);
+                        return `
+                        <tr class="border-b border-slate-800/70">
+                            <td class="py-2 px-3 font-bold text-white whitespace-nowrap">${escHtml(s.name)}</td>
+                            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escHtml(s.group || '—')}</td>
+                            <td class="py-2 px-3 font-mono text-emerald-300 whitespace-nowrap" dir="ltr">${escHtml(s.phone || '—')}</td>
+                            <td class="py-2 px-3 text-cyan-300 whitespace-nowrap">${escHtml(s.age || '—')}</td>
+                            <td class="py-2 px-3 text-amber-200 whitespace-nowrap">${escHtml(s.studentStatus || 'مستجد')}</td>
+                            <td class="py-2 px-3 font-mono text-slate-300 whitespace-nowrap" dir="ltr">${escHtml(formatMahdharaJoinDate(s.createdAt))}</td>
+                            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escHtml([s.city, s.district].filter(Boolean).join(' - ') || '—')}</td>
+                            <td class="py-2 px-3 font-mono text-amber-300 whitespace-nowrap">${escHtml(s.inviteCode)}</td>
+                            <td class="py-2 px-3 whitespace-nowrap">${s.codeStatus === 'active' ? '<span class="text-emerald-400">نشط</span>' : '<span class="text-rose-400">موقوف</span>'}</td>
+                            <td class="py-2 px-3 whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5 flex-nowrap">
+                                    <button type="button" onclick="editMahdharaStudent('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-500/40 whitespace-nowrap cursor-pointer">تعديل</button>
+                                    <button type="button" onclick="copyStudentCode('${escHtml(s.inviteCode)}')" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/40 whitespace-nowrap cursor-pointer">نسخ الكود</button>
+                                    <button type="button" onclick="toggleStudentCode('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/40 whitespace-nowrap cursor-pointer">${s.codeStatus === 'active' ? 'تعطيل' : 'تفعيل'}</button>
+                                    <button type="button" onclick="regenerateStudentCode('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-500/40 whitespace-nowrap cursor-pointer">تجديد</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                    }).join('') : '<tr><td colspan="10" class="py-5 text-center text-slate-400">لم يُضف طلاب بعد.</td></tr>'}
+                </tbody>
+            </table>
+        </div>
+    `;
+    const isAddStudentCollapsed = window.getSavedCollapsedSections
+        ? window.getSavedCollapsedSections().includes('mahdharaAddStudentForm')
+        : true;
+    if (window.applySectionCollapseState) {
+        window.applySectionCollapseState('mahdharaAddStudentForm', null, isAddStudentCollapsed);
+    }
+}
+window.isResetUnlockedForStudent = function (studentId) {
+    if (!studentId) return false;
+    try {
+        const raw = localStorage.getItem('mutqinan_supervisor_reset_unlock_v1');
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+            if (Array.isArray(parsed.studentIds)) return parsed.studentIds.includes(studentId);
+            if (parsed.unlocked === true && (!parsed.studentId || parsed.studentId === studentId)) return true;
+        }
+    } catch (_) {}
+    return false;
+};
+
+window.toggleStudentResetLock = function (studentId) {
+    const targetId = String(studentId || '').trim();
+    if (!targetId) return;
+
+    const key = 'mutqinan_supervisor_reset_unlock_v1';
+    let ids = [];
+    try {
+        const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+        if (parsed && Array.isArray(parsed.studentIds)) {
+            ids = parsed.studentIds.map((id) => String(id || '').trim()).filter(Boolean);
+        } else if (parsed && parsed.unlocked === true && parsed.studentId) {
+            ids = [String(parsed.studentId).trim()].filter(Boolean);
+        }
+    } catch (_) {}
+
+    const nextUnlocked = !ids.includes(targetId);
+    const nextIds = nextUnlocked
+        ? [...ids, targetId]
+        : ids.filter((id) => id !== targetId);
+
+    localStorage.setItem(key, JSON.stringify({
+        studentIds: nextIds,
+        unlocked: nextIds.length > 0,
+        studentId: nextUnlocked ? targetId : (nextIds[0] || null),
+        updatedAt: Date.now()
+    }));
+
+    const studentsList = typeof loadStudents === 'function'
+        ? loadStudents()
+        : (Array.isArray(window.mahdharaStudents)
+            ? window.mahdharaStudents
+            : (() => {
+                try { return JSON.parse(localStorage.getItem('mutqinan_mahdhara_students_v1') || '[]'); }
+                catch (_) { return []; }
+            })());
+
+    if (typeof renderStudentsTab === 'function') {
+        renderStudentsTab(studentsList);
+    }
+    if (typeof window.syncResetButtonState === 'function') {
+        window.syncResetButtonState();
+    }
+};
     window.setStudentAttendancePeriod = function (studentId, period) {
         if (typeof loadStudents !== 'function' || typeof saveStudents !== 'function') return;
         const students = loadStudents();
@@ -23846,6 +23932,9 @@ if (typeof clearGiftAndReload === "undefined") {
     }
 
     window.addEventListener('storage', (e) => {
+        if (e.key === 'mutqinan_supervisor_reset_unlock_v1' && typeof window.syncResetButtonState === 'function') {
+            window.syncResetButtonState();
+        }
         if (e.key === KEY_LOCK || e.key === KEY_LOCAL) syncSupervisorUI();
         else if (e.key === KEY_MAHDHARA_STUDENTS || e.key === KEY_MAHDHARA_SUBMISSIONS || e.key === KEY_STUDENT_LINK) {
             renderStudentPortal();
@@ -24337,23 +24426,23 @@ if (typeof clearGiftAndReload === "undefined") {
     };
 
     function applyResetButtonLock() {
-        const hasStudent = Boolean(getActiveStudentId());
-        const locked = hasStudent && !isSupervisorMode();
-        document.querySelectorAll('button, [role="button"]').forEach((el) => {
-            const label = (el.textContent || '').trim();
-            const onclickAttr = el.getAttribute('onclick') || '';
-            if (!/إعادة\s*ضبط|تصفير|reset/i.test(label + ' ' + onclickAttr)) return;
-            if (el.dataset.mahdharaSupervisorReset === '1') return;
+    const locked = false;
+    document.querySelectorAll('button, [role="button"]').forEach((el) => {
+        const label = (el.textContent || '').trim();
+        const onclickAttr = el.getAttribute('onclick') || '';
+        if (!/إعادة\s*ضبط|تصفير|reset/i.test(label + ' ' + onclickAttr)) return;
 
-            el.disabled = locked;
-            el.title = locked ? 'إعادة الضبط متاحة للمشرف فقط بعد تفعيل المحضرة' : '';
-            el.classList.toggle('opacity-50', locked);
-            el.classList.toggle('cursor-not-allowed', locked);
-        });
-    }
+        el.disabled = false;
+        el.removeAttribute('disabled');
+        el.setAttribute('aria-disabled', 'false');
+        el.style.pointerEvents = '';
+        el.title = 'إعادة ضبط البيانات المحلية';
+        el.classList.remove('opacity-50', 'cursor-not-allowed');
+    });
+}
 
     window.canResetEntries = function () {
-        return !getActiveStudentId() || isSupervisorMode();
+        return true;
     };
 
     for (const fnName of ['resetAllData', 'resetEntries', 'clearAllEntries', 'factoryReset']) {
@@ -24764,7 +24853,6 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
         return { ok: false, reason: "invalid_juz" };
       }
 
-      // 1. اعتماد المراجعة أولاً
       if (typeof onApproveReview === "function") {
         await onApproveReview({ studentId, juzNumber: juz, note });
       }
@@ -24791,14 +24879,12 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
 
       const channelsUsed = [];
 
-      // 2. واتساب (بموافقة الشيخ الصريحة)
       if (sendWhatsapp) {
         const waUrl = card.whatsappUrl(student.phone || student.whatsapp || "");
         window.open(waUrl, "_blank", "noopener,noreferrer");
         channelsUsed.push("whatsapp");
       }
 
-      // 3. البريد الإلكتروني المسجّل (بموافقة الشيخ الصريحة)
       if (sendEmail && (student.email || student.mail)) {
         const emailAddr = String(student.email || student.mail).trim();
         if (typeof onSendEmailApi === "function") {
@@ -24830,7 +24916,6 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     const STORAGE_SUBS = "mutqinan_mahdhara_submissions_v1";
     const STORAGE_STUDS = "mutqinan_mahdhara_students_v1";
 
-    // حدود الأجزاء (1..30): [سورة البداية, آية البداية, سورة النهاية, آية النهاية]
     const JUZ_RANGES = {
       1:  [1, 1, 2, 141],    2:  [2, 142, 2, 252],  3:  [2, 253, 3, 92],
       4:  [3, 93, 4, 23],    5:  [4, 24, 4, 147],   6:  [4, 148, 5, 81],
@@ -25121,30 +25206,6 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
       return points.length ? Math.max(...points) : -1;
     }
 
-    function drawCornerOrnament(ctx, x, y, flipX, flipY, color) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-      ctx.strokeStyle = color;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(0, 44);
-      ctx.lineTo(0, 12);
-      ctx.quadraticCurveTo(0, 0, 12, 0);
-      ctx.lineTo(44, 0);
-      ctx.stroke();
-
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(14, 14);
-      ctx.lineTo(22, 10);
-      ctx.lineTo(30, 14);
-      ctx.lineTo(22, 18);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-    }
-
     function drawRoundedRect(ctx, x, y, w, h, r) {
       const radius = Math.min(r, w / 2, h / 2);
       ctx.beginPath();
@@ -25201,50 +25262,6 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
       };
     }
 
-    function drawRoyalSeal(ctx, cx, cy, sheikhName, isKhatma) {
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      const ringGrad = ctx.createLinearGradient(-70, -70, 70, 70);
-      ringGrad.addColorStop(0, "#fff2bd");
-      ringGrad.addColorStop(0.5, "#d4a843");
-      ringGrad.addColorStop(1, "#8d6418");
-
-      ctx.strokeStyle = ringGrad;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 60, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.setLineDash([5, 5]);
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, 51, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = "rgba(232, 194, 102, 0.12)";
-      ctx.beginPath();
-      ctx.arc(0, 0, 47, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.direction = "rtl";
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#f7df94";
-      ctx.font = "bold 12px Tahoma, Arial, sans-serif";
-      ctx.fillText(isKhatma ? "ختم القرآن" : "اعتماد الجزء", 0, -14, 86);
-
-      ctx.fillStyle = "#fff9e6";
-      ctx.font = "bold 15px Tahoma, Arial, sans-serif";
-      ctx.fillText(String(sheikhName || "").slice(0, 18), 0, 8, 88);
-
-      ctx.fillStyle = "rgba(232, 194, 102, 0.88)";
-      ctx.font = "bold 10.5px Tahoma, Arial, sans-serif";
-      ctx.fillText("مُتَنَافِسُونَ", 0, 29, 82);
-
-      ctx.restore();
-    }
-
     function liftOverlay(overlay) {
       if (!overlay) return;
       if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
@@ -25260,116 +25277,6 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     window.extractJuzNumberFromSubmission = extractJuzNumberFromSubmission;
     window.getActiveSheikhName = getActiveSheikhName;
     window.canIssueJuzCertificate = canIssueJuzCertificate;
-
-    function recordSentJuzCertificate(studentId, juzNumber) {
-      const key = "mutanafisun_sent_juz_certificates_v1";
-      const current = readJson(key, {});
-      const map = current && typeof current === "object" ? current : {};
-      const sKey = String(studentId || "student");
-      const list = Array.isArray(map[sKey]) ? map[sKey] : [];
-      const j = Number(juzNumber) || 1;
-      if (!list.includes(j)) list.push(j);
-      map[sKey] = list;
-      try {
-        localStorage.setItem(key, JSON.stringify(map));
-      } catch (_) {}
-    }
-
-    if (typeof window.wasJuzCertificateSent !== "function") {
-      window.wasJuzCertificateSent = function wasJuzCertificateSent(studentId, juzNumber) {
-        const map = readJson("mutanafisun_sent_juz_certificates_v1", {});
-        const list = map?.[String(studentId || "student")];
-        return Array.isArray(list) && list.includes(Number(juzNumber) || 1);
-      };
-    }
-
-    function drawRoyalSeal(ctx, cx, cy, sheikhName, isKhatma) {
-      ctx.save();
-      ctx.translate(cx, cy);
-
-      const ringGrad = ctx.createLinearGradient(-70, -70, 70, 70);
-      ringGrad.addColorStop(0, "#fff2bd");
-      ringGrad.addColorStop(0.5, "#d4a843");
-      ringGrad.addColorStop(1, "#8d6418");
-
-      ctx.strokeStyle = ringGrad;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(0, 0, 60, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.setLineDash([5, 5]);
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(0, 0, 51, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = "rgba(232, 194, 102, 0.12)";
-      ctx.beginPath();
-      ctx.arc(0, 0, 47, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.direction = "rtl";
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#f7df94";
-      ctx.font = "bold 12px Tahoma, Arial, sans-serif";
-      ctx.fillText(isKhatma ? "ختم القرآن" : "اعتماد الجزء", 0, -14, 86);
-
-      ctx.fillStyle = "#fff9e6";
-      ctx.font = "bold 15px Tahoma, Arial, sans-serif";
-      ctx.fillText(String(sheikhName || "").slice(0, 18), 0, 8, 88);
-
-      ctx.fillStyle = "rgba(232, 194, 102, 0.88)";
-      ctx.font = "bold 10.5px Tahoma, Arial, sans-serif";
-      ctx.fillText("مُتَنَافِسُونَ", 0, 29, 82);
-
-      ctx.restore();
-    }
-
-    function liftOverlay(overlay) {
-      if (!overlay) return;
-      if (overlay.parentElement !== document.body) document.body.appendChild(overlay);
-      overlay.classList.remove("hidden");
-      overlay.style.setProperty("position", "fixed", "important");
-      overlay.style.setProperty("inset", "0", "important");
-      overlay.style.setProperty("display", "flex", "important");
-      overlay.style.setProperty("visibility", "visible", "important");
-      overlay.style.setProperty("opacity", "1", "important");
-      overlay.style.setProperty("z-index", "2147483647", "important");
-    }
-
-    window.extractJuzNumberFromSubmission = extractJuzNumberFromSubmission;
-    window.getActiveSheikhName = getActiveSheikhName;
-    window.canIssueJuzCertificate = canIssueJuzCertificate;
-
-    const JUZ_TEMPLATES = {
-      10: { src: "./assets/juz-bg/juz-10.jpg", accent: "#d6ae4b", nameColor: "#fffaf0" },
-      21: { src: "./assets/juz-bg/juz-21.jpg", accent: "#d9b04c", nameColor: "#fffaf0" }
-    };
-
-    const juzTemplateImageCache = new Map();
-
-    function loadJuzTemplateImage(src) {
-      if (!src) return Promise.resolve(null);
-      if (juzTemplateImageCache.has(src)) return juzTemplateImageCache.get(src);
-
-      const promise = new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(null);
-        img.src = src;
-      });
-
-      juzTemplateImageCache.set(src, promise);
-      return promise;
-    }
-
-    function resolveJuzTemplate(juzNum, khatmaMode) {
-      if (JUZ_TEMPLATES[juzNum]) return JUZ_TEMPLATES[juzNum];
-      if (khatmaMode && JUZ_TEMPLATES[21]) return JUZ_TEMPLATES[21];
-      return JUZ_TEMPLATES[21] || JUZ_TEMPLATES[10] || null;
-    }
 
     window.generateJuzCertificatePng = async function generateJuzCertificatePng(opts) {
       const {
@@ -25380,239 +25287,412 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
         completedJuzCount = 0,
         completedJuzList = [],
         isKhatma = false,
-        note = ""
+        note = "",
+        cardCode = ""
       } = opts || {};
 
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
       if (!ctx) return null;
 
-      const juzNum = Number(juzNumber) || 1;
-      const count = Math.max(0, Math.min(30, Number(completedJuzCount) || completedJuzList.length || 0));
+      const W = 1408;
+      const H = 792;
+      canvas.width = W;
+      canvas.height = H;
+
+      const juzNum = Math.max(1, Math.min(30, Number(juzNumber) || 1));
+
+      const uniqueCompletedList = Array.from(
+        new Set(
+          (Array.isArray(completedJuzList) ? completedJuzList : [])
+            .map((n) => Number(n))
+            .filter((n) => Number.isInteger(n) && n >= 1 && n <= 30)
+        )
+      ).sort((a, b) => a - b);
+
+      const count = uniqueCompletedList.length
+        ? uniqueCompletedList.length
+        : Math.max(0, Math.min(30, Number(completedJuzCount) || 0));
+
       const khatmaMode = Boolean(isKhatma || count >= 30);
-      const resolvedSheikh = normalizeSheikhName(sheikhName) || getActiveSheikhName(null);
+      const recordNum = khatmaMode ? 30 : (count > 0 ? count : juzNum);
+
+      const ORDINAL_JUZ = {
+        1: "الجزء الأول", 2: "الجزء الثاني", 3: "الجزء الثالث", 4: "الجزء الرابع", 5: "الجزء الخامس",
+        6: "الجزء السادس", 7: "الجزء السابع", 8: "الجزء الثامن", 9: "الجزء التاسع", 10: "الجزء العاشر",
+        11: "الجزء الحادي عشر", 12: "الجزء الثاني عشر", 13: "الجزء الثالث عشر", 14: "الجزء الرابع عشر", 15: "الجزء الخامس عشر",
+        16: "الجزء السادس عشر", 17: "الجزء السابع عشر", 18: "الجزء الثامن عشر", 19: "الجزء التاسع عشر", 20: "الجزء العشرون",
+        21: "الجزء الحادي والعشرون", 22: "الجزء الثاني والعشرون", 23: "الجزء الثالث والعشرون", 24: "الجزء الرابع والعشرون", 25: "الجزء الخامس والعشرون",
+        26: "الجزء السادس والعشرون", 27: "الجزء السابع والعشرون", 28: "الجزء الثامن والعشرون", 29: "الجزء التاسع والعشرون", 30: "الجزء الثلاثون"
+      };
+
+      const formatOrdinalJuz = (n) => {
+        const num = Math.max(1, Math.min(30, Number(n) || 1));
+        return ORDINAL_JUZ[num] || `الجزء (${num})`;
+      };
+
+      const formatJuzCount = (n) => {
+        const num = Math.max(0, Math.min(30, Number(n) || 0));
+        if (num === 1) return "جزء واحد";
+        if (num === 2) return "جزئين";
+        if (num >= 3 && num <= 10) return `${num} أجزاء`;
+        return `${num} جزءاً`;
+      };
+
+      const recordOrdinal = formatOrdinalJuz(recordNum);
+      const recordLabel = formatJuzCount(recordNum);
+
+      const resolveSheikh = typeof normalizeSheikhName === "function" ? normalizeSheikhName(sheikhName) : sheikhName;
+      const fallbackSheikh = typeof getActiveSheikhName === "function" ? getActiveSheikhName(null) : "الشيخ المشرف";
+      const resolvedSheikh = resolveSheikh || fallbackSheikh;
+
       const cleanMahdara = String(mahdaraName || "").trim();
       const orgLabel = cleanMahdara && cleanMahdara !== "المحضرة"
         ? `مُتَنَافِسُونَ • ${cleanMahdara}`
         : "مُتَنَافِسُونَ";
 
-      const tpl = resolveJuzTemplate(juzNum, khatmaMode);
-      const bgImg = tpl ? await loadJuzTemplateImage(tpl.src) : null;
+      const cleanNote = String(note || "").trim().slice(0, 110);
+      const code = String(cardCode || "").trim()
+        || `J${String(recordNum).padStart(2, "0")}-${new Date().getFullYear()}`;
+      const eCardLabel = khatmaMode ? "إصدار إلكتروني • ختمة" : `إصدار إلكتروني • ${code}`;
+      const juzLabel = khatmaMode ? "ختمة مباركة" : recordOrdinal;
 
-      const W = bgImg?.naturalWidth || 1408;
-      const H = bgImg?.naturalHeight || 792;
-      canvas.width = W;
-      canvas.height = H;
+      const PALETTES = {
+        navy: {
+          top: "#0e2f63", mid: "#071a38", bot: "#020a17",
+          panel: "rgba(11, 39, 82, 0.80)", soft: "rgba(4, 15, 34, 0.56)",
+          gold: "#f3d586", bright: "#fff0b8", rim: "#9a7122",
+          textMain: "#fffaf0", textSub: "#eef4f8", accentText: "#f3d586", noteColor: "#ffe89e", gradBorder: true
+        },
+        emerald: {
+          top: "#0c3d2c", mid: "#062319", bot: "#02100b",
+          panel: "rgba(9, 48, 34, 0.80)", soft: "rgba(3, 19, 13, 0.56)",
+          gold: "#e5be5a", bright: "#fae39c", rim: "#947022",
+          textMain: "#fffaf0", textSub: "#eef4f8", accentText: "#e5be5a", noteColor: "#ffe89e", gradBorder: true
+        },
+        obsidian: {
+          top: "#16181c", mid: "#101215", bot: "#090a0c",
+          panel: "rgba(24, 27, 32, 0.88)", soft: "rgba(11, 13, 16, 0.70)",
+          gold: "#e8cf8a", bright: "#e8cf8a", rim: "#e8cf8a",
+          textMain: "#dce4ec", textSub: "#dce4ec", accentText: "#e8cf8a", noteColor: "#e8cf8a", gradBorder: false
+        }
+      };
 
-      const accentColor = tpl?.accent || "#f3d586";
-      const nameColor = tpl?.nameColor || "#ffe89e";
+      const tierKey = khatmaMode || recordNum >= 21 ? "obsidian" : (recordNum >= 11 ? "emerald" : "navy");
+      const p = PALETTES[tierKey];
+      const palette = {
+        bgTop: p.top, bgMid: p.mid, bgBot: p.bot, panel: p.panel, panelSoft: p.soft,
+        gold: p.gold, goldBright: p.bright, goldRim: p.rim,
+        goldSoft: tierKey === "obsidian" ? "rgba(220, 228, 236, 0.32)" : "rgba(243, 213, 134, 0.36)",
+        textMain: p.textMain, textSub: p.textSub, accentText: p.accentText, noteColor: p.noteColor
+      };
 
-      const fitText = (text, x, y, maxBoxW, basePx, minPx, color, weight = "bold", align = "center") => {
-        const str = String(text || "");
-        if (!str) return;
+      const borderStroke = p.gradBorder
+        ? (() => {
+            const g = ctx.createLinearGradient(0, 0, W, H);
+            g.addColorStop(0, palette.goldBright);
+            g.addColorStop(0.5, palette.gold);
+            g.addColorStop(1, palette.goldRim);
+            return g;
+          })()
+        : palette.gold;
+
+      const roundRectPath = (x, y, w, h, r) => {
+        drawRoundedRect(ctx, x, y, w, h, r);
+      };
+
+      const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.22, 50, W * 0.5, H * 0.55, W * 0.85);
+      bgGrad.addColorStop(0, palette.bgTop);
+      bgGrad.addColorStop(0.58, palette.bgMid);
+      bgGrad.addColorStop(1, palette.bgBot);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      if (tierKey !== "obsidian") {
+        const glow = ctx.createRadialGradient(W * 0.5, 275, 20, W * 0.5, 275, 420);
+        glow.addColorStop(0, "rgba(255, 232, 163, 0.12)");
+        glow.addColorStop(1, "rgba(255, 232, 163, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const drawOctagram = (cx, cy, rOuter, rInner, stroke, fill) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const a = (i * Math.PI) / 8;
+          const r = i % 2 === 0 ? rOuter : rInner;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.4; ctx.stroke(); }
+        ctx.restore();
+      };
+
+      const drawIslamicPatternLayer = () => {
+        const step = 96;
+        const rOuter = 26;
+        const rInner = 13;
+
+        ctx.save();
+        ctx.beginPath();
+        roundRectPath(ctx, 48, 48, W - 96, H - 96, 22);
+        ctx.clip();
+
+        ctx.globalAlpha = tierKey === "obsidian" ? 0.055 : 0.09;
+        ctx.strokeStyle = palette.gold;
+        ctx.lineWidth = 1;
+        for (let x = -H; x <= W + H; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x + H * 0.55, H);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x - H * 0.55, H);
+          ctx.stroke();
+        }
+
+        for (let y = 64; y < H - 40; y += step) {
+          const rowOffset = (Math.floor(y / step) % 2) * (step / 2);
+          for (let x = 64 + rowOffset; x < W - 40; x += step) {
+            const inCenter = x > 220 && x < W - 220 && y > 210 && y < 630;
+            ctx.globalAlpha = inCenter
+              ? (tierKey === "obsidian" ? 0.035 : 0.055)
+              : (tierKey === "obsidian" ? 0.095 : 0.15);
+            drawOctagram(x, y, rOuter, rInner, palette.gold, null);
+          }
+        }
+
+        const radialPattern = ctx.createRadialGradient(W * 0.5, H * 0.48, 120, W * 0.5, H * 0.48, 620);
+        radialPattern.addColorStop(0, "rgba(255, 255, 255, 0)");
+        radialPattern.addColorStop(1, tierKey === "obsidian" ? "rgba(232, 207, 138, 0.06)" : "rgba(243, 213, 134, 0.10)");
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = radialPattern;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.globalAlpha = tierKey === "obsidian" ? 0.08 : 0.14;
+        drawIslamicLattice(ctx, 56, 56, W - 112, H - 112);
+
+        ctx.restore();
+      };
+
+      drawIslamicPatternLayer();
+
+      const drawDivider = (y, width = 620) => {
+        const cx = W * 0.5;
+        ctx.save();
+        if (tierKey === "obsidian") {
+          ctx.strokeStyle = palette.goldSoft;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - width / 2, y);
+          ctx.lineTo(cx + width / 2, y);
+          ctx.stroke();
+          drawOctagram(cx, y, 9, 4.5, palette.gold, palette.panel);
+        } else {
+          const g = ctx.createLinearGradient(cx - width / 2, y, cx + width / 2, y);
+          g.addColorStop(0, "rgba(243, 213, 134, 0)");
+          g.addColorStop(0.5, palette.gold);
+          g.addColorStop(1, "rgba(243, 213, 134, 0)");
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(cx - width / 2, y);
+          ctx.lineTo(cx + width / 2, y);
+          ctx.stroke();
+          drawOctagram(cx, y, 9, 4.5, palette.gold, palette.panel);
+        }
+        ctx.restore();
+      };
+
+      const drawArabesqueCorner = (x, y, sx, sy) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(sx, sy);
+        ctx.strokeStyle = borderStroke;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(0, 68);
+        ctx.bezierCurveTo(0, 22, 22, 0, 68, 0);
+        ctx.stroke();
+
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(14, 52);
+        ctx.quadraticCurveTo(18, 18, 52, 14);
+        ctx.stroke();
+
+        drawOctagram(18, 18, 7, 3.4, palette.gold, tierKey === "obsidian" ? palette.panel : "rgba(255, 240, 184, 0.25)");
+        ctx.restore();
+      };
+
+      const outerPad = 32;
+      ctx.save();
+      ctx.strokeStyle = borderStroke;
+      ctx.lineWidth = 4;
+      roundRectPath(ctx, outerPad, outerPad, W - outerPad * 2, H - outerPad * 2, 26);
+      ctx.stroke();
+
+      ctx.strokeStyle = palette.goldSoft;
+      ctx.lineWidth = 1.5;
+      roundRectPath(ctx, outerPad + 14, outerPad + 14, W - (outerPad + 14) * 2, H - (outerPad + 14) * 2, 20);
+      ctx.stroke();
+
+      drawArabesqueCorner(outerPad + 16, outerPad + 16, 1, 1);
+      drawArabesqueCorner(W - outerPad - 16, outerPad + 16, -1, 1);
+      drawArabesqueCorner(outerPad + 16, H - outerPad - 16, 1, -1);
+      drawArabesqueCorner(W - outerPad - 16, H - outerPad - 16, -1, -1);
+      ctx.restore();
+
+      const box = (x, y, w, h, fill, stroke, radius = 16) => {
+        ctx.save();
+        if (fill) {
+          ctx.fillStyle = fill;
+          roundRectPath(ctx, x, y, w, h, radius);
+          ctx.fill();
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = 1.6;
+          roundRectPath(ctx, x, y, w, h, radius);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      const wrapLines = (text, maxW, fontPx, maxLines = 2) => {
+        const str = String(text || "").trim();
+        if (!str) return [];
+        ctx.save();
+        ctx.font = `bold ${Math.round(fontPx)}px Tahoma, Arial, sans-serif`;
+        if (ctx.measureText(str).width <= maxW || maxLines === 1) {
+          ctx.restore();
+          return [str];
+        }
+        const words = str.split(/\s+/);
+        const lines = [];
+        let cur = "";
+        for (const word of words) {
+          const next = cur ? `${cur} ${word}` : word;
+          if (ctx.measureText(next).width <= maxW || !cur) {
+            cur = next;
+          } else {
+            lines.push(cur);
+            cur = word;
+          }
+        }
+        if (cur) lines.push(cur);
+        ctx.restore();
+        return lines.slice(0, maxLines);
+      };
+
+      const drawTextBlock = (lines, cx, cy, maxW, basePx, minPx, color, weight = "bold", ratio = 1.28) => {
+        const list = (lines || []).map((t) => String(t || "").trim()).filter(Boolean);
+        if (!list.length) return;
         ctx.save();
         ctx.direction = "rtl";
-        ctx.textAlign = align;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
         ctx.fillStyle = color;
-        ctx.shadowColor = "rgba(0, 0, 0, 0.98)";
-        ctx.shadowBlur = Math.max(10, Math.round(W * 0.011));
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = Math.max(2, Math.round(H * 0.0025));
+        ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+        ctx.shadowBlur = 9;
 
         let size = Math.round(basePx);
         const minSize = Math.round(minPx);
+        const fits = (s) => {
+          ctx.font = `${weight} ${s}px Tahoma, Arial, sans-serif`;
+          return list.every((l) => ctx.measureText(l).width <= maxW);
+        };
+        while (size > minSize && !fits(size)) size -= 1;
+
         ctx.font = `${weight} ${size}px Tahoma, Arial, sans-serif`;
-        while (size > minSize && ctx.measureText(str).width > maxBoxW) {
-          size -= 1;
-          ctx.font = `${weight} ${size}px Tahoma, Arial, sans-serif`;
-        }
-        ctx.fillText(str, x, y, maxBoxW);
+        const step = size * ratio;
+        const startY = cy - ((list.length - 1) * step) / 2;
+        list.forEach((line, i) => {
+          ctx.fillText(line, cx, startY + i * step, maxW);
+        });
         ctx.restore();
       };
 
-      const drawSlotText = (slotKey, fallbackSlot, text, baseRatio, minRatio, color, weight = "bold", align = "center") => {
-        const slot = tpl?.slots?.[slotKey] || fallbackSlot;
-        const cx = W * slot.x;
-        const cy = H * slot.y;
-        const boxW = W * slot.w;
-        const boxH = H * (slot.h || 0.06);
+      const contentX = 88;
+      const contentW = W - contentX * 2;
+      const cx = W * 0.5;
 
-        ctx.save();
-        if (slot.pill) {
-          ctx.fillStyle = slot.pillFill || "rgba(4, 20, 14, 0.72)";
-          drawRoundedRect(ctx, cx - boxW / 2, cy - boxH * 0.68, boxW, boxH, boxH / 2);
-          ctx.fill();
-          ctx.strokeStyle = slot.pillStroke || "rgba(242, 207, 120, 0.35)";
-          ctx.lineWidth = 1.2;
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        drawRoundedRect(ctx, cx - boxW / 2 - 4, cy - boxH * 0.85, boxW + 8, boxH * 1.25, 12);
-        ctx.clip();
-        fitText(text, cx, cy, boxW, H * baseRatio, H * minRatio, color, weight, align);
-        ctx.restore();
-      };
+      const orgW = Math.min(contentW * 0.58, 640);
+      box(cx - orgW / 2, 64, orgW, 54, palette.panel, borderStroke, 999);
+      drawTextBlock([orgLabel], cx, 91, orgW - 40, 30, 22, palette.accentText, "bold", 1.1);
 
-      if (bgImg) {
-        ctx.drawImage(bgImg, 0, 0, W, H);
-        const alpha = typeof tpl?.overlayAlpha === "number" ? tpl.overlayAlpha : 0.08;
-        ctx.fillStyle = `rgba(2, 12, 8, ${alpha})`;
-        ctx.fillRect(0, 0, W, H);
+      const titleText = khatmaMode ? "ختم القرآن الكريم كاملاً" : `إتمام ومراجعة ${recordOrdinal}`;
+      drawTextBlock([titleText], cx, 164, contentW, 62, 40, palette.textMain, "bold", 1.15);
+      drawDivider(204, 620);
 
-        const archSafeW = tpl?.archSafeWidthRatio ?? 0.34;
-        const titleSafeW = tpl?.titleSafeWidthRatio ?? 0.40;
-        const nameSafeW = tpl?.nameSafeWidthRatio ?? 0.25;
+      box(contentX, 220, contentW, 102, palette.panel, borderStroke, 18);
+      drawTextBlock([`هنيئاً للطالب: ${studentName}`], cx, 272, contentW - 56, 52, 34, palette.textMain, "bold", 1.15);
 
-        drawSlotText(
-          "org",
-          { x: 0.50, y: 0.298, w: 0.17, h: 0.048 },
-          orgLabel,
-          0.027,
-          0.018,
-          accentColor,
-          "bold"
-        );
+      const bodyY = 340;
+      const bodyH = 284;
+      box(contentX, bodyY, contentW, bodyH, palette.panelSoft, palette.goldSoft, 18);
 
-        const titleText = khatmaMode
-          ? "بطاقة ختم القرآن الكريم كاملاً"
-          : `بطاقة إتمام ومراجعة الجزء (${juzNum})`;
-        drawSlotText(
-          "title",
-          { x: 0.50, y: 0.404, w: titleSafeW, h: 0.075 },
-          titleText,
-          0.046,
-          0.030,
-          "#fff9e6",
-          "bold"
-        );
+      const sheikhText = khatmaMode
+        ? `تم اعتماد ختم القرآن الكريم بإشراف: الشيخ ${resolvedSheikh}`
+        : `تم اعتماد إتمام الحفظ والمراجعة (${recordOrdinal}) بإشراف: الشيخ ${resolvedSheikh}`;
+      const metaText = khatmaMode
+        ? "إتمام المصحف كاملاً (30 / 30 جزءاً)"
+        : `المحفوظ المعتمد: ${recordLabel} • ${count} من 30 جزءاً`;
+      const duaText = khatmaMode
+        ? "بارك الله فيك وجعله حجة لك لا عليك، وزادك من فضله علماً وعملاً"
+        : "ثبّتك الله وزادك علماً وعملاً، وعقبال إتمام القرآن الكريم كاملاً";
 
-        drawSlotText(
-          "name",
-          { x: 0.50, y: 0.514, w: nameSafeW, h: 0.072, pill: true },
-          `هنيئاً للطالب: ${studentName}`,
-          0.036,
-          0.023,
-          nameColor,
-          "bold"
-        );
+      const items = [
+        { lines: wrapLines(sheikhText, contentW - 76, 33, 2), base: 33, min: 24, color: palette.textSub, weight: "bold" },
+        { lines: wrapLines(metaText, contentW - 76, 29, 2), base: 29, min: 22, color: palette.accentText, weight: "bold" },
+        ...(cleanNote ? [{ lines: wrapLines(`«${cleanNote}»`, contentW - 96, 28, 2), base: 28, min: 21, color: palette.noteColor, weight: "normal" }] : []),
+        { lines: wrapLines(duaText, contentW - 76, 29, 2), base: 29, min: 22, color: palette.textSub, weight: "normal" }
+      ];
 
-        const sheikhLine = khatmaMode
-          ? `تم اعتماد ختم القرآن الكريم بإشراف: الشيخ ${resolvedSheikh}`
-          : `تم اعتماد إتمام الحفظ والمراجعة بإشراف: الشيخ ${resolvedSheikh}`;
-        drawSlotText(
-          "sheikh",
-          { x: 0.50, y: 0.598, w: archSafeW + 0.09, h: 0.055 },
-          sheikhLine,
-          0.029,
-          0.020,
-          "#f8fafc",
-          "normal"
-        );
+      const rowH = (bodyH - 22) / items.length;
+      items.forEach((item, idx) => {
+        const iy = bodyY + rowH * (idx + 0.5);
+        drawTextBlock(item.lines, cx, iy, contentW - 60, item.base, item.min, item.color, item.weight, 1.24);
+      });
 
-        const listLabel = completedJuzList.length
-          ? `الأجزاء المكتملة: ${completedJuzList.join("، ")}  •  `
-          : "";
-        const badgeText = khatmaMode
-          ? "إتمام الجزء الثلاثين والمصحف كاملاً (30 / 30 جزءاً)"
-          : `${listLabel}المحفوظ المعتمد: ${count} من 30 جزءاً`;
-        drawSlotText(
-          "meta",
-          { x: 0.50, y: 0.656, w: archSafeW + 0.07, h: 0.048 },
-          badgeText,
-          0.023,
-          0.016,
-          accentColor,
-          "bold"
-        );
+      const barW = contentW - 140;
+      const barX = cx - barW / 2;
+      const barY = bodyY + bodyH - 16;
+      const ratio = khatmaMode ? 1 : count / 30;
+      box(barX, barY, barW, 6, "rgba(255, 255, 255, 0.12)", null, 999);
+      box(barX, barY, barW * ratio, 6, borderStroke, null, 999);
 
-        if (String(note || "").trim()) {
-          drawSlotText(
-            "note",
-            { x: 0.50, y: 0.702, w: archSafeW, h: 0.046 },
-            `«${String(note).trim().slice(0, 95)}»`,
-            0.023,
-            0.016,
-            "#ffe89e",
-            "normal"
-          );
-        }
+      const footY = 642;
+      const footH = 92;
+      const gap = 20;
+      const colW = (contentW - gap * 2) / 3;
 
-        const duaText = khatmaMode
-          ? "بارك الله فيك وجعله حجة لك لا عليك، وزادك من فضله علماً وعملاً"
-          : "ثبّتك الله وزادك علماً وعملاً، وعقبال إتمام القرآن الكريم كاملاً";
-        drawSlotText(
-          "dua",
-          { x: 0.50, y: 0.760, w: archSafeW + 0.09, h: 0.050 },
-          duaText,
-          0.024,
-          0.017,
-          "#e2e8f0",
-          "normal"
-        );
+      box(contentX, footY, colW, footH, palette.panel, palette.goldSoft, 16);
+      drawTextBlock([juzLabel], contentX + colW / 2, footY + footH / 2, colW - 24, 33, 24, palette.accentText, "bold", 1.1);
 
-        drawSlotText(
-          "juzTag",
-          { x: 0.805, y: 0.856, w: 0.095, h: 0.048 },
-          khatmaMode ? "ختمة مباركة" : `الجزء (${juzNum})`,
-          0.022,
-          0.016,
-          accentColor,
-          "bold",
-          "center"
-        );
+      const midX = contentX + colW + gap;
+      box(midX, footY, colW, footH, "rgba(243, 213, 134, 0.14)", borderStroke, 16);
 
-        const showGrid =
-          new URLSearchParams(location.search).get("calib") === "1" ||
-          Boolean(window.__CERT_CALIB);
-        if (showGrid) {
-          ctx.save();
-          ctx.strokeStyle = "rgba(255, 215, 0, 0.35)";
-          ctx.fillStyle = "rgba(255, 235, 120, 0.9)";
-          ctx.font = "bold 14px monospace";
-          for (let gx = 0; gx <= W; gx += 100) {
-            ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
-            ctx.fillText(String(gx), gx + 4, 18);
-          }
-          for (let gy = 0; gy <= H; gy += 100) {
-            ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
-            ctx.fillText(String(gy), 6, gy - 4);
-          }
-          ctx.restore();
-        }
-      } else {
-        const goldGrad = ctx.createLinearGradient(0, 0, W, H);
-        goldGrad.addColorStop(0, "#f8e39c");
-        goldGrad.addColorStop(0.5, "#d8ac48");
-        goldGrad.addColorStop(1, "#9a6e1c");
+      const badgeR = 17;
+      const badgeX = midX + colW - 34;
+      const badgeY = footY + footH / 2;
+      drawOctagram(badgeX, badgeY, badgeR, badgeR * 0.66, palette.accentText, "rgba(243, 213, 134, 0.22)");
 
-        const bg = ctx.createRadialGradient(W * 0.5, H * 0.22, 60, W * 0.5, H * 0.55, W * 0.85);
-        bg.addColorStop(0, khatmaMode ? "#5b1d2e" : "#14573e");
-        bg.addColorStop(0.58, khatmaMode ? "#260b14" : "#07261c");
-        bg.addColorStop(1, "#020d09");
-        ctx.fillStyle = bg;
-        ctx.fillRect(0, 0, W, H);
+      const midTextW = colW - 86;
+      const midTextX = midX + midTextW / 2 + 16;
+      drawTextBlock([`اعتماد: الشيخ ${resolvedSheikh}`], midTextX, badgeY, midTextW, 28, 20, palette.textMain, "bold", 1.1);
 
-        drawIslamicLattice(ctx, 44, 44, W - 88, H - 88);
-        ctx.strokeStyle = goldGrad;
-        ctx.lineWidth = 4;
-        drawRoundedRect(ctx, 34, 34, W - 68, H - 68, 26);
-        ctx.stroke();
-
-        fitText(orgLabel, W * 0.5, H * 0.158, W * 0.45, H * 0.032, H * 0.022, accentColor, "bold");
-        fitText(
-          khatmaMode ? "بطاقة ختم القرآن الكريم كاملاً" : `بطاقة إتمام ومراجعة الجزء (${juzNum})`,
-          W * 0.5,
-          H * 0.275,
-          W * 0.82,
-          H * 0.068,
-          H * 0.042,
-          "#fff9e6",
-          "bold"
-        );
-        fitText(`هنيئاً للطالب: ${studentName}`, W * 0.5, H * 0.512, W * 0.65, H * 0.058, H * 0.036, nameColor, "bold");
-        drawRoyalSeal(ctx, W - 205, 678, resolvedSheikh, khatmaMode);
-        fitText(`ختم الاعتماد: ${resolvedSheikh}`, 330, H * 0.871, 320, H * 0.028, H * 0.02, accentColor, "bold");
-      }
+      const rightX = midX + colW + gap;
+      box(rightX, footY, colW, footH, palette.panel, palette.goldSoft, 16);
+      drawTextBlock([eCardLabel], rightX + colW / 2, footY + footH / 2, colW - 24, 26, 18, palette.accentText, "bold", 1.1);
 
       return canvas.toDataURL("image/png");
     };
@@ -25773,9 +25853,7 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
         if (!dataUrl) return;
         const a = document.createElement("a");
         a.href = dataUrl;
-        a.download = isKhatma
-          ? `khatma-quran-30-${safeFileId}.png`
-          : `juz-${targetJuz}-${safeFileId}.png`;
+        a.download = isKhatma ? `khatma-quran-30-${safeFileId}.png` : `juz-${targetJuz}-${safeFileId}.png`;
         a.click();
       });
 
@@ -25788,21 +25866,9 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
 
         if (typeof window.approveReviewAndDispatchCard === "function") {
           await window.approveReviewAndDispatchCard({
-            student,
-            submission,
-            juzNumber: targetJuz,
-            completedJuzCount,
-            completedJuzList,
-            isKhatma,
-            sheikhName: resolvedSheikh,
-            mahdaraName: resolvedMahdara,
-            note,
-            certificateDataUrl,
-            sendWhatsapp,
-            sendEmail,
-            forceResend,
-            onApproveReview,
-            onSendEmailApi
+            student, submission, juzNumber: targetJuz, completedJuzCount, completedJuzList, isKhatma,
+            sheikhName: resolvedSheikh, mahdaraName: resolvedMahdara, note, certificateDataUrl,
+            sendWhatsapp, sendEmail, forceResend, onApproveReview, onSendEmailApi
           });
         } else if (typeof onApproveReview === "function") {
           await onApproveReview({ note, certificateDataUrl, sendWhatsapp, sendEmail, forceResend });
@@ -25866,10 +25932,7 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     }
 
     function normalizeMatchText(str) {
-      return String(str || "")
-        .replace(/[–—−]/g, "-")
-        .replace(/\s+/g, " ")
-        .trim();
+      return String(str || "").replace(/[–—−]/g, "-").replace(/\s+/g, " ").trim();
     }
 
     function extractRangeFromCardText(text) {
@@ -25948,15 +26011,8 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
           const cardText = normalizeMatchText(card?.innerText || card?.textContent || "");
           const cardRange = extractRangeFromCardText(cardText);
           const sub = Array.isArray(subs) ? findSubmissionForCard(btn, card, subs) : null;
-
-          const student = sub && Array.isArray(students)
-            ? students.find((st) => st && st.id === sub.studentId)
-            : null;
-
-          const check = sub
-            ? canIssueJuzCertificate(student, sub, extractJuzNumberFromSubmission(sub))
-            : { ok: false, juz: 0 };
-
+          const student = sub && Array.isArray(students) ? students.find((st) => st && st.id === sub.studentId) : null;
+          const check = sub ? canIssueJuzCertificate(student, sub, extractJuzNumberFromSubmission(sub)) : { ok: false, juz: 0 };
           const maxLinear = Math.max(sub ? getSubMaxLinearAyah(sub) : -1, cardRange.maxLinear);
           const studentKey = student?.id || sub?.studentId || "default_student";
 
@@ -25965,18 +26021,10 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
 
         const winnerByStudent = new Map();
         for (const item of items) {
-          const isQualified = item.sub
-            ? Boolean(item.check?.ok)
-            : /معتمد/.test(item.card?.innerText || "");
-
+          const isQualified = item.sub ? Boolean(item.check?.ok) : /معتمد/.test(item.card?.innerText || "");
           if (!isQualified) continue;
-
           const prev = winnerByStudent.get(item.studentKey);
-          const isBetter =
-            !prev ||
-            item.maxLinear > prev.maxLinear ||
-            (item.maxLinear === prev.maxLinear && item.idx > prev.idx);
-
+          const isBetter = !prev || item.maxLinear > prev.maxLinear || (item.maxLinear === prev.maxLinear && item.idx > prev.idx);
           if (isBetter) winnerByStudent.set(item.studentKey, item);
         }
 
@@ -25996,14 +26044,10 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
 
           const juzNum = check?.juz || 1;
           const studentId = student?.id || sub?.studentId || student?.name || "student";
-          const alreadySent =
-            typeof window.wasJuzCertificateSent === "function" &&
-            window.wasJuzCertificateSent(studentId, juzNum);
+          const alreadySent = typeof window.wasJuzCertificateSent === "function" && window.wasJuzCertificateSent(studentId, juzNum);
 
           ensureSentBadge(card, btn, alreadySent);
-          btn.title = alreadySent
-            ? `تم إرسال بطاقة الجزء ${juzNum} سابقاً`
-            : `فتح بطاقة الجزء ${juzNum}`;
+          btn.title = alreadySent ? `تم إرسال بطاقة الجزء ${juzNum} سابقاً` : `فتح بطاقة الجزء ${juzNum}`;
         }
       } finally {
         isSyncingCertButtons = false;
@@ -26030,6 +26074,45 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
       });
     }
   })();
+</script>
+<script>
+(() => {
+  const syncResetButtonState = () => {
+    const btn = document.getElementById('btnReset');
+    if (!btn) return;
+    btn.disabled = false;
+    btn.removeAttribute('disabled');
+    btn.setAttribute('aria-disabled', 'false');
+    btn.style.pointerEvents = '';
+    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+    btn.title = 'إعادة ضبط البيانات المحلية';
+  };
+
+  window.getMahdharaResetStatus = () => ({ allowed: true, reason: 'open_for_all' });
+  window.canResetLocalData = () => true;
+  window.guardMahdharaReset = () => true;
+  window.setMahdharaResetBySupervisor = syncResetButtonState;
+  window.syncResetButtonState = syncResetButtonState;
+
+  syncResetButtonState();
+  window.addEventListener('DOMContentLoaded', syncResetButtonState, { once: true });
+  window.addEventListener('load', syncResetButtonState, { once: true });
+  window.addEventListener('storage', syncResetButtonState);
+  window.addEventListener('mahdhara:live-student-swap', syncResetButtonState);
+  setTimeout(syncResetButtonState, 400);
+
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('#btnReset');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    syncResetButtonState();
+    if (window.__resetDrawerLock) return;
+    window.__resetDrawerLock = true;
+    setTimeout(() => { window.__resetDrawerLock = false; }, 300);
+    if (typeof window.resetDataDrawer === 'function') window.resetDataDrawer();
+  }, true);
+})();
 </script>
 </body>
 </html>
