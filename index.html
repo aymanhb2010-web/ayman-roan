@@ -13043,9 +13043,9 @@ ${window.location.href}`;
         <div>
             <div class="smart-title-glow-rose inline-block mb-1">
                 <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5">
-                    <h3 class="font-black text-sm sm:text-base md:text-lg text-rose-400 flex items-center gap-2 whitespace-nowrap">
-                        <span>⚠️</span> 6. سجل أخطاء المراجعة والآيات المحتاجة للتكرار
-                    </h3>
+                    <h3 class="font-black text-xs sm:text-base md:text-lg text-rose-400 flex items-center gap-2 leading-snug">
+    <span>⚠️</span> 6. سجل أخطاء المراجعة والآيات المحتاجة للتكرار
+</h3>
                 </div>
             </div>
             <p class="text-xs text-slate-400 mt-1">يُحدّث تلقائياً عند تسجيل خطأ أثناء المراجعة، ويُبرز الآيات التي تجاوزت حد التكرار</p>
@@ -13099,12 +13099,13 @@ ${window.location.href}`;
     </div>
 </section>
 
-<section id="smartSecSync" class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 shadow-xl space-y-4">
-                    <div class="border-b border-slate-800 pb-3">
-                        <div class="smart-title-glow-amber inline-block mb-1">
-                            <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5">
-                                <h3 class="font-black text-base md:text-lg text-amber-400 flex items-center gap-2">
-                                    <span>🔐</span> 4. كود المزامنة السريع (6 أرقام)
+<section id="smartSecSync" class="bg-slate-900 border border-amber-500/30 rounded-2xl p-5 shadow-xl space-y-4 max-w-full overflow-hidden">
+                    <div class="border-b border-slate-800 pb-3 min-w-0">
+                        <div class="smart-title-glow-amber inline-block max-w-full mb-1">
+                            <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5 max-w-full">
+                                <h3 class="font-black text-sm sm:text-base md:text-lg text-amber-400 flex items-center gap-2 leading-snug">
+                                    <span class="shrink-0">🔐</span>
+                                    <span>4. كود المزامنة السريع (6 أرقام)</span>
                                 </h3>
                             </div>
                         </div>
@@ -13132,8 +13133,8 @@ ${window.location.href}`;
                         <!-- استرداد الرمز -->
                         <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-4 space-y-3">
                             <h4 class="text-sm font-bold text-cyan-400">📥 استرداد البيانات من جهاز آخر</h4>
-                            <div class="flex items-center gap-2">
-                                <input type="text" id="redeemSyncCodeInput" maxlength="6" inputmode="numeric" dir="ltr" onkeydown="if(event.key==='Enter') redeemQuickSyncCode()" placeholder="أدخل الرمز (6 أرقام)..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-amber-300 font-black tracking-widest text-sm focus:outline-none focus:border-cyan-500" aria-label="رمز المزامنة">
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                <input type="text" id="redeemSyncCodeInput" maxlength="6" inputmode="numeric" dir="ltr" onkeydown="if(event.key==='Enter') redeemQuickSyncCode()" placeholder="أدخل الرمز (6 أرقام)..." class="flex-1 min-w-0 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2.5 text-center text-amber-300 font-black tracking-widest text-sm focus:outline-none focus:border-cyan-500" aria-label="رمز المزامنة">
                                 <button onclick="redeemQuickSyncCode()" id="btnRedeemSyncCode" class="bg-cyan-600 hover:bg-cyan-500 text-white font-black text-xs py-2.5 px-4 rounded-xl shadow transition shrink-0">
                                     استرداد وحذف الكود
                                 </button>
