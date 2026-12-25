@@ -7482,8 +7482,8 @@ function getActiveEntriesList() {
         <span class="${isKhatmExceeded ? 'text-amber-400 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'text-[#D8D3C8]'}">سورة ${surahName}</span>
         ${isKhatmExceeded ? `<span class="text-xs bg-amber-500 text-slate-950 px-2.5 py-0.5 rounded-full font-extrabold shadow animate-pulse">⭐ إنجاز ختم القرآن!</span>` : ''}
     </h4>
-    <p class="text-xs ${isKhatmExceeded ? 'text-amber-300/90' : 'text-slate-400'} mt-1">
-        إجمالي المكتمل: <strong class="${isKhatmExceeded ? 'text-amber-400 font-bold' : 'text-emerald-400'}">${formatLargeNumber(completedVerses)} آية</strong> ( <bdi>${formattedSurahPct}% من إجمالي القرآن ${formatLargeNumber(6236)} آية</bdi> )
+    <p class="text-xs text-slate-400 mt-1">
+        إجمالي المكتمل: <strong class="${isKhatmExceeded ? 'text-amber-400 font-bold' : 'text-emerald-400'}">${formatLargeNumber(completedVerses)} آية</strong> (${formattedSurahPct}% من إجمالي القرآن ${formatLargeNumber(6236)} آية)
     </p>
     ${!isKhatmExceeded ? `<p class="text-[11px] text-indigo-400 mt-0.5 font-semibold">🎯 يتبقى لك ${formatLargeNumber(versesRemaining)} آية لتكمل ما يعادل ختمة قرآن كاملة!</p>` : `<p class="text-[11px] text-amber-400 mt-0.5 font-bold">✨ مبارك! لقد أتممت ما يعادل ختم القرآن وزيادة في هذه السورة.</p>`}
     
