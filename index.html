@@ -7506,8 +7506,8 @@ function getActiveEntriesList() {
     <p class="font-semibold text-slate-200 text-right">
         📊 مقارنة تفصيلية لسورة ${surahName} (${sObj.total} آية):
     </p>
-    <p class="text-right">• الحفظ المسجل: <strong class="text-indigo-400">${formatLargeNumber(stats.hifzVerses)} آية</strong> (${isHifzComplete ? 'مكتمل ✅' : 'غير مكتمل'}) — ${formatLargeNumber(hifzRepeats)} ${hifzRepeats === 1 ? 'تكرار' : 'تكرارات'} (${formatLargeNumber(stats.hifzCount)} ${stats.hifzCount === 1 ? 'سجل' : 'سجلات'}).</p>
-    <p class="text-right">• المراجعة المسجلة: <strong class="text-emerald-400">${formatLargeNumber(stats.reviewVerses)} آية</strong> (${isReviewComplete ? 'مكتمل ✅' : 'غير مكتمل'}) — ${formatLargeNumber(reviewRepeats)} ${reviewRepeats === 1 ? 'تكرار' : 'تكرارات'} (${formatLargeNumber(stats.reviewCount)} ${stats.reviewCount === 1 ? 'سجل' : 'سجلات'}).</p>
+    <p class="text-right">• الحفظ المسجل: <strong class="text-indigo-400">${formatLargeNumber(stats.hifzVerses)} آية</strong> (${isHifzComplete ? 'مكتمل ✅' : 'غير مكتمل'}) — ${formatLargeNumber(hifzRepeats)} ${repeatLabel(hifzRepeats)} (${formatLargeNumber(stats.hifzCount)} ${recordLabel(stats.hifzCount)}).</p>
+    <p class="text-right">• المراجعة المسجلة: <strong class="text-emerald-400">${formatLargeNumber(stats.reviewVerses)} آية</strong> (${isReviewComplete ? 'مكتمل ✅' : 'غير مكتمل'}) — ${formatLargeNumber(reviewRepeats)} ${repeatLabel(reviewRepeats)} (${formatLargeNumber(stats.reviewCount)} ${recordLabel(stats.reviewCount)}).</p>
     <p class="text-right">• إجمالي الآيات المحتسبة للبطاقة: <strong>${formatLargeNumber(completedVerses)} آية</strong> (${formattedSurahPct}% من ${formatLargeNumber(6236)} آية).</p>
     ${isKhatmExceeded ? `<div class="bg-amber-950/40 p-3 rounded-xl border border-amber-400/40 text-amber-300 font-bold text-right">👑 شكر وتقدير: لقد أتممت بفضل الله ما يغطي ختم القرآن كاملاً في هذه السورة المباركة. استمر في مضاعفة الأجر!</div>` : `<div class="bg-emerald-950/40 p-3 rounded-xl border border-emerald-500/30 text-emerald-300 font-bold text-right">💪 واصل التميز! أنت تقترب بخطى ثابتة من ختم ما يعادل القرآن كاملاً. نسأل الله أن يتقبل عملك.</div>`}
     <div class="text-center pt-1">
@@ -7661,14 +7661,43 @@ function getActiveEntriesList() {
             }
         }
 
-function formatArabicCount(count, singular, dual, fewPlural, manySingular) {
-    const n = Math.abs(Number(count) || 0);
-    if (n === 0) return `0 ${singular}`;
-    if (n === 1) return `1 ${singular}`;
-    if (n === 2) return dual || `2 ${singular}`;
-    if (n >= 3 && n <= 10) return `${n} ${fewPlural}`;
-    return `${n} ${manySingular || singular}`;
+
+function formatArabicNoun(count, { singular, dual, plural3to10, singularAccusative, hundredOrMore }) {
+  const n = Math.abs(Number(count));
+  if (!Number.isFinite(n)) return singularAccusative || plural3to10;
+
+  if (!Number.isInteger(n)) {
+    return singularAccusative || singular;
+  }
+
+  const mod100 = n % 100;
+
+  if (n === 0) return plural3to10 || singularAccusative;
+  if (mod100 === 1) return singular;
+  if (mod100 === 2) return dual || singular;
+  if (mod100 >= 3 && mod100 <= 10) return plural3to10;
+  if (mod100 >= 11 && mod100 <= 99) return singularAccusative;
+
+  return hundredOrMore || singular;
 }
+
+const repeatLabel = (n) =>
+  formatArabicNoun(n, {
+    singular: 'تكرار',
+    dual: 'تكراران',
+    plural3to10: 'تكرارات',
+    singularAccusative: 'تكرارًا',
+    hundredOrMore: 'تكرار',
+  });
+
+const recordLabel = (n) =>
+  formatArabicNoun(n, {
+    singular: 'سجل',
+    dual: 'سجلان',
+    plural3to10: 'سجلات',
+    singularAccusative: 'سجلًا',
+    hundredOrMore: 'سجل',
+  });
 
 function getArabicDayUnit(count) {
     const n = Math.abs(Number(count) || 0);
