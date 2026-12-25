@@ -7660,8 +7660,16 @@ function getActiveEntriesList() {
                 console.error('Error generating prayer card:', err);
             }
         }
+        
 
-
+function formatArabicCount(count, singular, dual, fewPlural, manySingular) {
+    const n = Math.abs(Number(count) || 0);
+    if (n === 0) return `0 ${singular}`;
+    if (n === 1) return `1 ${singular}`;
+    if (n === 2) return dual || `2 ${singular}`;
+    if (n >= 3 && n <= 10) return `${n} ${fewPlural}`;
+    return `${n} ${manySingular || singular}`;
+}
 function formatArabicNoun(count, { singular, dual, plural3to10, singularAccusative, hundredOrMore }) {
   const n = Math.abs(Number(count));
   if (!Number.isFinite(n)) return singularAccusative || plural3to10;
@@ -7698,7 +7706,7 @@ const recordLabel = (n) =>
     singularAccusative: 'سجلًا',
     hundredOrMore: 'سجل',
   });
-
+  
 function getArabicDayUnit(count) {
     const n = Math.abs(Number(count) || 0);
     if (n >= 3 && n <= 10) return 'أيام';
