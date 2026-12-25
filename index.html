@@ -14826,29 +14826,33 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 `;
             } else {
                 const itemsHtml = assignedTasks.map((item) => {
-                    const accPhrase = formatArabicDaysCountOnly(item.accumulatedDays);
-                    const totalColor = getTaskTotalColorClass(item);
-                    const coveredToday = Boolean(item.doneToday) || Number(item.coveredVersesToday || 0) > 0;
-                    const tag = item.hasAccumulated
-                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-950 text-red-300 border border-red-500/60">متراكم (<bdi>${accPhrase}</bdi>)</span>`
-                        : coveredToday
-                            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60">تم اليوم</span>`
-                            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">${orderMode === 'random' ? 'عشوائي' : 'مهمة اليوم'}</span>`;
+    const accPhrase = formatArabicDaysCountOnly(item.accumulatedDays);
+    const totalColor = getTaskTotalColorClass(item);
+    const coveredToday = Boolean(item.doneToday) || Number(item.coveredVersesToday || 0) > 0;
+    const tag = item.hasAccumulated
+        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-950 text-red-300 border border-red-500/60 whitespace-nowrap shrink-0">متراكم (<bdi>${accPhrase}</bdi>)</span>`
+        : coveredToday
+            ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60 whitespace-nowrap shrink-0">تم اليوم</span>`
+            : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40 whitespace-nowrap shrink-0">${orderMode === 'random' ? 'عشوائي' : 'مهمة اليوم'}</span>`;
 
-                    return `
-                        <div class="w-full bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-center flex-wrap gap-2 text-xs text-center">
-                            <span class="font-black text-white">${item.surah.num}. ${item.surah.name}</span>
-                            <span class="text-cyan-300 font-semibold">آية <bdi>${item.nextUnreviewedVerse}</bdi> ← <bdi>${item.requiredEndVerse}</bdi> <span class="${totalColor}">(<bdi>${item.remainingVersesInPlan}</bdi> آية)</span></span>
-                            ${tag}
-                            <button
-                                type="button"
-                                onclick="navigateToTiwalSurah('${escapeHtmlAttr(item.surah.name)}', ${item.nextUnreviewedVerse}, ${item.requiredEndVerse})"
-                                class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-900/80 transition shrink-0"
-                                title="الانتقال إلى السورة والآية في المصحف"
-                            >↗️ انتقال</button>
-                        </div>
-                    `;
-                }).join('');
+    return `
+        <div class="w-full bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2 flex flex-col md:flex-row items-center md:justify-between gap-1.5 md:gap-3 text-xs text-center md:text-right">
+            <div class="min-w-0 leading-snug">
+                <span class="font-black text-white">${item.surah.num}. ${item.surah.name}</span>
+                <span class="text-cyan-300 font-semibold mr-1.5 whitespace-nowrap">آية <bdi>${item.nextUnreviewedVerse}</bdi> ← <bdi>${item.requiredEndVerse}</bdi> <span class="${totalColor}">(<bdi>${item.remainingVersesInPlan}</bdi> آية)</span></span>
+            </div>
+            <div class="flex items-center justify-center gap-1.5 shrink-0">
+                ${tag}
+                <button
+                    type="button"
+                    onclick="navigateToTiwalSurah('${escapeHtmlAttr(item.surah.name)}', ${item.nextUnreviewedVerse}, ${item.requiredEndVerse})"
+                    class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-900/80 transition whitespace-nowrap shrink-0"
+                    title="الانتقال إلى السورة والآية في المصحف"
+                >↗️ انتقال</button>
+            </div>
+        </div>
+    `;
+}).join('');
 
                 planBox.innerHTML = `
                     <div class="w-full flex flex-col items-center justify-center text-center gap-1 text-xs border-b border-slate-800/80 pb-2">
