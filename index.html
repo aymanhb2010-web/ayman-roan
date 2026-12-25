@@ -7502,13 +7502,13 @@ function getActiveEntriesList() {
                                     <span class="expand-hint text-[11px] font-bold ${isKhatmExceeded ? 'text-amber-400' : 'text-emerald-400'} hover:underline">▼ للتفاصيل</span>
                                 </div>
                             </div>
-                            <div class="card-expanded-view hidden pt-4 mt-3 border-t ${isKhatmExceeded ? 'border-amber-500/30' : 'border-slate-800'} space-y-3 text-xs leading-relaxed text-slate-300">
+                            <div class="card-expanded-view hidden pt-4 mt-3 border-t ${isKhatmExceeded ? 'border-amber-500/30' : 'border-slate-800'} space-y-3 text-xs leading-relaxed text-slate-300" dir="rtl">
     <p class="font-semibold text-slate-200 text-right">
-        📊 مقارنة تفصيلية لسورة ${surahName} (${sObj.total} آية):
+        📊 مقارنة تفصيلية لسورة ${surahName} ( <bdi>${sObj.total} آية</bdi> ):
     </p>
-    <p class="text-right">• الحفظ المسجل: <strong class="text-indigo-400">${formatLargeNumber(stats.hifzVerses)} آية</strong> (${isHifzComplete ? 'مكتمل ✅' : 'غير مكتمل'}) — ${formatLargeNumber(hifzRepeats)} ${repeatLabel(hifzRepeats)} (${formatLargeNumber(stats.hifzCount)} ${recordLabel(stats.hifzCount)}).</p>
-    <p class="text-right">• المراجعة المسجلة: <strong class="text-emerald-400">${formatLargeNumber(stats.reviewVerses)} آية</strong> (${isReviewComplete ? 'مكتمل ✅' : 'غير مكتمل'}) — ${formatLargeNumber(reviewRepeats)} ${repeatLabel(reviewRepeats)} (${formatLargeNumber(stats.reviewCount)} ${recordLabel(stats.reviewCount)}).</p>
-    <p class="text-right">• إجمالي الآيات المحتسبة للبطاقة: <strong>${formatLargeNumber(completedVerses)} آية</strong> (${formattedSurahPct}% من ${formatLargeNumber(6236)} آية).</p>
+    <p class="text-right">• الحفظ المسجل: <strong class="text-indigo-400"><bdi>${formatLargeNumber(stats.hifzVerses)} آية</bdi></strong> ( ${isHifzComplete ? 'مكتمل ✅' : 'غير مكتمل'} ) — <bdi>${formatLargeNumber(hifzRepeats)} ${repeatLabel(hifzRepeats)}</bdi> ( <bdi>${formatLargeNumber(stats.hifzCount)} ${recordLabel(stats.hifzCount)}</bdi> ).</p>
+    <p class="text-right">• المراجعة المسجلة: <strong class="text-emerald-400"><bdi>${formatLargeNumber(stats.reviewVerses)} آية</bdi></strong> ( ${isReviewComplete ? 'مكتمل ✅' : 'غير مكتمل'} ) — <bdi>${formatLargeNumber(reviewRepeats)} ${repeatLabel(reviewRepeats)}</bdi> ( <bdi>${formatLargeNumber(stats.reviewCount)} ${recordLabel(stats.reviewCount)}</bdi> ).</p>
+    <p class="text-right">• إجمالي الآيات المحتسبة للبطاقة: <strong><bdi>${formatLargeNumber(completedVerses)} آية</bdi></strong> ( <bdi>${formattedSurahPct}% من ${formatLargeNumber(6236)} آية</bdi> ).</p>
     ${isKhatmExceeded ? `<div class="bg-amber-950/40 p-3 rounded-xl border border-amber-400/40 text-amber-300 font-bold text-right">👑 شكر وتقدير: لقد أتممت بفضل الله ما يغطي ختم القرآن كاملاً في هذه السورة المباركة. استمر في مضاعفة الأجر!</div>` : `<div class="bg-emerald-950/40 p-3 rounded-xl border border-emerald-500/30 text-emerald-300 font-bold text-right">💪 واصل التميز! أنت تقترب بخطى ثابتة من ختم ما يعادل القرآن كاملاً. نسأل الله أن يتقبل عملك.</div>`}
     <div class="text-center pt-1">
         <span class="expand-hint text-[11px] font-bold ${isKhatmExceeded ? 'text-amber-400' : 'text-emerald-400'} hover:underline">▲ إخفاء التفاصيل</span>
@@ -7706,7 +7706,7 @@ const recordLabel = (n) =>
     singularAccusative: 'سجلًا',
     hundredOrMore: 'سجل',
   });
-  
+
 function getArabicDayUnit(count) {
     const n = Math.abs(Number(count) || 0);
     if (n >= 3 && n <= 10) return 'أيام';
