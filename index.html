@@ -14855,14 +14855,14 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 }).join('');
 
                 planBox.innerHTML = `
-    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;border-bottom:1px solid rgba(30,41,59,0.8);padding-bottom:8px;gap:4px;">
-        <span class="font-black text-cyan-300 text-xs" style="text-align:center;width:100%;">🎯 مهام اليوم الوقائية (${orderMode === 'random' ? 'توزيع عشوائي للمقاطع' : 'تُحدّث تلقائياً من سجل الإنجازات'})</span>
-        <span class="text-[11px] text-slate-400" style="display:block;width:100%;text-align:center;margin:0 auto;">مهلة التوزيع: ${thresholdPhrase}</span>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 justify-items-center">
-        ${itemsHtml}
-    </div>
-`;
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-800/80 pb-2">
+                        <span class="font-black text-cyan-300">🎯 مهام اليوم الوقائية (${orderMode === 'random' ? 'توزيع عشوائي للمقاطع' : 'تُحدّث تلقائياً من سجل الإنجازات'})</span>
+                        <span class="text-[11px] text-slate-400">مهلة التوزيع: ${thresholdPhrase}</span>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        ${itemsHtml}
+                    </div>
+                `;
             }
         }
 
@@ -15944,13 +15944,11 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
         box.classList.add('w-full', 'overflow-hidden');
         box.classList.remove('mx-auto');
-        box.style.position = 'relative';
 
         parts.header.setAttribute('dir', 'rtl');
         parts.header.classList.remove('flex-col', 'items-center', 'justify-center', 'text-center', 'px-10', 'relative');
         parts.header.classList.add('flex', 'flex-row', 'items-center', 'justify-between', 'gap-2', 'w-full');
         parts.header.style.maxWidth = '100%';
-        parts.header.style.paddingRight = '40px';
 
         let btn = document.getElementById('tiwalPlanToggleBtn');
         if (!btn) {
@@ -15972,16 +15970,14 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             });
         }
 
-        btn.style.position = 'absolute';
-        btn.style.right = '10px';
-        btn.style.left = 'auto';
-        btn.style.top = '10px';
-        btn.style.transform = 'none';
-        btn.style.order = '';
-        btn.style.zIndex = '5';
+        btn.style.position = 'static';
+        btn.style.left = '';
+        btn.style.top = '';
+        btn.style.transform = '';
+        btn.style.order = '-1';
 
-        if (btn.parentElement !== box) {
-            box.insertBefore(btn, box.firstChild);
+        if (parts.header.firstElementChild !== btn) {
+            parts.header.insertBefore(btn, parts.header.firstElementChild);
         }
 
         btn.textContent = isCollapsed ? '➕' : '➖';
