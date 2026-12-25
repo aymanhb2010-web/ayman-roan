@@ -14830,36 +14830,32 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                     const totalColor = getTaskTotalColorClass(item);
                     const coveredToday = Boolean(item.doneToday) || Number(item.coveredVersesToday || 0) > 0;
                     const tag = item.hasAccumulated
-                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-950 text-red-300 border border-red-500/60">متراكم (${accPhrase})</span>`
+                        ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-zinc-950 text-red-300 border border-red-500/60">متراكم (<bdi>${accPhrase}</bdi>)</span>`
                         : coveredToday
                             ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/60">تم اليوم</span>`
                             : `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/40">${orderMode === 'random' ? 'عشوائي' : 'مهمة اليوم'}</span>`;
 
                     return `
-                        <div class="bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <div class="min-w-0">
-                                <span class="font-black text-white">${item.surah.num}. ${item.surah.name}</span>
-                                <span class="text-cyan-300 font-semibold mr-2">آية ${item.nextUnreviewedVerse} ← ${item.requiredEndVerse} <span class="${totalColor}">(${item.remainingVersesInPlan} آية)</span></span>
-                            </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                ${tag}
-                                <button
-                                    type="button"
-                                    onclick="navigateToTiwalSurah('${escapeHtmlAttr(item.surah.name)}', ${item.nextUnreviewedVerse}, ${item.requiredEndVerse})"
-                                    class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-900/80 transition"
-                                    title="الانتقال إلى السورة والآية في المصحف"
-                                >↗️ انتقال</button>
-                            </div>
+                        <div class="w-full bg-slate-900/90 border border-slate-800 rounded-lg px-3 py-2 flex items-center justify-center flex-wrap gap-2 text-xs text-center">
+                            <span class="font-black text-white">${item.surah.num}. ${item.surah.name}</span>
+                            <span class="text-cyan-300 font-semibold">آية <bdi>${item.nextUnreviewedVerse}</bdi> ← <bdi>${item.requiredEndVerse}</bdi> <span class="${totalColor}">(<bdi>${item.remainingVersesInPlan}</bdi> آية)</span></span>
+                            ${tag}
+                            <button
+                                type="button"
+                                onclick="navigateToTiwalSurah('${escapeHtmlAttr(item.surah.name)}', ${item.nextUnreviewedVerse}, ${item.requiredEndVerse})"
+                                class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-900/80 transition shrink-0"
+                                title="الانتقال إلى السورة والآية في المصحف"
+                            >↗️ انتقال</button>
                         </div>
                     `;
                 }).join('');
 
                 planBox.innerHTML = `
-                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs border-b border-slate-800/80 pb-2">
-                        <span class="font-black text-cyan-300">🎯 مهام اليوم الوقائية (${orderMode === 'random' ? 'توزيع عشوائي للمقاطع' : 'تُحدّث تلقائياً من سجل الإنجازات'})</span>
-                        <span class="text-[11px] text-slate-400">مهلة التوزيع: ${thresholdPhrase}</span>
+                    <div class="w-full flex flex-col items-center justify-center text-center gap-1 text-xs border-b border-slate-800/80 pb-2">
+                        <span class="font-black text-cyan-300 w-full text-center whitespace-nowrap text-[11px] sm:text-xs">🎯 مهام اليوم الوقائية (${orderMode === 'random' ? 'عشوائي' : 'تلقائي'})</span>
+                        <span class="text-[11px] text-slate-400 w-full text-center">مهلة التوزيع: <bdi>${thresholdPhrase}</bdi></span>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-2 justify-items-center w-full mt-2">
                         ${itemsHtml}
                     </div>
                 `;
