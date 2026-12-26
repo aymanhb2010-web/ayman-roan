@@ -14980,14 +14980,14 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 ? `اكتملت السورة في السجلات (1 ← ${surah.total}) — تبدأ دورة جديدة غداً من الآية 1`
                 : (doneToday
                     ? (orderMode === 'random'
-                        ? `اكتمل المقطع العشوائي${lastCompletedRange ? ` (آية ${lastCompletedRange.from} ← ${lastCompletedRange.to})` : ''} — يبدأ مقطع عشوائي آخر غداً`
+                        ? `<span class="text-amber-300 font-semibold">اكتمل المقطع العشوائي${lastCompletedRange ? ` (آية ${lastCompletedRange.from} ← ${lastCompletedRange.to})` : ''} — يبدأ مقطع عشوائي آخر غداً</span>`
                         : `اكتمل ورد اليوم${lastCompletedRange ? ` (آية ${lastCompletedRange.from} ← ${lastCompletedRange.to})` : ''} — تبدأ التكملة التالية غداً من الآية ${plannedStartVerse}`)
                     : (coveredVersesToday > 0
                         ? `سُجّل اليوم ${coveredVersesToday}/${totalRequiredInPlan} — المتبقي: ${nextUnreviewedVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${remainingVersesInPlan} آية)</span>`
                         : `${taskPrefix}: آية ${plannedStartVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${totalRequiredInPlan} آية)</span>`));
 
             const achievementLineHtml = lastRangeText
-                ? `<div class="text-[11px] text-cyan-300/95 font-semibold">${lastRangeText}</div>`
+                ? `<div class="text-[11px] text-emerald-400 font-semibold">${lastRangeText}</div>`
                 : '';
 
             const agoText = (daysAgo === null)
