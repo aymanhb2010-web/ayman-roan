@@ -14521,7 +14521,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                             🔄 بدء من جديد بدون تراكم
                         </button>
 
-                        <span id="tiwalPlanIndicator" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border bg-slate-900/90 text-cyan-200 border-cyan-500/40 select-none"></span>
+                        <span id="tiwalPlanIndicator" class="text-xs font-bold px-2.5 py-1.5 rounded-lg border bg-slate-900/90 text-cyan-200 border-cyan-500/40 select-none">خطة ${thresholdPhrase}</span>
                         <button
                             type="button"
                             onclick="resetTiwalGridToSelectedPlan()"
@@ -26262,6 +26262,122 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     new MutationObserver(() => {
       clearTimeout(scanTimer);
       scanTimer = setTimeout(scanAndObserve, 250);
+    }).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+<style>
+  .btn-selected-shine {
+    position: relative !important;
+    isolation: isolate;
+  }
+  .btn-selected-shine::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0) 35%,
+      rgba(255, 255, 255, 0.9) 50%,
+      rgba(255, 255, 255, 0) 65%,
+      transparent 100%
+    ) 0% 0% / 220% 100%;
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box exclude, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    animation: 2.4s ease-in-out infinite alternate reminderBeamSlide;
+    pointer-events: none;
+    z-index: 3;
+  }
+  html body .btn-selected-shine.anim-paused::before {
+    animation-play-state: paused !important;
+  }
+</style>
+<script>
+  (function () {
+    const GROUP_IDS = ['#khatmahMapFilterBar', '#tiwalStabilityFilterBar', '[role="group"]'];
+
+    // مراقب إيقاف الحركة عند خروج الزر من الشاشة
+    const shineObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        entry.target.classList.toggle('anim-paused', !(entry.isIntersecting && !document.hidden));
+      });
+    }, { threshold: 0.01 });
+
+    function setShine(btn, on) {
+      if (!btn) return;
+      if (on) {
+        btn.classList.add('btn-selected-shine');
+        shineObserver.observe(btn);
+      } else {
+        btn.classList.remove('btn-selected-shine', 'anim-paused');
+        shineObserver.unobserve(btn);
+      }
+    }
+
+    function getTiwalFilterGroup() {
+      const allBtn = [...document.querySelectorAll('#smartSecTiwal button')]
+        .find((b) => b.textContent.trim().startsWith('الكل ('));
+      return allBtn ? allBtn.parentElement : null;
+    }
+
+    function getAllGroups() {
+      const groups = [...document.querySelectorAll(GROUP_IDS.join(','))];
+      const tiwalGrp = getTiwalFilterGroup();
+      if (tiwalGrp && !groups.includes(tiwalGrp)) groups.push(tiwalGrp);
+      return groups;
+    }
+
+    function syncOrderBtn() {
+      const btn = document.querySelector('button[onclick*="toggleTiwalOrderMode"]');
+      if (btn) setShine(btn, btn.textContent.includes('عشوائي'));
+    }
+
+    function initDefaults() {
+      getAllGroups().forEach((group) => {
+        const hasActive = group.querySelector('.btn-selected-shine');
+        if (!hasActive) {
+          const first = group.querySelector('button');
+          if (first) setShine(first, true);
+        }
+      });
+      syncOrderBtn();
+    }
+
+    // عند النقر على أي زر فلتر أو زر عشوائي
+    document.addEventListener('click', (e) => {
+      const btn = e.target.closest('button');
+      if (!btn) return;
+      const groups = getAllGroups();
+      const group = groups.find((g) => g.contains(btn));
+      if (group) {
+        group.querySelectorAll('button').forEach((b) => setShine(b, false));
+        setShine(btn, true);
+      }
+      if (btn.getAttribute('onclick')?.includes('toggleTiwalOrderMode')) {
+        setTimeout(syncOrderBtn, 30);
+      }
+    }, true);
+
+    // إيقاف الحركة عند الانتقال لتبويب آخر
+    document.addEventListener('visibilitychange', () => {
+      document.querySelectorAll('.btn-selected-shine').forEach((el) => {
+        if (document.hidden) el.classList.add('anim-paused');
+        else {
+          const r = el.getBoundingClientRect();
+          el.classList.toggle('anim-paused', !(r.bottom > 0 && r.top < window.innerHeight));
+        }
+      });
+    });
+
+    initDefaults();
+    let t = null;
+    new MutationObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(initDefaults, 150);
     }).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
