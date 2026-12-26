@@ -3989,9 +3989,13 @@ window.syncBackToTopBtn();
         <option value="ar.aymanswoaid">أيمن سويد</option>
     </select>
 
-    <select id="quranFullSurahReciterSelect" onchange="loadFullSurahReciter(this.value)" class="bg-slate-700 border border-emerald-500/50 text-emerald-300 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[165px] md:max-w-xs min-w-0" aria-label="قارئ السورة كاملة">
-        <option value="">🎧 سورة كاملة...</option>
-    </select>
+    <div class="flex items-center gap-1.5 shrink-0">
+        <input id="quranFullSurahSearch" type="search" oninput="filterFullSurahReciters()" placeholder="🔎 بحث قارئ..." class="bg-slate-700 border border-emerald-500/40 text-emerald-200 placeholder-slate-400 rounded-xl px-2.5 py-1.5 focus:outline-none focus:border-emerald-400 text-xs sm:text-sm w-28 sm:w-32 min-w-0" aria-label="بحث عن قارئ السورة كاملة">
+        <select id="quranFullSurahReciterSelect" onchange="loadFullSurahReciter(this.value)" class="bg-slate-700 border border-emerald-500/50 text-emerald-300 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[165px] md:max-w-xs min-w-0" aria-label="قارئ السورة كاملة">
+            <option value="">🎧 سورة كاملة...</option>
+        </select>
+    </div>
+
     <button type="button" id="btnToggleAudioLoop" onclick="toggleAudioLoop()" class="bg-slate-700 border border-slate-600 text-slate-300 px-3 py-1.5 rounded-xl font-bold hover:text-emerald-400 transition shadow-sm text-xs shrink-0" title="تكرار السورة تلقائياً">
         🔁 تكرار: إيقاف
     </button>
@@ -4001,11 +4005,6 @@ window.syncBackToTopBtn();
         <option value="ar.muyassar">التفسير الميسر</option>
         <option value="ar.jalalayn">تفسير الجلالين</option>
     </select>
-
-    <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="changeFontSize(2)" id="btnZoomIn" class="bg-slate-700 border border-slate-600 text-slate-300 px-3 py-1.5 rounded-lg font-bold hover:text-emerald-500 transition shadow-sm text-sm" title="تكبير الخط">A+</button>
-        <button type="button" onclick="changeFontSize(-2)" id="btnZoomOut" class="bg-slate-700 border border-slate-600 text-slate-300 px-3 py-1.5 rounded-lg font-bold hover:text-emerald-500 transition shadow-sm text-sm" title="تصغير الخط">A-</button>
-    </div>
 
     <button type="button" onclick="toggleHifzChallengeMode()" id="btnHifzChallenge" class="bg-purple-950/70 border-2 border-purple-500/70 text-purple-300 px-3 py-1.5 rounded-xl font-bold hover:bg-purple-900 transition shadow-sm text-xs flex items-center gap-1.5 shrink-0" title="تحدي الحفظ المتقن: إخفاء أواخر الآيات لاختبار إكمالها">
         <span>🧠</span><span>تحدي الحفظ</span>
@@ -26399,36 +26398,131 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
 </script>
 <script>
   (function () {
-    const CACHE_KEY = 'quran_surah_reciters_cache_v1';
+    const CACHE_KEY = 'quran_surah_reciters_cache_v2';
     const SAVED_KEY = 'quran_full_surah_reciter';
     const sel = document.getElementById('quranFullSurahReciterSelect');
+    const searchInput = document.getElementById('quranFullSurahSearch');
     if (!sel) return;
+
+    let allReciters = [];
 
     function getMainAudio() {
       return document.querySelector('audio');
     }
 
-    function fillOptions(list) {
+    function normalizeAr(str) {
+      return (str || '')
+        .toLowerCase()
+        .replace(/[\u064B-\u065F\u0670]/g, '') // إزالة التشكيل
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ى/g, 'ي')
+        .replace(/ة/g, 'ه')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function renderOptions(list) {
       const saved = localStorage.getItem(SAVED_KEY) || '';
-      sel.innerHTML = '<option value="">🎧 سورة كاملة...</option>' +
-        list.map(r => `<option value="${r.id}" ${r.id === saved ? 'selected' : ''}>${r.name}</option>`).join('');
+      const q = normalizeAr(searchInput?.value || '');
+      const filtered = q ? list.filter(r => normalizeAr(r.name).includes(q)) : list;
+
+      sel.innerHTML = `<option value="">🎧 سورة كاملة (${filtered.length})...</option>` +
+        filtered.map(r => {
+          const suffix = r.surahs && r.surahs.length < 114 ? ` (${r.surahs.length} سورة)` : '';
+          return `<option value="${r.id}" ${r.id === saved ? 'selected' : ''}>${r.name}${suffix}</option>`;
+        }).join('');
+    }
+
+    window.filterFullSurahReciters = function () {
+      renderOptions(allReciters);
+    };
+
+    function setReciters(list) {
+      allReciters = list;
+      renderOptions(list);
+    }
+
+    function buildAudioUrl(reciter, surahNum) {
+      if (reciter.source === 'mp3quran') {
+        const num3 = String(surahNum).padStart(3, '0');
+        return `${reciter.server}${num3}.mp3`;
+      }
+      return `https://cdn.islamic.network/quran/audio-surah/128/${reciter.id}/${surahNum}.mp3`;
+    }
+
+    async function fetchAllReciters() {
+      const [alqRes, mp3Res] = await Promise.allSettled([
+        fetch('https://api.alquran.cloud/v1/edition?format=audio&language=ar').then(r => r.json()),
+        fetch('https://www.mp3quran.net/api/v3/reciters?language=ar').then(r => r.json())
+      ]);
+
+      const byName = new Map();
+
+      // 1) قائمة alquran.cloud
+      if (alqRes.status === 'fulfilled') {
+        (alqRes.value?.data || [])
+          .filter(x => x.type === 'surahbysurah' && !/lesaintcorantraduitenfrancais|oimaoqataris/i.test(x.identifier))
+          .forEach(x => {
+            const key = normalizeAr(x.name);
+            if (!byName.has(key)) {
+              byName.set(key, {
+                id: x.identifier,
+                name: x.name,
+                source: 'alquran',
+                surahs: null
+              });
+            }
+          });
+      }
+
+      // 2) قائمة mp3quran.net (تُضيف هزاع البلوشي وغيره بدون تكرار)
+      if (mp3Res.status === 'fulfilled') {
+        (mp3Res.value?.reciters || []).forEach(r => {
+          const moshafs = Array.isArray(r.moshaf) ? r.moshaf : [];
+          if (!moshafs.length) return;
+
+          // نفضّل حفص عن عاصم ثم الأكبر في عدد السور
+          const best = [...moshafs].sort((a, b) => {
+            const aHafs = /حفص/.test(a.name || '') ? 1 : 0;
+            const bHafs = /حفص/.test(b.name || '') ? 1 : 0;
+            if (bHafs !== aHafs) return bHafs - aHafs;
+            return (b.surah_total || 0) - (a.surah_total || 0);
+          })[0];
+
+          if (!best?.server) return;
+          const server = best.server.endsWith('/') ? best.server : best.server + '/';
+          const surahs = (best.surah_list || '')
+            .split(',')
+            .map(n => Number(n.trim()))
+            .filter(Boolean);
+
+          const key = normalizeAr(r.name);
+          if (!byName.has(key)) {
+            byName.set(key, {
+              id: `mp3q_${r.id}_${best.id}`,
+              name: r.name,
+              source: 'mp3quran',
+              server,
+              surahs: surahs.length ? surahs : null
+            });
+          }
+        });
+      }
+
+      const merged = Array.from(byName.values())
+        .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+
+      if (merged.length) {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(merged));
+        setReciters(merged);
+      }
     }
 
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
     if (Array.isArray(cached) && cached.length) {
-      fillOptions(cached);
+      setReciters(cached);
     } else {
-      fetch('https://api.alquran.cloud/v1/edition?format=audio&language=ar')
-        .then(r => r.json())
-        .then(j => {
-          const list = (j.data || [])
-            .filter(x => x.type === 'surahbysurah' && !/lesaintcorantraduitenfrancais|oimaoqataris/i.test(x.identifier))
-            .map(x => ({ id: x.identifier, name: x.name }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-          localStorage.setItem(CACHE_KEY, JSON.stringify(list));
-          fillOptions(list);
-        })
-        .catch(() => {});
+      fetchAllReciters().catch(() => {});
     }
 
     window.loadFullSurahReciter = function (id, autoPlay = false) {
@@ -26438,23 +26532,30 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
         localStorage.removeItem(SAVED_KEY);
         return;
       }
+
+      const reciter = allReciters.find(r => r.id === id);
+      if (!reciter) return;
+
       localStorage.setItem(SAVED_KEY, id);
       const surahSel = document.getElementById('quranReaderSurahSelect');
       const surahNum = Number(surahSel?.value || localStorage.getItem('quran_last_surah') || 1);
-      audio.src = `https://cdn.islamic.network/quran/audio-surah/128/${id}/${surahNum}.mp3`;
+
+      // التحقق من توفر السورة عند القارئ (مثل هزاع البلوشي 91/114)
+      if (Array.isArray(reciter.surahs) && !reciter.surahs.includes(surahNum)) {
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        if (typeof showToast === 'function') {
+          showToast(`السورة غير متوفرة بصوت ${reciter.name}`);
+        } else if (autoPlay) {
+          alert(`السورة غير متوفرة بصوت ${reciter.name}`);
+        }
+        return;
+      }
+
+      audio.src = buildAudioUrl(reciter, surahNum);
       audio.load();
       if (autoPlay) audio.play().catch(() => {});
-    };
-
-    window.toggleAudioLoop = function () {
-      const audio = getMainAudio();
-      const btn = document.getElementById('btnToggleAudioLoop');
-      if (!audio || !btn) return;
-      audio.loop = !audio.loop;
-      btn.textContent = audio.loop ? '🔁 تكرار: تشغيل' : '🔁 تكرار: إيقاف';
-      btn.classList.toggle('border-emerald-500', audio.loop);
-      btn.classList.toggle('text-emerald-300', audio.loop);
-      btn.classList.toggle('bg-emerald-950/70', audio.loop);
     };
 
     document.getElementById('quranReaderSurahSelect')?.addEventListener('change', () => {
