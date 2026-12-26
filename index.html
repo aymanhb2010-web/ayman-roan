@@ -3967,18 +3967,34 @@ window.syncBackToTopBtn();
 
     <select id="quranReaderSurahSelect" onchange="fetchSurah(this.value)" class="bg-slate-700 border border-emerald-500/50 text-emerald-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[140px] md:max-w-xs min-w-0" aria-label="قائمة quranReaderSurahSelect"></select>
 
-    <select id="quranReciterSelect" onchange="changeReciter()" class="bg-slate-700 border border-indigo-500/50 text-indigo-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[150px] md:max-w-xs min-w-0" aria-label="اختيار القارئ">
+    <select id="quranReciterSelect" onchange="changeReciter()" class="bg-slate-700 border border-indigo-500/50 text-indigo-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[150px] md:max-w-xs min-w-0" aria-label="اختيار القارئ (آية بآية)">
         <option value="ar.abdurrahmaansudais">عبدالرحمن السديس</option>
         <option value="ar.alafasy">مشاري العفاسي</option>
         <option value="ar.mahermuaiqly">ماهر المعيقلي</option>
         <option value="ar.abdulbasitmurattal">عبدالباسط عبدالصمد (مرتل)</option>
-        <option value="ar.abdulbasitmujawwad">عبدالباسط عبدالصمد (مجود)</option>
+        <option value="ar.abdulsamad">عبدالباسط عبدالصمد (مجود)</option>
         <option value="ar.husary">محمود خليل الحصري</option>
+        <option value="ar.husarymujawwad">محمود خليل الحصري (مجود)</option>
         <option value="ar.minshawi">محمد صديق المنشاوي</option>
+        <option value="ar.minshawimujawwad">محمد صديق المنشاوي (مجود)</option>
         <option value="ar.hudhaify">علي الحذيفي</option>
         <option value="ar.shaatree">أبو بكر الشاطري</option>
-        <option value="ar.nasseralqatami">ناصر القطامي</option>
+        <option value="ar.saoodshuraym">سعود الشريم</option>
+        <option value="ar.ahmedajamy">أحمد بن علي العجمي</option>
+        <option value="ar.muhammadayyoub">محمد أيوب</option>
+        <option value="ar.muhammadjibreel">محمد جبريل</option>
+        <option value="ar.hanirifai">هاني الرفاعي</option>
+        <option value="ar.abdullahbasfar">عبدالله بصفر</option>
+        <option value="ar.ibrahimakhbar">إبراهيم الأخضر</option>
+        <option value="ar.aymanswoaid">أيمن سويد</option>
     </select>
+
+    <select id="quranFullSurahReciterSelect" onchange="loadFullSurahReciter(this.value)" class="bg-slate-700 border border-emerald-500/50 text-emerald-300 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[165px] md:max-w-xs min-w-0" aria-label="قارئ السورة كاملة">
+        <option value="">🎧 سورة كاملة...</option>
+    </select>
+    <button type="button" id="btnToggleAudioLoop" onclick="toggleAudioLoop()" class="bg-slate-700 border border-slate-600 text-slate-300 px-3 py-1.5 rounded-xl font-bold hover:text-emerald-400 transition shadow-sm text-xs shrink-0" title="تكرار السورة تلقائياً">
+        🔁 تكرار: إيقاف
+    </button>
 
     <select id="quranTafsirSelect" onchange="changeTafsir()" class="bg-slate-700 border border-amber-500/50 text-amber-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[140px] md:max-w-xs min-w-0" aria-label="اختيار التفسير">
         <option value="none">بدون تفسير</option>
@@ -26379,6 +26395,76 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
       clearTimeout(t);
       t = setTimeout(initDefaults, 150);
     }).observe(document.body, { childList: true, subtree: true });
+  })();
+</script>
+<script>
+  (function () {
+    const CACHE_KEY = 'quran_surah_reciters_cache_v1';
+    const SAVED_KEY = 'quran_full_surah_reciter';
+    const sel = document.getElementById('quranFullSurahReciterSelect');
+    if (!sel) return;
+
+    function getMainAudio() {
+      return document.querySelector('audio');
+    }
+
+    function fillOptions(list) {
+      const saved = localStorage.getItem(SAVED_KEY) || '';
+      sel.innerHTML = '<option value="">🎧 سورة كاملة...</option>' +
+        list.map(r => `<option value="${r.id}" ${r.id === saved ? 'selected' : ''}>${r.name}</option>`).join('');
+    }
+
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+    if (Array.isArray(cached) && cached.length) {
+      fillOptions(cached);
+    } else {
+      fetch('https://api.alquran.cloud/v1/edition?format=audio&language=ar')
+        .then(r => r.json())
+        .then(j => {
+          const list = (j.data || [])
+            .filter(x => x.type === 'surahbysurah' && !/lesaintcorantraduitenfrancais|oimaoqataris/i.test(x.identifier))
+            .map(x => ({ id: x.identifier, name: x.name }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+          localStorage.setItem(CACHE_KEY, JSON.stringify(list));
+          fillOptions(list);
+        })
+        .catch(() => {});
+    }
+
+    window.loadFullSurahReciter = function (id, autoPlay = false) {
+      const audio = getMainAudio();
+      if (!audio) return;
+      if (!id) {
+        localStorage.removeItem(SAVED_KEY);
+        return;
+      }
+      localStorage.setItem(SAVED_KEY, id);
+      const surahSel = document.getElementById('quranReaderSurahSelect');
+      const surahNum = Number(surahSel?.value || localStorage.getItem('quran_last_surah') || 1);
+      audio.src = `https://cdn.islamic.network/quran/audio-surah/128/${id}/${surahNum}.mp3`;
+      audio.load();
+      if (autoPlay) audio.play().catch(() => {});
+    };
+
+    window.toggleAudioLoop = function () {
+      const audio = getMainAudio();
+      const btn = document.getElementById('btnToggleAudioLoop');
+      if (!audio || !btn) return;
+      audio.loop = !audio.loop;
+      btn.textContent = audio.loop ? '🔁 تكرار: تشغيل' : '🔁 تكرار: إيقاف';
+      btn.classList.toggle('border-emerald-500', audio.loop);
+      btn.classList.toggle('text-emerald-300', audio.loop);
+      btn.classList.toggle('bg-emerald-950/70', audio.loop);
+    };
+
+    document.getElementById('quranReaderSurahSelect')?.addEventListener('change', () => {
+      if (sel.value) window.loadFullSurahReciter(sel.value, false);
+    });
+
+    document.getElementById('quranReciterSelect')?.addEventListener('change', () => {
+      sel.value = '';
+      localStorage.removeItem(SAVED_KEY);
+    });
   })();
 </script>
 </body>
