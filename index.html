@@ -1543,50 +1543,61 @@ body { font-family: 'Cairo', 'Cairo Fallback', sans-serif; }
 }
 
 /* === إطارات العناوين المتوهجة النابضة في الإضافات الذكية بنفس لون الإطار === */
-.smart-title-glow-emerald {
+.smart-title-glow-emerald,
+.smart-title-glow-cyan,
+.smart-title-glow-red,
+.smart-title-glow-amber,
+.smart-title-glow-rose {
     position: relative;
     isolation: isolate;
     border-radius: 0.85rem;
     padding: 1.5px;
-    background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(20, 184, 166, 0.75));
+    animation: none !important;
 }
-.smart-title-glow-emerald::after {
+.smart-title-glow-emerald::after,
+.smart-title-glow-cyan::after,
+.smart-title-glow-red::after,
+.smart-title-glow-amber::after,
+.smart-title-glow-rose::after {
     content: "";
     position: absolute;
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
     z-index: -1;
-    box-shadow: 0 0 20px rgba(16, 185, 129, 0.85), inset 0 0 6px rgba(16, 185, 129, 0.45);
     will-change: opacity, transform;
     animation: pulseGlowComposited 2.6s infinite ease-in-out;
 }
+.smart-title-glow-emerald {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.9), rgba(20, 184, 166, 0.75));
+}
+.smart-title-glow-emerald::after {
+    box-shadow: 0 0 20px rgba(16, 185, 129, 0.85), inset 0 0 6px rgba(16, 185, 129, 0.45);
+}
 .smart-title-glow-cyan {
-    border-radius: 0.85rem;
-    padding: 1.5px;
     background: linear-gradient(135deg, rgba(6, 182, 212, 0.9), rgba(56, 189, 248, 0.75));
-    animation: pulseGlowCyan 2.6s infinite ease-in-out;
+}
+.smart-title-glow-cyan::after {
+    box-shadow: 0 0 20px rgba(6, 182, 212, 0.85), inset 0 0 6px rgba(6, 182, 212, 0.45);
 }
 .smart-title-glow-red {
-    border-radius: 0.85rem;
-    padding: 1.5px;
     background: linear-gradient(135deg, rgba(239, 68, 68, 0.9), rgba(244, 63, 94, 0.75));
-    animation: pulseGlowRed 2.6s infinite ease-in-out;
+}
+.smart-title-glow-red::after {
+    box-shadow: 0 0 20px rgba(239, 68, 68, 0.85), inset 0 0 6px rgba(239, 68, 68, 0.45);
 }
 .smart-title-glow-amber {
-    border-radius: 0.85rem;
-    padding: 1.5px;
     background: linear-gradient(135deg, rgba(245, 158, 11, 0.9), rgba(251, 191, 36, 0.75));
-    animation: pulseGlowAmber 2.6s infinite ease-in-out;
 }
-
+.smart-title-glow-amber::after {
+    box-shadow: 0 0 20px rgba(245, 158, 11, 0.85), inset 0 0 6px rgba(245, 158, 11, 0.45);
+}
 .smart-title-glow-rose {
-    border-radius: 0.85rem;
-    padding: 1.5px;
     background: linear-gradient(135deg, rgba(244, 63, 94, 0.9), rgba(251, 113, 133, 0.75));
-    animation: pulseGlowRed 2.6s infinite ease-in-out;
 }
-
+.smart-title-glow-rose::after {
+    box-shadow: 0 0 20px rgba(244, 63, 94, 0.85), inset 0 0 6px rgba(244, 63, 94, 0.45);
+}
 .smart-title-glow-inner {
     border-radius: calc(0.85rem - 1.5px);
 }
@@ -15008,7 +15019,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 ? `اكتملت السورة في السجلات (1 ← ${surah.total}) — تبدأ دورة جديدة غداً من الآية 1`
                 : (doneToday
                     ? (orderMode === 'random'
-                       ? `<span class="text-amber-300 font-semibold leading-relaxed">اكتمل المقطع العشوائي${lastCompletedRange ? ` <span class="mr-0.5">(</span> آية <span class="text-emerald-400 font-bold tabular-nums px-0.5">${lastCompletedRange.from}</span> ← <span class="text-red-500 font-bold tabular-nums px-0.5">${lastCompletedRange.to}</span> <span class="ml-0.5">)</span>` : ''}<br>يبدأ مقطع عشوائي آخر غداً</span>`
+                       ? `<span class="text-amber-300 font-semibold leading-relaxed">اكتمل المقطع العشوائي${lastCompletedRange ? ` <span class="mr-0.5">(</span> آية <span class="text-emerald-400 font-bold tabular-nums px-0.5">${lastCompletedRange.from}</span> ← <span class="text-red-500 font-bold tabular-nums px-0.5">${lastCompletedRange.to}</span> <span class="ml-0.5">)</span>` : ''}<br><span class="text-emerald-400 font-semibold">يبدأ مقطع عشوائي آخر غداً</span></span>`
                         : `اكتمل ورد اليوم${lastCompletedRange ? ` (آية ${lastCompletedRange.from} ← ${lastCompletedRange.to})` : ''} — تبدأ التكملة التالية غداً من الآية ${plannedStartVerse}`)
                     : (coveredVersesToday > 0
                         ? `سُجّل اليوم ${coveredVersesToday}/${totalRequiredInPlan} — المتبقي: ${nextUnreviewedVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${remainingVersesInPlan} آية)</span>`
@@ -26178,6 +26189,81 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     if (typeof window.resetDataDrawer === 'function') window.resetDataDrawer();
   }, true);
 })();
+</script>
+<style>
+  html body .anim-paused,
+  html body .anim-paused::before,
+  html body .anim-paused::after,
+  html body .anim-paused *,
+  html body .anim-paused *::before,
+  html body .anim-paused *::after {
+    animation-play-state: paused !important;
+  }
+</style>
+<script>
+  (function () {
+    const observed = new WeakSet();
+    const activeEls = new Set();
+
+    function hasAnimation(el) {
+      for (const pseudo of ['', '::before', '::after']) {
+        const name = getComputedStyle(el, pseudo || null).animationName;
+        if (name && name !== 'none') return true;
+      }
+      return false;
+    }
+
+    function setPaused(el, paused) {
+      if (paused) {
+        el.classList.add('anim-paused');
+        el.style.setProperty('animation-play-state', 'paused', 'important');
+      } else {
+        el.classList.remove('anim-paused');
+        el.style.removeProperty('animation-play-state');
+      }
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        setPaused(entry.target, !(entry.isIntersecting && !document.hidden));
+      });
+    }, { threshold: 0.01 });
+
+    function scanAndObserve(root = document.body) {
+      if (!root || !root.querySelectorAll) return;
+      const list = root === document.body
+        ? root.querySelectorAll('*')
+        : [root, ...root.querySelectorAll('*')];
+
+      list.forEach((el) => {
+        if (observed.has(el) || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+        if (hasAnimation(el)) {
+          observed.add(el);
+          activeEls.add(el);
+          observer.observe(el);
+        }
+      });
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      activeEls.forEach((el) => {
+        if (document.hidden) {
+          setPaused(el, true);
+        } else {
+          const r = el.getBoundingClientRect();
+          const inView = r.bottom > 0 && r.top < window.innerHeight;
+          setPaused(el, !inView);
+        }
+      });
+    });
+
+    scanAndObserve();
+    let scanTimer = null;
+    new MutationObserver(() => {
+      clearTimeout(scanTimer);
+      scanTimer = setTimeout(scanAndObserve, 250);
+    }).observe(document.body, { childList: true, subtree: true });
+  })();
 </script>
 </body>
 </html>
