@@ -13044,7 +13044,7 @@ ${window.location.href}`;
             <div class="smart-title-glow-emerald inline-block mb-1">
                 <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5">
                     <h3 class="font-black text-sm sm:text-base md:text-lg text-emerald-400 flex items-center gap-2 whitespace-nowrap">
-                        <span>📖</span> 5. جدول مراجعة السور الطوال
+                        <span>📖</span> 4. جدول مراجعة السور الطوال
                     </h3>
                 </div>
             </div>
@@ -13072,7 +13072,7 @@ ${window.location.href}`;
             <div class="smart-title-glow-rose inline-block mb-1">
                 <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5">
                     <h3 class="font-black text-xs sm:text-base md:text-lg text-rose-400 flex items-center gap-2 leading-snug">
-    <span>⚠️</span> 6. سجل أخطاء المراجعة والآيات المحتاجة للتكرار
+    <span>⚠️</span> 5. سجل أخطاء المراجعة والآيات المحتاجة للتكرار
 </h3>
                 </div>
             </div>
@@ -13133,7 +13133,7 @@ ${window.location.href}`;
                             <div class="smart-title-glow-inner bg-slate-950 px-3.5 py-1.5 max-w-full">
                                 <h3 class="font-black text-sm sm:text-base md:text-lg text-amber-400 flex items-center gap-2 leading-snug">
                                     <span class="shrink-0">🔐</span>
-                                    <span>4. كود المزامنة السريع (6 أرقام)</span>
+                                    <span>6. كود المزامنة السريع (6 أرقام)</span>
                                 </h3>
                             </div>
                         </div>
@@ -15000,7 +15000,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             `;
 
             const lastRangeText = lastCompletedRange
-                ? `آخر إنجاز: آية ${lastCompletedRange.from} ← ${lastCompletedRange.to} (${Math.max(1, lastCompletedRange.to - lastCompletedRange.from + 1)} آية)`
+                ? `آخر إنجاز: آية <span class="text-emerald-400 font-bold tabular-nums px-0.5">${lastCompletedRange.from}</span> ← <span class="text-amber-300 font-bold tabular-nums px-0.5">${lastCompletedRange.to}</span> <span class="text-emerald-400 font-bold tabular-nums mr-1">( ${Math.max(1, lastCompletedRange.to - lastCompletedRange.from + 1)} آية )</span>`
                 : '';
 
             const taskPrefix = hasAccumulated ? 'المهمة المتراكمة' : (orderMode === 'random' ? 'مقطع عشوائي' : 'مهمة اليوم');
@@ -15008,14 +15008,14 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 ? `اكتملت السورة في السجلات (1 ← ${surah.total}) — تبدأ دورة جديدة غداً من الآية 1`
                 : (doneToday
                     ? (orderMode === 'random'
-                        ? `<span class="text-amber-300 font-semibold">اكتمل المقطع العشوائي${lastCompletedRange ? ` (آية <span class="text-emerald-400 font-bold">${lastCompletedRange.from}</span> ← <span class="text-red-500 font-bold">${lastCompletedRange.to}</span>)` : ''} — يبدأ مقطع عشوائي آخر غداً</span>`
+                       ? `<span class="text-amber-300 font-semibold leading-relaxed">اكتمل المقطع العشوائي${lastCompletedRange ? ` <span class="mr-0.5">(</span> آية <span class="text-emerald-400 font-bold tabular-nums px-0.5">${lastCompletedRange.from}</span> ← <span class="text-red-500 font-bold tabular-nums px-0.5">${lastCompletedRange.to}</span> <span class="ml-0.5">)</span>` : ''}<br>يبدأ مقطع عشوائي آخر غداً</span>`
                         : `اكتمل ورد اليوم${lastCompletedRange ? ` (آية ${lastCompletedRange.from} ← ${lastCompletedRange.to})` : ''} — تبدأ التكملة التالية غداً من الآية ${plannedStartVerse}`)
                     : (coveredVersesToday > 0
                         ? `سُجّل اليوم ${coveredVersesToday}/${totalRequiredInPlan} — المتبقي: ${nextUnreviewedVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${remainingVersesInPlan} آية)</span>`
                         : `${taskPrefix}: آية ${plannedStartVerse} ← ${requiredEndVerse} <span class="${totalColor}">(${totalRequiredInPlan} آية)</span>`));
 
             const achievementLineHtml = lastRangeText
-                ? `<div class="text-[11px] text-emerald-400 font-semibold">${lastRangeText}</div>`
+                ? `<div class="text-[11px] text-slate-300 font-semibold leading-relaxed">${lastRangeText}</div>`
                 : '';
 
             const agoText = (daysAgo === null)
