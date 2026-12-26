@@ -11939,6 +11939,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 planDays: localStorage.getItem('mutanafisun_plan_days') || '30',
                 planUnit: localStorage.getItem('mutanafisun_plan_unit') || 'pages',
                 mutafallitDays: localStorage.getItem('mutanafisun_mutafallit_days') || '14',
+                tiwalPlanner: JSON.parse(localStorage.getItem('mutqinan_tiwal_planner_v1') || '{}'),
+                tiwalDays: localStorage.getItem('mutqinan_tiwal_days_v1') || '',
+                tiwalDaysMode: localStorage.getItem('mutqinan_tiwal_days_mode_v1') || '',
+                tiwalOrderMode: localStorage.getItem('mutqinan_tiwal_order_mode_v1') || '',
+                deletedKeys: JSON.parse(localStorage.getItem('mutanafisun_private_deleted_keys_v1') || '[]'),
                 expiresAt: expiresAt
             }));
 
@@ -12026,6 +12031,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (Array.isArray(data.entries)) {
                 entries = data.entries;
+                window.entries = entries;
                 localStorage.setItem('quran_entries', JSON.stringify(entries));
             }
             if (data.username) {
@@ -12041,6 +12047,15 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.planDays) localStorage.setItem('mutanafisun_plan_days', data.planDays);
             if (data.planUnit) localStorage.setItem('mutanafisun_plan_unit', data.planUnit);
             if (data.mutafallitDays) localStorage.setItem('mutanafisun_mutafallit_days', data.mutafallitDays);
+            if (data.tiwalPlanner && typeof data.tiwalPlanner === 'object') {
+                localStorage.setItem('mutqinan_tiwal_planner_v1', JSON.stringify(data.tiwalPlanner));
+            }
+            if (data.tiwalDays) localStorage.setItem('mutqinan_tiwal_days_v1', String(data.tiwalDays));
+            if (data.tiwalDaysMode) localStorage.setItem('mutqinan_tiwal_days_mode_v1', String(data.tiwalDaysMode));
+            if (data.tiwalOrderMode) localStorage.setItem('mutqinan_tiwal_order_mode_v1', String(data.tiwalOrderMode));
+            if (Array.isArray(data.deletedKeys)) {
+                localStorage.setItem('mutanafisun_private_deleted_keys_v1', JSON.stringify(data.deletedKeys));
+            }
 
             try { await remove(activeCodeRef); } catch (e) {}
 
