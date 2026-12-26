@@ -15065,7 +15065,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
                     <div class="text-[11px] text-slate-400 flex flex-wrap justify-between gap-1">
                         <span>آخر مراجعة: <span class="text-slate-200 font-semibold">${lastReviewLabel}</span></span>
-                        <span>${agoText}</span>
+                        <span class="${daysAgo === null ? 'text-slate-400' : daysAgo === 0 ? 'text-emerald-400 font-semibold' : remainingDaysToWindow <= 0 ? 'text-red-400 font-semibold' : 'text-amber-400 font-semibold'}">${agoText}</span>
                     </div>
 
                     ${errorBoxHtml}
