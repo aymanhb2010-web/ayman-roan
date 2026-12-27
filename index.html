@@ -20097,237 +20097,7 @@ if (typeof clearGiftAndReload === "undefined") {
       });
     }
 
-    (function () {
-  if (window.__ayahMutashabihBridgeInstalled) return;
-  window.__ayahMutashabihBridgeInstalled = true;
-
-  var SHOW_BADGES_KEY = "quran_show_ayah_mutashabih_badges_v1";
-
-  function isBadgesEnabled() {
-    try {
-      var v = localStorage.getItem(SHOW_BADGES_KEY);
-      return v === null ? true : v === "1";
-    } catch (e) {
-      return true;
-    }
-  }
-
-  function setBadgesEnabled(enabled) {
-    try {
-      localStorage.setItem(SHOW_BADGES_KEY, enabled ? "1" : "0");
-    } catch (e) {}
-    document.body.classList.toggle("hide-ayah-mutashabih-badges", !enabled);
-  }
-
-  function ensureMutashabihDataReady() {
-    if (Array.isArray(window.QURAN_MUTASHABIHAT) && window.QURAN_MUTASHABIHAT.length > 0) {
-      return;
-    }
-    var fnNames = [
-      "initQuranMutashabihat",
-      "loadMutashabihatData",
-      "ensureMutashabihatLoaded",
-      "buildMutashabihatList"
-    ];
-    for (var i = 0; i < fnNames.length; i++) {
-      if (typeof window[fnNames[i]] === "function") {
-        try { window[fnNames[i]](); } catch (e) {}
-      }
-    }
-  }
-
-  function addRangeToMap(map, item, surahNum, startAyah, endAyah) {
-    var s = Number(surahNum);
-    var a1 = Number(startAyah);
-    var a2 = Number(endAyah || startAyah);
-    if (!s || !a1) return;
-    if (a2 < a1) {
-      var tmp = a1;
-      a1 = a2;
-      a2 = tmp;
-    }
-    if (a2 - a1 > 50) a2 = a1;
-
-    for (var a = a1; a <= a2; a++) {
-      var key = s + ":" + a;
-      if (!map[key]) map[key] = [];
-      if (map[key].indexOf(item) === -1) {
-        map[key].push(item);
-      }
-    }
-  }
-
-  function buildMutashabihIndex() {
-    var map = {};
-    var items = Array.isArray(window.QURAN_MUTASHABIHAT) ? window.QURAN_MUTASHABIHAT : [];
-    var pairRe = /(\d{1,3})\s*[:：]\s*(\d{1,3})(?:\s*(?:[-–—]|إلى)\s*(\d{1,3}))?/g;
-
-    for (var i = 0; i < items.length; i++) {
-      var item = items[i];
-      if (!item) continue;
-      var hay = [item.verses || "", item.title || "", item.surah || ""].join(" ");
-      var m;
-      pairRe.lastIndex = 0;
-      while ((m = pairRe.exec(hay)) !== null) {
-        addRangeToMap(map, item, m[1], m[2], m[3]);
-      }
-    }
-    return map;
-  }
-
-  function getActiveSurahNumber(explicitSurah) {
-    var n = Number(explicitSurah);
-    if (n >= 1 && n <= 114) return n;
-
-    var selects = document.querySelectorAll("select");
-    for (var i = 0; i < selects.length; i++) {
-      var val = Number(selects[i].value);
-      if (val >= 1 && val <= 114 && selects[i].options && selects[i].options.length >= 110) {
-        return val;
-      }
-    }
-
-    if (Number(window.currentSurah) >= 1 && Number(window.currentSurah) <= 114) {
-      return Number(window.currentSurah);
-    }
-
-    return 2;
-  }
-
-  function openMutashabihForVerse(surahNum, ayahNum, matches) {
-    if (matches && matches.length === 1 && typeof window.openMutashabihatItemCompare === "function") {
-      window.openMutashabihatItemCompare(matches[0]);
-      return;
-    }
-
-    if (typeof window.openQuranMutashabihatModal === "function") {
-      window.openQuranMutashabihatModal();
-    }
-
-    setTimeout(function () {
-      var searchInput = document.getElementById("mutashabihatSearchInput");
-      if (!searchInput) return;
-      searchInput.value = matches && matches.length > 0 ? (surahNum + ":" + ayahNum) : "";
-      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
-    }, 100);
-  }
-
-  function renderMutashabihBadges(explicitSurah) {
-    setBadgesEnabled(isBadgesEnabled());
-    ensureMutashabihDataReady();
-
-    var root = document.getElementById("quranTextContainer") || document.body;
-    var nodes = root.querySelectorAll("[id^='ayah-text-']");
-    if (!nodes.length) return;
-
-    var items = Array.isArray(window.QURAN_MUTASHABIHAT) ? window.QURAN_MUTASHABIHAT : [];
-    if (!items.length) return;
-
-    var surahNum = getActiveSurahNumber(explicitSurah);
-    var mutashabihMap = buildMutashabihIndex();
-
-    root.querySelectorAll(".ayah-mutashabih-badge").forEach(function (b) {
-      b.remove();
-    });
-
-    var seenAyahs = {};
-
-    for (var i = 0; i < nodes.length; i++) {
-      var node = nodes[i];
-      var ayahNum = Number(node.getAttribute("data-ayah-num"));
-      if (!ayahNum || seenAyahs[ayahNum]) continue;
-
-      var matches = mutashabihMap[surahNum + ":" + ayahNum];
-      if (!matches || matches.length === 0) continue;
-
-      seenAyahs[ayahNum] = true;
-
-      var badge = document.createElement("button");
-      badge.type = "button";
-      badge.className = "ayah-mutashabih-badge";
-      badge.textContent = matches.length > 1 ? "متشابه (" + matches.length + ")" : "متشابه";
-      badge.title = "عرض المتشابهات المرتبطة بالآية " + surahNum + ":" + ayahNum;
-
-      (function (sNum, aNum, mList) {
-        badge.addEventListener("click", function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          openMutashabihForVerse(sNum, aNum, mList);
-        });
-      })(surahNum, ayahNum, matches);
-
-      if (node.parentNode) {
-        node.parentNode.insertBefore(badge, node.nextSibling);
-      }
-    }
-  }
-
-  if (typeof window.fetchSurah === "function" && !window.fetchSurah.__wrappedForMutashabih) {
-    var origFetchSurah = window.fetchSurah;
-    var wrappedFetchSurah = function (surahNum) {
-      var res = origFetchSurah.apply(this, arguments);
-      [150, 450, 900].forEach(function (ms) {
-        setTimeout(function () { renderMutashabihBadges(surahNum); }, ms);
-      });
-      return res;
-    };
-    wrappedFetchSurah.__wrappedForMutashabih = true;
-    window.fetchSurah = wrappedFetchSurah;
-  }
-
-  document.addEventListener("change", function (e) {
-    if (e.target && e.target.tagName === "SELECT") {
-      [200, 600].forEach(function (ms) {
-        setTimeout(function () { renderMutashabihBadges(e.target.value); }, ms);
-      });
-    }
-  });
-
-  var obsTimer = null;
-  var observer = new MutationObserver(function (mutations) {
-    for (var i = 0; i < mutations.length; i++) {
-      var t = mutations[i].target;
-      if (t && t.classList && t.classList.contains("ayah-mutashabih-badge")) {
-        return;
-      }
-    }
-    clearTimeout(obsTimer);
-    obsTimer = setTimeout(function () {
-      renderMutashabihBadges();
-    }, 120);
-  });
-
-  function initObserver() {
-    ensureMutashabihDataReady();
-    var target = document.getElementById("quranTextContainer") || document.body;
-    if (target) {
-      observer.observe(target, { childList: true, subtree: true });
-    }
-    renderMutashabihBadges();
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () {
-      setTimeout(initObserver, 250);
-    });
-  } else {
-    setTimeout(initObserver, 250);
-  }
-
-  var bootPoll = setInterval(function () {
-    ensureMutashabihDataReady();
-    renderMutashabihBadges();
-    if (document.querySelectorAll(".ayah-mutashabih-badge").length > 0) {
-      clearInterval(bootPoll);
-    }
-  }, 400);
-  setTimeout(function () { clearInterval(bootPoll); }, 8000);
-
-  window.renderMutashabihBadges = renderMutashabihBadges;
-  window.toggleAyahMutashabihBadges = function () {
-    setBadgesEnabled(!isBadgesEnabled());
-  };
-})();
+    
 
 
     if (bookSelect) {
@@ -20585,6 +20355,7 @@ if (typeof clearGiftAndReload === "undefined") {
   }, true);
 })();
 </script>
+
 <script>
 (function () {
   if (window.__extMutashabihatInstalled) return;
@@ -26743,6 +26514,7 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     }).observe(document.body, { childList: true, subtree: true });
   })();
 </script>
+
 <script>
   (function () {
     const CACHE_KEY = 'quran_surah_reciters_cache_v2';
@@ -26938,6 +26710,278 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
       localStorage.removeItem(SAVED_KEY);
     });
   })();
+  
+</script>
+<script>
+(function () {
+  if (window.__ayahMutashabihBridgeInstalled) return;
+  window.__ayahMutashabihBridgeInstalled = true;
+
+  var SHOW_BADGES_KEY = "quran_show_ayah_mutashabih_badges_v1";
+  var isRenderingBadges = false;
+  var cachedMap = null;
+  var cachedCount = -1;
+  var lastRenderedSignature = "";
+
+  function isBadgesEnabled() {
+    try {
+      var v = localStorage.getItem(SHOW_BADGES_KEY);
+      return v === null ? true : v === "1";
+    } catch (e) {
+      return true;
+    }
+  }
+
+  function setBadgesEnabled(enabled) {
+    try {
+      localStorage.setItem(SHOW_BADGES_KEY, enabled ? "1" : "0");
+    } catch (e) {}
+    document.body.classList.toggle("hide-ayah-mutashabih-badges", !enabled);
+  }
+
+  function ensureMutashabihDataReady() {
+    if (Array.isArray(window.QURAN_MUTASHABIHAT) && window.QURAN_MUTASHABIHAT.length > 0) {
+      return;
+    }
+    var fnNames = [
+      "initQuranMutashabihat",
+      "loadMutashabihatData",
+      "ensureMutashabihatLoaded",
+      "buildMutashabihatList"
+    ];
+    for (var i = 0; i < fnNames.length; i++) {
+      if (typeof window[fnNames[i]] === "function") {
+        try { window[fnNames[i]](); } catch (e) {}
+      }
+    }
+  }
+
+  function addRangeToMap(map, item, surahNum, startAyah, endAyah) {
+    var s = Number(surahNum);
+    var a1 = Number(startAyah);
+    var a2 = Number(endAyah || startAyah);
+    if (!s || !a1) return;
+    if (a2 < a1) {
+      var tmp = a1;
+      a1 = a2;
+      a2 = tmp;
+    }
+    if (a2 - a1 > 50) a2 = a1;
+
+    for (var a = a1; a <= a2; a++) {
+      var key = s + ":" + a;
+      if (!map[key]) map[key] = [];
+      if (map[key].indexOf(item) === -1) {
+        map[key].push(item);
+      }
+    }
+  }
+
+  function buildMutashabihIndex() {
+    var items = Array.isArray(window.QURAN_MUTASHABIHAT) ? window.QURAN_MUTASHABIHAT : [];
+    if (cachedMap && cachedCount === items.length) return cachedMap;
+
+    var map = {};
+    var pairRe = /(\d{1,3})\s*[:：]\s*(\d{1,3})(?:\s*(?:[-–—]|إلى)\s*(\d{1,3}))?/g;
+
+    for (var i = 0; i < items.length; i++) {
+      var item = items[i];
+      if (!item) continue;
+      var hay = [item.verses || "", item.title || "", item.surah || ""].join(" ");
+      var m;
+      pairRe.lastIndex = 0;
+      while ((m = pairRe.exec(hay)) !== null) {
+        addRangeToMap(map, item, m[1], m[2], m[3]);
+      }
+    }
+    cachedMap = map;
+    cachedCount = items.length;
+    return map;
+  }
+
+  function getActiveSurahNumber(explicitSurah) {
+    var n = Number(explicitSurah);
+    if (n >= 1 && n <= 114) return n;
+
+    var selects = document.querySelectorAll("select");
+    for (var i = 0; i < selects.length; i++) {
+      var val = Number(selects[i].value);
+      if (val >= 1 && val <= 114 && selects[i].options && selects[i].options.length >= 110) {
+        return val;
+      }
+    }
+
+    if (Number(window.currentSurah) >= 1 && Number(window.currentSurah) <= 114) {
+      return Number(window.currentSurah);
+    }
+
+    return 2;
+  }
+
+  function openMutashabihForVerse(surahNum, ayahNum, matches) {
+    if (matches && matches.length === 1 && typeof window.openMutashabihatItemCompare === "function") {
+      window.openMutashabihatItemCompare(matches[0]);
+      return;
+    }
+
+    if (typeof window.openQuranMutashabihatModal === "function") {
+      window.openQuranMutashabihatModal();
+    }
+
+    setTimeout(function () {
+      var searchInput = document.getElementById("mutashabihatSearchInput");
+      if (!searchInput) return;
+      searchInput.value = matches && matches.length > 0 ? (surahNum + ":" + ayahNum) : "";
+      searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }, 100);
+  }
+
+  function renderMutashabihBadges(explicitSurah, force) {
+    if (isRenderingBadges) return;
+    setBadgesEnabled(isBadgesEnabled());
+    ensureMutashabihDataReady();
+
+    var root = document.getElementById("quranTextContainer") || document.body;
+    var nodes = root.querySelectorAll("[id^='ayah-text-']");
+    if (!nodes.length) return;
+
+    var items = Array.isArray(window.QURAN_MUTASHABIHAT) ? window.QURAN_MUTASHABIHAT : [];
+    if (!items.length) return;
+
+    var surahNum = getActiveSurahNumber(explicitSurah);
+    var existingBadges = root.querySelectorAll(".ayah-mutashabih-badge").length;
+    var signature = surahNum + "|" + items.length + "|" + nodes.length;
+
+    // لا تعيد حذف ورسم الشارات إذا كانت مرسومة أصلاً لنفس السورة ونفس البيانات
+    if (!force && signature === lastRenderedSignature && existingBadges > 0) {
+      return;
+    }
+
+    isRenderingBadges = true;
+    try {
+      var mutashabihMap = buildMutashabihIndex();
+
+      root.querySelectorAll(".ayah-mutashabih-badge").forEach(function (b) {
+        b.remove();
+      });
+
+      var seenAyahs = {};
+
+      for (var i = 0; i < nodes.length; i++) {
+        var node = nodes[i];
+        var ayahNum = Number(node.getAttribute("data-ayah-num"));
+        if (!ayahNum || seenAyahs[ayahNum]) continue;
+
+        var matches = mutashabihMap[surahNum + ":" + ayahNum];
+        if (!matches || matches.length === 0) continue;
+
+        seenAyahs[ayahNum] = true;
+
+        var badge = document.createElement("button");
+        badge.type = "button";
+        badge.className = "ayah-mutashabih-badge";
+        badge.textContent = matches.length > 1 ? "متشابه (" + matches.length + ")" : "متشابه";
+        badge.title = "عرض المتشابهات المرتبطة بالآية " + surahNum + ":" + ayahNum;
+
+        (function (sNum, aNum, mList) {
+          badge.addEventListener("click", function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            openMutashabihForVerse(sNum, aNum, mList);
+          });
+        })(surahNum, ayahNum, matches);
+
+        if (node.parentNode) {
+          node.parentNode.insertBefore(badge, node.nextSibling);
+        }
+      }
+
+      lastRenderedSignature = signature;
+    } finally {
+      isRenderingBadges = false;
+    }
+  }
+
+  if (typeof window.fetchSurah === "function" && !window.fetchSurah.__wrappedForMutashabih) {
+    var origFetchSurah = window.fetchSurah;
+    var wrappedFetchSurah = function (surahNum) {
+      lastRenderedSignature = "";
+      var res = origFetchSurah.apply(this, arguments);
+      [200, 500, 1000].forEach(function (ms) {
+        setTimeout(function () { renderMutashabihBadges(surahNum); }, ms);
+      });
+      return res;
+    };
+    wrappedFetchSurah.__wrappedForMutashabih = true;
+    window.fetchSurah = wrappedFetchSurah;
+  }
+
+  document.addEventListener("change", function (e) {
+    if (e.target && e.target.tagName === "SELECT") {
+      lastRenderedSignature = "";
+      [200, 600].forEach(function (ms) {
+        setTimeout(function () { renderMutashabihBadges(e.target.value); }, ms);
+      });
+    }
+  });
+
+  function isOnlyBadgeMutation(mutation) {
+    var nodes = Array.prototype.slice.call(mutation.addedNodes || [])
+      .concat(Array.prototype.slice.call(mutation.removedNodes || []));
+    if (!nodes.length) return false;
+    return nodes.every(function (n) {
+      return n && n.classList && n.classList.contains("ayah-mutashabih-badge");
+    });
+  }
+
+  var obsTimer = null;
+  var observer = new MutationObserver(function (mutations) {
+    if (isRenderingBadges) return;
+    var hasRealChange = false;
+    for (var i = 0; i < mutations.length; i++) {
+      if (!isOnlyBadgeMutation(mutations[i])) {
+        hasRealChange = true;
+        break;
+      }
+    }
+    if (!hasRealChange) return;
+    clearTimeout(obsTimer);
+    obsTimer = setTimeout(function () {
+      renderMutashabihBadges();
+    }, 150);
+  });
+
+  function initObserver() {
+    ensureMutashabihDataReady();
+    var target = document.getElementById("quranTextContainer") || document.body;
+    if (target) {
+      observer.observe(target, { childList: true, subtree: true });
+    }
+    renderMutashabihBadges();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(initObserver, 250);
+    });
+  } else {
+    setTimeout(initObserver, 250);
+  }
+
+  var bootPoll = setInterval(function () {
+    ensureMutashabihDataReady();
+    renderMutashabihBadges();
+    if (document.querySelectorAll(".ayah-mutashabih-badge").length > 0) {
+      clearInterval(bootPoll);
+    }
+  }, 400);
+  setTimeout(function () { clearInterval(bootPoll); }, 8000);
+
+  window.renderMutashabihBadges = renderMutashabihBadges;
+  window.toggleAyahMutashabihBadges = function () {
+    setBadgesEnabled(!isBadgesEnabled());
+  };
+})();
 </script>
 </body>
 </html>
