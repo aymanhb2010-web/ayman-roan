@@ -28343,6 +28343,14 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
   html.inv-sepia :is(button, select, input) {
     box-shadow: 0 1px 3px rgba(255, 255, 255, 0.14) !important;
   }
+  /* إخفاء وإيقاف خلفية النجوم والشهب في الثيم الفاتح والورقي (تعمل في الثيم الفخم فقط) */
+  html.inv-light #starfieldBg,
+  html.inv-sepia #starfieldBg,
+  html.inv-light #starfieldBg *,
+  html.inv-sepia #starfieldBg * {
+    display: none !important;
+    animation: none !important;
+  }
 </style>
 <script>
 (function () {
@@ -28483,5 +28491,110 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
 })();
 </script>
 <!-- SMART-ANIM-PAUSE-END -->
+<!-- SAEED-NOOR-IN-SELECT-START -->
+<script>
+(function () {
+  if (window.__saeedNoorInSelectInstalled) return;
+  window.__saeedNoorInSelectInstalled = true;
+
+  const OPTION_VAL = "rare:saeed_mohamed_noor";
+  const OPTION_LABEL = "سعيد محمد نور (8 سور نادرة)";
+  const TRACKS = {
+    "4":  { label: "النساء",     id: "030-hd_20200zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz6", file: "014 اداء يختلف عن اي قارئ آخر تماما  .. للقارئ العجيب  سعيد محمد نور   من سورة النساء   HD.mp4" },
+    "15": { label: "الحجر",      id: "44444444444444444444444444444444066-..-hd_202006",     file: "032 تلاوة عجيبة لها رونق  خاشع 😭😭  .. للقارئ العجيب  سعيد محمد نور   من سورة الحجر   HD.mp4" },
+    "19": { label: "مريم (نسخة صافية)", localUrl: "./data/saeed-noor-maryam.mp3" },
+    "20": { label: "طه",         id: "144-hd_2020064444444444444444444444444444419",           file: "047 لم أسمع قــارئ يجذب قلبــي كهذا 👈 القارئ العجيب  سعيد محمد نور   من سورة طـــه   HD.mp4" },
+    "27": { label: "النمل",      id: "030-hd_20200zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz6", file: "111 تلاوة تجمع أداء بين الترتيل والتحبير  .. للقارئ العجيب  سعيد محمد نور   من سورة النمل   HD.mp4" },
+    "73": { label: "المزمل",     id: "aya2012000_yahoo_20160509",                              file: "تلاوة نادره للشيخ سعيد محمد نور رحمه الله من سورة المزمل.mp4" },
+    "80": { label: "عبس والفجر", id: "144-hd_2020064444444444444444444444444444419",           file: "048 لمن يريد الاستمتاع بالقرآن وتدبره في آن واحد ..للقارئ العجيب  سعيد نور  من سور عبس والفجر  HD.mp4" },
+    "89": { label: "عبس والفجر", id: "144-hd_2020064444444444444444444444444444419",           file: "048 لمن يريد الاستمتاع بالقرآن وتدبره في آن واحد ..للقارئ العجيب  سعيد نور  من سور عبس والفجر  HD.mp4" }
+  };
+
+  function getTrackUrl(t) {
+    if (t.localUrl) return t.localUrl; return `https://archive.org/download/${t.id}/${encodeURIComponent(t.file)}`;
+  }
+
+  function showMiniToast(msg) {
+    let el = document.getElementById("saeedNoorToast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "saeedNoorToast";
+      el.style.cssText = "position:fixed;bottom:64px;left:50%;transform:translateX(-50%);z-index:999999;background:rgba(15,23,42,0.94);color:#fde68a;border:1px solid #d97706;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:700;direction:rtl;max-width:92vw;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.4);pointer-events:none;transition:opacity .2s;";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.style.opacity = "1";
+    clearTimeout(el.__t);
+    el.__t = setTimeout(() => { el.style.opacity = "0"; }, 3200);
+  }
+
+  function ensureOptionPresent() {
+    const sel = document.getElementById("quranFullSurahReciterSelect");
+    if (!sel) return;
+    if (sel.querySelector(`option[value="${OPTION_VAL}"]`)) return;
+
+    const searchEl = document.getElementById("quranFullSurahSearch");
+    const q = (searchEl && searchEl.value ? searchEl.value : "").trim();
+    if (q && !OPTION_LABEL.includes(q) && !"سعيد محمد نور".includes(q)) return;
+
+    const opt = document.createElement("option");
+    opt.value = OPTION_VAL;
+    opt.textContent = OPTION_LABEL;
+    // إدراجه بعد الخيار الافتراضي مباشرة
+    if (sel.options.length > 1) {
+      sel.insertBefore(opt, sel.options[1]);
+    } else {
+      sel.appendChild(opt);
+    }
+  }
+
+  function playCurrentSurahIfAvailable() {
+    const surahSel = document.getElementById("quranReaderSurahSelect");
+    const audio = document.getElementById("quranAudioPlayer");
+    if (!surahSel || !audio) return;
+
+    const num = String(surahSel.value || "").trim();
+    const track = TRACKS[num];
+    if (!track) {
+      audio.pause();
+      showMiniToast("لا يتوفر تسجيل للشيخ سعيد محمد نور لهذه السورة — المتاح: النساء، الحجر، مريم، طه، النمل، المزمل، عبس، الفجر");
+      return;
+    }
+
+    audio.src = getTrackUrl(track);
+    try {
+      const sp = Number(localStorage.getItem("quran_playback_speed_v1"));
+      if (sp >= 0.5 && sp <= 2) audio.playbackRate = sp;
+    } catch (_) {}
+    audio.play().catch(err => console.warn("تعذر التشغيل:", err));
+    showMiniToast(`🎧 الشيخ سعيد محمد نور — ${track.label}`);
+  }
+
+  document.addEventListener("change", (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.id === "quranFullSurahReciterSelect" && t.value === OPTION_VAL) {
+      e.stopImmediatePropagation();
+      playCurrentSurahIfAvailable();
+      return;
+    }
+    if (t.id === "quranReaderSurahSelect") {
+      const recSel = document.getElementById("quranFullSurahReciterSelect");
+      if (recSel && recSel.value === OPTION_VAL) {
+        setTimeout(playCurrentSurahIfAvailable, 150);
+      }
+    }
+  }, true);
+
+  document.addEventListener("input", (e) => {
+    if (e.target && e.target.id === "quranFullSurahSearch") {
+      setTimeout(ensureOptionPresent, 60);
+    }
+  });
+
+  setInterval(ensureOptionPresent, 800);
+})();
+</script>
+<!-- SAEED-NOOR-IN-SELECT-END -->
 </body>
 </html>
