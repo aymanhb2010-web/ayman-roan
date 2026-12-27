@@ -28502,7 +28502,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
   const TRACKS = {
     "4":  { label: "النساء",     id: "030-hd_20200zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz6", file: "014 اداء يختلف عن اي قارئ آخر تماما  .. للقارئ العجيب  سعيد محمد نور   من سورة النساء   HD.mp4" },
     "15": { label: "الحجر",      id: "44444444444444444444444444444444066-..-hd_202006",     file: "032 تلاوة عجيبة لها رونق  خاشع 😭😭  .. للقارئ العجيب  سعيد محمد نور   من سورة الحجر   HD.mp4" },
-    "19": { label: "مريم (نسخة صافية)", localUrl: "./data/saeed-noor-maryam.mp3" },
+    "19": { label: "مريم (نسخة صافية)", sharedMaryam: true },
     "20": { label: "طه",         id: "144-hd_2020064444444444444444444444444444419",           file: "047 لم أسمع قــارئ يجذب قلبــي كهذا 👈 القارئ العجيب  سعيد محمد نور   من سورة طـــه   HD.mp4" },
     "27": { label: "النمل",      id: "030-hd_20200zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz6", file: "111 تلاوة تجمع أداء بين الترتيل والتحبير  .. للقارئ العجيب  سعيد محمد نور   من سورة النمل   HD.mp4" },
     "73": { label: "المزمل",     id: "aya2012000_yahoo_20160509",                              file: "تلاوة نادره للشيخ سعيد محمد نور رحمه الله من سورة المزمل.mp4" },
@@ -28511,7 +28511,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
   };
 
   function getTrackUrl(t) {
-    if (t.localUrl) return t.localUrl; return `https://archive.org/download/${t.id}/${encodeURIComponent(t.file)}`;
+    if (t.sharedMaryam) { const isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost"; return isLocal ? "/ayman-roan/data/saeed-noor-maryam.mp3" : "https://114surah.com/data/saeed-noor-maryam.mp3"; } if (t.localUrl) return t.localUrl; return `https://archive.org/download/${t.id}/${encodeURIComponent(t.file)}`;
   }
 
   function showMiniToast(msg) {
