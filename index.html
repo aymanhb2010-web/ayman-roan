@@ -28596,5 +28596,832 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
 })();
 </script>
 <!-- SAEED-NOOR-IN-SELECT-END -->
+
+<!-- MOBILE-READER-COMFORT-V41-START -->
+<style id="mobile-reader-comfort-v41-css">
+  #quranReaderContainer {
+    padding-bottom: 92px !important;
+  }
+  #quranTextContainer {
+    padding-bottom: 24px !important;
+  }
+  #quranFloatingReadBar {
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
+    will-change: transform, opacity;
+  }
+  #quranFloatingReadBar.capsule-autohide {
+    transform: translate(-50%, 180%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+<script id="mobile-reader-comfort-v41-js">
+  (function () {
+    if (window.__mobileReaderComfortV41e) return;
+    window.__mobileReaderComfortV41e = true;
+
+    const MOBILE_MAX = 640;
+    let lastScrollTop = 0;
+    let downDist = 0;
+    let upDist = 0;
+    let autoCollapsedForOpen = false;
+    let wasModalOpen = false;
+
+    function isModalVisible(modal) {
+      if (!modal) return false;
+      if (modal.classList.contains('hidden')) return false;
+      const st = getComputedStyle(modal);
+      return st.display !== 'none' && st.visibility !== 'hidden';
+    }
+
+    function findToolsToggleBtn() {
+      const btns = document.querySelectorAll('#quranTopHeader button, #quranModal button');
+      for (let i = 0; i < btns.length; i++) {
+        const t = (btns[i].innerText || '').trim();
+        if (t.includes('إخفاء الأدوات') || t.includes('إظهار الأدوات')) return btns[i];
+      }
+      return null;
+    }
+
+    function tryAutoCollapseMobile() {
+      if (window.innerWidth > MOBILE_MAX) return;
+      if (autoCollapsedForOpen) return;
+      const sub = document.getElementById('quranSubHeader');
+      const btn = findToolsToggleBtn();
+      if (!sub || !btn) return;
+      const isExpanded = sub.getBoundingClientRect().height > 40 && !sub.classList.contains('hidden');
+      const saysHide = (btn.innerText || '').includes('إخفاء الأدوات');
+      if (isExpanded && saysHide) {
+        btn.click();
+        autoCollapsedForOpen = true;
+      }
+    }
+
+    function showBar() {
+      const bar = document.getElementById('quranFloatingReadBar');
+      if (bar) bar.classList.remove('capsule-autohide');
+    }
+
+    function hideBar() {
+      const bar = document.getElementById('quranFloatingReadBar');
+      if (bar) bar.classList.add('capsule-autohide');
+    }
+
+    function setupModalObserver() {
+      const modal = document.getElementById('quranModal');
+      if (!modal) return;
+      const check = () => {
+        const open = isModalVisible(modal);
+        if (open && !wasModalOpen) {
+          autoCollapsedForOpen = false;
+          setTimeout(tryAutoCollapseMobile, 60);
+          setTimeout(tryAutoCollapseMobile, 250);
+          showBar();
+          lastScrollTop = 0;
+          downDist = 0;
+          upDist = 0;
+        } else if (!open && wasModalOpen) {
+          autoCollapsedForOpen = false;
+        }
+        wasModalOpen = open;
+      };
+      new MutationObserver(check).observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
+      check();
+    }
+
+    document.addEventListener('scroll', (e) => {
+      const target = e.target;
+      if (!target || target.id !== 'quranReaderContainer') return;
+      const bar = document.getElementById('quranFloatingReadBar');
+      if (!bar) return;
+
+      const st = target.scrollTop;
+      const delta = st - lastScrollTop;
+      lastScrollTop = st;
+
+      const nearTop = st <= 40;
+      const nearBottom = (st + target.clientHeight) >= (target.scrollHeight - 70);
+
+      if (nearTop || nearBottom) {
+        downDist = 0;
+        upDist = 0;
+        showBar();
+        return;
+      }
+
+      if (delta > 0) {
+        upDist = 0;
+        downDist += delta;
+        if (downDist >= 24) hideBar();
+      } else if (delta < 0) {
+        downDist = 0;
+        upDist += -delta;
+        if (upDist >= 18) showBar();
+      }
+    }, { capture: true, passive: true });
+
+    document.addEventListener('click', (e) => {
+      const bar = document.getElementById('quranFloatingReadBar');
+      if (!bar || !bar.classList.contains('capsule-autohide')) return;
+      const scroller = document.getElementById('quranReaderContainer');
+      if (scroller && scroller.contains(e.target) && !bar.contains(e.target)) {
+        downDist = 0;
+        upDist = 0;
+        showBar();
+      }
+    }, { capture: true });
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', setupModalObserver);
+    } else {
+      setupModalObserver();
+    }
+  })();
+</script>
+<!-- MOBILE-READER-COMFORT-V41-END -->
+
+<!-- SMART-EXTRAS-V41-START -->
+<style id="smart-extras-v41-css">
+  .se-capsule-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: 26px;
+    min-width: 26px;
+    padding: 0 6px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(30, 41, 59, 0.92);
+    color: #f8fafc;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    line-height: 1;
+    white-space: nowrap;
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+  }
+  .se-capsule-btn:hover {
+    background: rgba(51, 65, 85, 0.98);
+    border-color: rgba(251, 191, 36, 0.65);
+  }
+  .se-capsule-btn.is-active {
+    background: rgba(16, 185, 129, 0.22);
+    border-color: rgba(52, 211, 153, 0.75);
+    color: #6ee7b7;
+  }
+
+  #seSleepPopover {
+    position: fixed;
+    left: 50%;
+    bottom: 62px;
+    transform: translateX(-50%);
+    z-index: 999999;
+    background: rgba(15, 23, 42, 0.97);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 16px;
+    padding: 10px 12px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    color: #f8fafc;
+    min-width: 248px;
+    max-width: calc(100vw - 24px);
+    direction: rtl;
+    font-family: inherit;
+    display: none;
+  }
+  #seSleepPopover.is-open { display: block; }
+  #seSleepPopover .se-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: #fcd34d;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  #seSleepPopover .se-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  #seSleepPopover button.se-opt {
+    background: rgba(30, 41, 59, 0.95);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #e2e8f0;
+    border-radius: 10px;
+    padding: 7px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  #seSleepPopover button.se-opt:hover {
+    border-color: rgba(251, 191, 36, 0.65);
+    background: rgba(51, 65, 85, 0.95);
+  }
+  #seSleepPopover button.se-opt.se-cancel {
+    grid-column: span 2;
+    background: rgba(127, 29, 29, 0.35);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
+  }
+
+  .waqf-mark-btn {
+    color: #fbbf24;
+    cursor: pointer;
+    padding: 0 2px;
+    border-radius: 4px;
+    transition: background 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .waqf-mark-btn:hover,
+  .waqf-mark-btn:focus-visible {
+    background: rgba(251, 191, 36, 0.2);
+    outline: none;
+  }
+
+  #seWaqfTooltip {
+    position: fixed;
+    z-index: 999999;
+    max-width: min(290px, calc(100vw - 24px));
+    background: rgba(15, 23, 42, 0.98);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    border-radius: 12px;
+    padding: 9px 12px;
+    color: #f8fafc;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    direction: rtl;
+    font-size: 12.5px;
+    line-height: 1.65;
+    display: none;
+    pointer-events: auto;
+  }
+  #seWaqfTooltip.is-open { display: block; }
+  #seWaqfTooltip .se-waqf-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    color: #fcd34d;
+    margin-bottom: 3px;
+    font-size: 13px;
+  }
+  #seWaqfTooltip .se-waqf-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: rgba(251, 191, 36, 0.18);
+    font-size: 16px;
+    color: #fde68a;
+  }
+
+  #seFridayBanner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 0 auto 12px auto;
+    max-width: 780px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(6, 78, 59, 0.85), rgba(15, 23, 42, 0.92));
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #ecfdf5;
+    direction: rtl;
+    font-size: 12.5px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  }
+  #seFridayBanner .se-kahf-btn {
+    background: #10b981;
+    color: #052e16;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #seFridayBanner .se-kahf-close {
+    background: transparent;
+    color: #a7f3d0;
+    border: none;
+    font-size: 16px;
+    cursor: pointer;
+    padding: 0 4px;
+    line-height: 1;
+  }
+
+  .se-ayah-highlight {
+    background: rgba(251, 191, 36, 0.22) !important;
+    border-radius: 8px;
+    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3);
+    transition: background 0.6s ease, box-shadow 0.6s ease;
+  }
+
+  #seToast {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000000;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #ecfdf5;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease;
+    direction: rtl;
+    white-space: nowrap;
+    max-width: calc(100vw - 24px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #seToast.is-show { opacity: 1; }
+</style>
+
+<script id="smart-extras-v41-js">
+  (function () {
+    if (window.__smartExtrasV41) return;
+    window.__smartExtrasV41 = true;
+
+    // ================= 0) إشعار لطيف =================
+    let toastTimer = null;
+    function showToast(msg) {
+      let el = document.getElementById('seToast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'seToast';
+        document.body.appendChild(el);
+      }
+      el.textContent = msg;
+      el.classList.add('is-show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('is-show'), 3200);
+    }
+
+    // ================= 1) مؤقّت النوم للصوت =================
+    let sleepMode = null; // 'time' | 'end' | null
+    let sleepEndTs = 0;
+    let sleepTick = null;
+    let savedVolume = 1;
+    let fading = false;
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${m}:${String(r).padStart(2, '0')}`;
+    }
+
+    function updateSleepBtnUI() {
+      const btn = document.getElementById('seBtnSleepTimer');
+      if (!btn) return;
+      if (!sleepMode) {
+        btn.classList.remove('is-active');
+        btn.innerHTML = '🌙';
+        btn.title = 'مؤقّت النوم للصوت';
+      } else if (sleepMode === 'end') {
+        btn.classList.add('is-active');
+        btn.innerHTML = '🌙 <span style="font-size:10px">نهاية</span>';
+        btn.title = 'سيتوقف عند نهاية السورة';
+      } else {
+        const left = (sleepEndTs - Date.now()) / 1000;
+        btn.classList.add('is-active');
+        btn.innerHTML = `🌙 <span style="font-size:10px">${formatMMSS(left)}</span>`;
+        btn.title = 'مؤقّت النوم مفعّل';
+      }
+    }
+
+    function stopSleepTimer(silent) {
+      clearInterval(sleepTick);
+      sleepTick = null;
+      sleepMode = null;
+      sleepEndTs = 0;
+      const audio = document.getElementById('quranAudioPlayer');
+      if (audio && fading) {
+        audio.volume = savedVolume;
+      }
+      fading = false;
+      updateSleepBtnUI();
+      const pop = document.getElementById('seSleepPopover');
+      if (pop) pop.classList.remove('is-open');
+      if (!silent) showToast('تم إلغاء مؤقّت النوم');
+    }
+
+    function finishSleepStop() {
+      const audio = document.getElementById('quranAudioPlayer');
+      if (audio) {
+        audio.pause();
+        audio.volume = savedVolume;
+      }
+      stopSleepTimer(true);
+      showToast('🌙 تم إيقاف التلاوة بهدوء — نوماً هنيئاً');
+    }
+
+    function startSleepMinutes(mins) {
+      const audio = document.getElementById('quranAudioPlayer');
+      if (audio) savedVolume = audio.volume > 0 ? audio.volume : 1;
+      clearInterval(sleepTick);
+      sleepMode = 'time';
+      fading = false;
+      sleepEndTs = Date.now() + mins * 60 * 1000;
+
+      sleepTick = setInterval(() => {
+        const left = (sleepEndTs - Date.now()) / 1000;
+        const a = document.getElementById('quranAudioPlayer');
+        if (left <= 0) {
+          finishSleepStop();
+          return;
+        }
+        if (left <= 20 && a && !a.paused) {
+          fading = true;
+          a.volume = Math.max(0.02, savedVolume * (left / 20));
+        }
+        updateSleepBtnUI();
+      }, 500);
+
+      updateSleepBtnUI();
+      const pop = document.getElementById('seSleepPopover');
+      if (pop) pop.classList.remove('is-open');
+      showToast(`🌙 سيتوقف الصوت بعد ${mins} دقيقة`);
+    }
+
+    function startSleepEndOfSurah() {
+      const audio = document.getElementById('quranAudioPlayer');
+      if (audio) savedVolume = audio.volume > 0 ? audio.volume : 1;
+      clearInterval(sleepTick);
+      sleepMode = 'end';
+      fading = false;
+
+      sleepTick = setInterval(() => {
+        const a = document.getElementById('quranAudioPlayer');
+        if (!a || !a.duration || isNaN(a.duration)) return;
+        const left = a.duration - a.currentTime;
+        if (left <= 15 && left > 0 && !a.paused) {
+          fading = true;
+          a.volume = Math.max(0.02, savedVolume * (left / 15));
+        }
+      }, 500);
+
+      updateSleepBtnUI();
+      const pop = document.getElementById('seSleepPopover');
+      if (pop) pop.classList.remove('is-open');
+      showToast('🌙 سيتوقف الصوت بنهاية السورة الحالية');
+    }
+
+    function ensureAudioEndedHook() {
+      const audio = document.getElementById('quranAudioPlayer');
+      if (!audio || audio.__seEndedBound) return;
+      audio.__seEndedBound = true;
+      audio.addEventListener('ended', () => {
+        if (sleepMode === 'end') {
+          finishSleepStop();
+        }
+      });
+    }
+
+    function ensureSleepPopover() {
+      let pop = document.getElementById('seSleepPopover');
+      if (pop) return pop;
+      pop = document.createElement('div');
+      pop.id = 'seSleepPopover';
+      pop.innerHTML = `
+        <div class="se-title">
+          <span>🌙 مؤقّت النوم للصوت</span>
+          <span style="font-size:10px;color:#94a3b8;font-weight:600">خفض تدريجي</span>
+        </div>
+        <div class="se-grid">
+          <button type="button" class="se-opt" data-min="10">10 دقائق</button>
+          <button type="button" class="se-opt" data-min="20">20 دقيقة</button>
+          <button type="button" class="se-opt" data-min="30">30 دقيقة</button>
+          <button type="button" class="se-opt" data-min="60">60 دقيقة</button>
+          <button type="button" class="se-opt" data-end="1" style="grid-column:span 2">نهاية السورة الحالية</button>
+          <button type="button" class="se-opt se-cancel" data-cancel="1" style="display:none">إلغاء المؤقّت</button>
+        </div>
+      `;
+      pop.addEventListener('click', (e) => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (b.dataset.min) startSleepMinutes(parseInt(b.dataset.min, 10));
+        else if (b.dataset.end) startSleepEndOfSurah();
+        else if (b.dataset.cancel) stopSleepTimer(false);
+      });
+      document.body.appendChild(pop);
+      return pop;
+    }
+
+    function toggleSleepPopover() {
+      const pop = ensureSleepPopover();
+      const cancelBtn = pop.querySelector('.se-cancel');
+      if (cancelBtn) cancelBtn.style.display = sleepMode ? 'block' : 'none';
+      pop.classList.toggle('is-open');
+    }
+
+    // ================= 2) رابط الآية + شريط الجمعة لسورة الكهف =================
+    function getVisibleAyahNum() {
+      const scroller = document.getElementById('quranReaderContainer');
+      if (!scroller) return null;
+      const sTop = scroller.getBoundingClientRect().top + 90;
+      const ayahs = scroller.querySelectorAll('[data-ayah-num]');
+      for (let i = 0; i < ayahs.length; i++) {
+        const r = ayahs[i].getBoundingClientRect();
+        if (r.bottom > sTop) {
+          return ayahs[i].getAttribute('data-ayah-num');
+        }
+      }
+      return null;
+    }
+
+    function copyCurrentShareLink() {
+      const sel = document.getElementById('quranReaderSurahSelect');
+      const surah = sel ? sel.value : '';
+      if (!surah) return;
+      const ayah = getVisibleAyahNum();
+      const url = new URL(location.href);
+      url.searchParams.set('s', surah);
+      if (ayah && Number(ayah) > 1) url.searchParams.set('a', ayah);
+      else url.searchParams.delete('a');
+
+      const shareStr = url.toString();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareStr).then(
+          () => showToast(ayah ? `🔗 تم نسخ رابط السورة (${surah}) آية (${ayah})` : `🔗 تم نسخ رابط السورة (${surah})`),
+          () => { prompt('انسخ الرابط:', shareStr); }
+        );
+      } else {
+        prompt('انسخ الرابط:', shareStr);
+      }
+    }
+
+    function openQuranSurahAndAyah(surahNum, ayahNum) {
+      const modal = document.getElementById('quranModal');
+      if (modal && modal.classList.contains('hidden')) {
+        if (typeof window.openQuranReader === 'function') window.openQuranReader();
+        else if (typeof window.openQuranModal === 'function') window.openQuranModal();
+        else {
+          const opener = [...document.querySelectorAll('button')].find(b =>
+            /فتح المصحف|القرآن الكريم|قراءة القرآن/.test(b.innerText || '')
+          );
+          if (opener) opener.click();
+          else modal.classList.remove('hidden');
+        }
+      }
+
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        const sel = document.getElementById('quranReaderSurahSelect');
+        if (sel) {
+          if (String(sel.value) !== String(surahNum)) {
+            sel.value = String(surahNum);
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          if (!ayahNum) {
+            const sc = document.getElementById('quranReaderContainer');
+            if (sc) sc.scrollTop = 0;
+            clearInterval(timer);
+            return;
+          }
+          const targetAyah = document.querySelector(`#quranTextContainer [data-ayah-num="${ayahNum}"]`);
+          if (targetAyah) {
+            targetAyah.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            targetAyah.classList.add('se-ayah-highlight');
+            setTimeout(() => targetAyah.classList.remove('se-ayah-highlight'), 4500);
+            clearInterval(timer);
+            return;
+          }
+        }
+        if (tries > 40) clearInterval(timer);
+      }, 250);
+    }
+
+    function checkDeepLinkOnLoad() {
+      const params = new URLSearchParams(location.search);
+      const s = parseInt(params.get('s') || params.get('surah') || '', 10);
+      const a = parseInt(params.get('a') || params.get('ayah') || '', 10);
+      if (s >= 1 && s <= 114) {
+        setTimeout(() => {
+          openQuranSurahAndAyah(s, (a >= 1 && a <= 286) ? a : null);
+        }, 450);
+      }
+    }
+
+    function injectFridayBanner() {
+      if (new Date().getDay() !== 5) return; // الجمعة فقط
+      const todayKey = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem('friday_kahf_dismissed_v1') === todayKey) return;
+      if (document.getElementById('seFridayBanner')) return;
+      const sel = document.getElementById('quranReaderSurahSelect');
+      if (sel && String(sel.value) === '18') return;
+      const tc = document.getElementById('quranTextContainer');
+      if (!tc || !tc.parentElement) return;
+
+      const banner = document.createElement('div');
+      banner.id = 'seFridayBanner';
+      banner.innerHTML = `
+        <span>🌿 طابت جمعتك — لا تنسَ قراءة <b>سورة الكهف</b></span>
+        <div style="display:flex;align-items:center;gap:6px">
+          <button type="button" class="se-kahf-btn">افتح الكهف</button>
+          <button type="button" class="se-kahf-close" title="إخفاء لليوم">×</button>
+        </div>
+      `;
+      banner.querySelector('.se-kahf-btn').addEventListener('click', () => {
+        openQuranSurahAndAyah(18, null);
+        banner.remove();
+      });
+      banner.querySelector('.se-kahf-close').addEventListener('click', () => {
+        localStorage.setItem('friday_kahf_dismissed_v1', todayKey);
+        banner.remove();
+      });
+      tc.parentElement.insertBefore(banner, tc);
+    }
+
+    // ================= 3) شرح علامات الوقف باللمس =================
+    const WAQF_INFO = {
+      '\u06D8': { name: 'وقف لازم (م)', desc: 'يجب الوقف هنا؛ لأن الوصل قد يغيّر المعنى أو يفسده.' },
+      '\u06D9': { name: 'وقف ممنوع (لا)', desc: 'لا يُوقف هنا؛ لأن المعنى لم يتم بعد، وإن اضطررت فابدأ بما قبله.' },
+      '\u06DA': { name: 'وقف جائز (ج)', desc: 'يجوز الوقف ويجوز الوصل مع تساوي الأمرين.' },
+      '\u06D6': { name: 'الوصل أولى (صلى)', desc: 'يجوز الوقف، لكن وصل الآية بما بعدها أولى وأحسن.' },
+      '\u06D7': { name: 'الوقف أولى (قلى)', desc: 'يجوز الوصل، لكن الوقف هنا أولى وأفضل.' },
+      '\u06DB': { name: 'وقف المعانقة (∴)', desc: 'إذا وقفت على العلامة الأولى فلا تقف على الثانية، والعكس.' },
+      '\u06DC': { name: 'سكتة لطيفة (س)', desc: 'سكتة خفيفة دون تنفّس، وتُراعى في القراءة المتقنة.' }
+    };
+    const WAQF_REGEX = /([\u06D6\u06D7\u06D8\u06D9\u06DA\u06DB\u06DC])/g;
+
+    function enhanceWaqfMarks() {
+      const tc = document.getElementById('quranTextContainer');
+      if (!tc) return;
+      const ayahs = tc.querySelectorAll('.ayah-text');
+      for (let i = 0; i < ayahs.length; i++) {
+        const span = ayahs[i];
+        if (span.dataset.waqfEnhanced === '1') continue;
+        span.dataset.waqfEnhanced = '1';
+
+        const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT, null);
+        const textNodes = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.parentElement && node.parentElement.classList.contains('waqf-mark-btn')) continue;
+          if (WAQF_REGEX.test(node.nodeValue)) {
+            WAQF_REGEX.lastIndex = 0;
+            textNodes.push(node);
+          }
+        }
+        for (let j = 0; j < textNodes.length; j++) {
+          const tn = textNodes[j];
+          const parts = tn.nodeValue.split(WAQF_REGEX);
+          if (parts.length <= 1) continue;
+          const frag = document.createDocumentFragment();
+          for (let k = 0; k < parts.length; k++) {
+            const p = parts[k];
+            if (!p) continue;
+            if (WAQF_INFO[p]) {
+              const w = document.createElement('span');
+              w.className = 'waqf-mark-btn';
+              w.setAttribute('role', 'button');
+              w.setAttribute('tabindex', '0');
+              w.setAttribute('data-waqf', p);
+              w.textContent = p;
+              frag.appendChild(w);
+            } else {
+              frag.appendChild(document.createTextNode(p));
+            }
+          }
+          tn.parentNode.replaceChild(frag, tn);
+        }
+      }
+    }
+
+    function showWaqfTooltip(el, glyph) {
+      const info = WAQF_INFO[glyph];
+      if (!info) return;
+      let tip = document.getElementById('seWaqfTooltip');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'seWaqfTooltip';
+        document.body.appendChild(tip);
+      }
+      tip.innerHTML = `
+        <div class="se-waqf-head">
+          <span class="se-waqf-glyph">${glyph}</span>
+          <span>${info.name}</span>
+        </div>
+        <div>${info.desc}</div>
+      `;
+      tip.classList.add('is-open');
+
+      const r = el.getBoundingClientRect();
+      const tipW = tip.offsetWidth || 260;
+      const tipH = tip.offsetHeight || 76;
+      let left = r.left + (r.width / 2) - (tipW / 2);
+      left = Math.max(12, Math.min(window.innerWidth - tipW - 12, left));
+      let top = r.top - tipH - 10;
+      if (top < 12) top = r.bottom + 10;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function hideWaqfTooltip() {
+      const tip = document.getElementById('seWaqfTooltip');
+      if (tip) tip.classList.remove('is-open');
+    }
+
+    // ================= 4) حقن الأزرار داخل الكبسولة =================
+    function injectCapsuleButtons() {
+      const bar = document.getElementById('quranFloatingReadBar');
+      if (!bar) return;
+      if (!document.getElementById('seBtnSleepTimer')) {
+        const sleepBtn = document.createElement('button');
+        sleepBtn.type = 'button';
+        sleepBtn.id = 'seBtnSleepTimer';
+        sleepBtn.className = 'se-capsule-btn';
+        sleepBtn.innerHTML = '🌙';
+        sleepBtn.title = 'مؤقّت النوم للصوت';
+        sleepBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSleepPopover();
+        });
+        bar.appendChild(sleepBtn);
+      }
+      if (!document.getElementById('seBtnShareAyah')) {
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.id = 'seBtnShareAyah';
+        shareBtn.className = 'se-capsule-btn';
+        shareBtn.innerHTML = '🔗';
+        shareBtn.title = 'نسخ رابط السورة والآية';
+        shareBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          copyCurrentShareLink();
+        });
+        bar.appendChild(shareBtn);
+      }
+      updateSleepBtnUI();
+    }
+
+    document.addEventListener('click', (e) => {
+      const waqfEl = e.target.closest && e.target.closest('.waqf-mark-btn');
+      if (waqfEl) {
+        e.stopPropagation();
+        showWaqfTooltip(waqfEl, waqfEl.getAttribute('data-waqf'));
+        return;
+      }
+      const tip = document.getElementById('seWaqfTooltip');
+      if (tip && tip.classList.contains('is-open') && !tip.contains(e.target)) {
+        hideWaqfTooltip();
+      }
+      const pop = document.getElementById('seSleepPopover');
+      const sleepBtn = document.getElementById('seBtnSleepTimer');
+      if (pop && pop.classList.contains('is-open') && !pop.contains(e.target) && (!sleepBtn || !sleepBtn.contains(e.target))) {
+        pop.classList.remove('is-open');
+      }
+    }, { capture: true });
+
+    let waqfDebounce = null;
+    function observeQuranContainer() {
+      const tc = document.getElementById('quranTextContainer');
+      if (!tc) return;
+      new MutationObserver(() => {
+        clearTimeout(waqfDebounce);
+        waqfDebounce = setTimeout(() => {
+          enhanceWaqfMarks();
+          injectFridayBanner();
+          injectCapsuleButtons();
+        }, 120);
+      }).observe(tc, { childList: true, subtree: true });
+    }
+
+    function init() {
+      ensureAudioEndedHook();
+      injectCapsuleButtons();
+      enhanceWaqfMarks();
+      injectFridayBanner();
+      observeQuranContainer();
+      checkDeepLinkOnLoad();
+      // إعادة المحاولة مرة إذا الكبسولة أُنشئت متأخراً
+      setInterval(() => {
+        ensureAudioEndedHook();
+        injectCapsuleButtons();
+      }, 1800);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>
+<!-- SMART-EXTRAS-V41-END -->
 </body>
 </html>
