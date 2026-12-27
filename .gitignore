@@ -12,3 +12,4 @@ node_modules/
 _backup_index_latest/
 تحقق.txt
 حفظ من 001.txt
+*.backup-*.html
