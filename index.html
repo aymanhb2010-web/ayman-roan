@@ -27539,5 +27539,364 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
   setInterval(injectToolbarButton, 2000);
 })();
 </script>
+<!-- تكرار مقطع آيات للحفظ (A-B Loop) + التحكم بسرعة التلاوة -->
+<script>
+(function () {
+  if (window.__quranAyahRepeatModuleInstalled) return;
+  window.__quranAyahRepeatModuleInstalled = true;
+
+  let loopActive = false;
+  let fromAyah = 1;
+  let toAyah = 5;
+  let maxRepeats = 3; // 0 = لا نهائي ∞
+  let doneRepeats = 0;
+  let lastIdx = -1;
+  let playbackSpeed = 1;
+  let internalJump = false;
+
+  try {
+    const savedSpeed = Number(localStorage.getItem("quran_playback_speed_v1"));
+    if ([0.75, 1, 1.25, 1.5].includes(savedSpeed)) playbackSpeed = savedSpeed;
+  } catch (_) {}
+
+  function applySpeed() {
+    const audio = document.getElementById("quranAudioPlayer");
+    if (audio) {
+      try { audio.playbackRate = playbackSpeed; } catch (_) {}
+    }
+  }
+
+  function advanceLoop() {
+    const fromIdx = Math.max(0, fromAyah - 1);
+    const toIdx = Math.max(fromIdx, toAyah - 1);
+
+    if (lastIdx >= fromIdx && lastIdx < toIdx) {
+      internalJump = true;
+      window.playAyahByIndex(lastIdx + 1);
+      internalJump = false;
+      return;
+    }
+
+    doneRepeats++;
+    if (maxRepeats === 0 || doneRepeats < maxRepeats) {
+      internalJump = true;
+      window.playAyahByIndex(fromIdx);
+      internalJump = false;
+      return;
+    }
+
+    // اكتمل العدد المطلوب
+    loopActive = false;
+    updateStatusUI();
+    const audio = document.getElementById("quranAudioPlayer");
+    if (audio) {
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (_) {}
+    }
+  }
+
+  function onAudioEndedCapture(e) {
+    if (!loopActive) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    advanceLoop();
+  }
+
+  function hookOnEndedProperty(audio) {
+    if (!audio || audio.__onEndedWrapped) return;
+    audio.__onEndedWrapped = true;
+    let origHandler = audio.onended;
+    Object.defineProperty(audio, "onended", {
+      configurable: true,
+      get() { return origHandler; },
+      set(fn) {
+        origHandler = function (ev) {
+          if (loopActive) {
+            advanceLoop();
+            return;
+          }
+          if (typeof fn === "function") return fn.call(this, ev);
+        };
+      }
+    });
+  }
+
+  function attachAudioHooks() {
+    const audio = document.getElementById("quranAudioPlayer");
+    if (!audio) return;
+    if (!audio.__speedHooked) {
+      audio.__speedHooked = true;
+      audio.addEventListener("play", applySpeed);
+      audio.addEventListener("loadedmetadata", applySpeed);
+      audio.addEventListener("ended", onAudioEndedCapture, true);
+      applySpeed();
+    }
+    hookOnEndedProperty(audio);
+  }
+
+  function updateStatusUI() {
+    const status = document.getElementById("repeatStatusText");
+    const btnToolbar = document.getElementById("btnOpenAyahRepeat");
+    const btnToggle = document.getElementById("btnStartStopRepeat");
+
+    if (btnToolbar) {
+      if (loopActive) {
+        btnToolbar.innerHTML = maxRepeats === 0
+          ? `🔁 تكرار ${fromAyah}-${toAyah} (∞)`
+          : `🔁 ${fromAyah}-${toAyah} (${Math.min(doneRepeats + 1, maxRepeats)}/${maxRepeats})`;
+        btnToolbar.style.background = "linear-gradient(135deg, #b45309, #d97706)";
+      } else {
+        btnToolbar.innerHTML = "🔁 تكرار الحفظ";
+        btnToolbar.style.background = "linear-gradient(135deg, #1d4ed8, #0284c7)";
+      }
+    }
+
+    if (btnToggle) {
+      btnToggle.textContent = loopActive ? "⏹️ إيقاف التكرار" : "▶️ بدء التكرار";
+      btnToggle.style.background = loopActive ? "#dc2626" : "#16a34a";
+    }
+
+    if (status) {
+      if (loopActive) {
+        status.textContent = maxRepeats === 0
+          ? `شغّال: الآيات ${fromAyah} ← ${toAyah} (تكرار مستمر ∞) • السرعة ${playbackSpeed}x`
+          : `شغّال: الدورة ${Math.min(doneRepeats + 1, maxRepeats)} من ${maxRepeats} (الآيات ${fromAyah} ← ${toAyah}) • السرعة ${playbackSpeed}x`;
+        status.style.color = "#4ade80";
+      } else if (doneRepeats >= maxRepeats && maxRepeats > 0) {
+        status.textContent = `✅ اكتمل تكرار الآيات ${fromAyah} ← ${toAyah} (${maxRepeats} مرات)`;
+        status.style.color = "#fbbf24";
+      } else {
+        status.textContent = `جاهز • السرعة الحالية: ${playbackSpeed}x`;
+        status.style.color = "#94a3b8";
+      }
+    }
+  }
+
+  function wrapPlayerFunctions() {
+    if (typeof window.playAyahByIndex === "function" && !window.playAyahByIndex.__wrappedForRepeat) {
+      const origPlayByIdx = window.playAyahByIndex;
+      const wrappedPlayByIdx = function (idx) {
+        const nextIdx = Number(idx);
+        // حماية إضافية لو حاول المشغّل الأصلي القفز خارج النطاق أثناء التكرار
+        if (loopActive && !internalJump) {
+          const fromIdx = Math.max(0, fromAyah - 1);
+          const toIdx = Math.max(fromIdx, toAyah - 1);
+          if (nextIdx > toIdx && lastIdx >= fromIdx && lastIdx <= toIdx) {
+            advanceLoop();
+            return;
+          }
+        }
+        lastIdx = nextIdx;
+        const res = origPlayByIdx.apply(this, arguments);
+        setTimeout(applySpeed, 60);
+        updateStatusUI();
+        return res;
+      };
+      wrappedPlayByIdx.__wrappedForRepeat = true;
+      window.playAyahByIndex = wrappedPlayByIdx;
+    }
+
+    if (typeof window.playNextAyah === "function" && !window.playNextAyah.__wrappedForRepeat) {
+      const origPlayNext = window.playNextAyah;
+      const wrappedPlayNext = function () {
+        if (loopActive) {
+          advanceLoop();
+          return;
+        }
+        return origPlayNext.apply(this, arguments);
+      };
+      wrappedPlayNext.__wrappedForRepeat = true;
+      window.playNextAyah = wrappedPlayNext;
+    }
+  }
+
+  function stopRepeatCleanly() {
+    loopActive = false;
+    doneRepeats = 0;
+    updateStatusUI();
+  }
+
+  function ensureRepeatModal() {
+    let modal = document.getElementById("ayahRepeatModal");
+    if (modal) return modal;
+
+    modal = document.createElement("div");
+    modal.id = "ayahRepeatModal";
+    modal.style.cssText = "position:fixed;inset:0;z-index:999999;background:rgba(2,6,23,.78);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl;";
+
+    modal.innerHTML = `
+      <div style="width:100%;max-width:440px;background:#0f172a;border:1px solid rgba(56,189,248,.38);border-radius:18px;padding:16px;color:#f8fafc;box-shadow:0 20px 60px rgba(0,0,0,.6);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+          <div style="font-weight:800;font-size:17px;color:#38bdf8;">🔁 تكرار الحفظ وسرعة التلاوة</div>
+          <button id="btnCloseRepeatModal" type="button" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:4px 12px;cursor:pointer;font-weight:700;transition:all .18s ease;" onmouseenter="this.style.background='#dc2626';this.style.borderColor='#ef4444';" onmouseleave="this.style.background='#1e293b';this.style.borderColor='#334155';">إغلاق ✕</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+          <label style="font-size:12px;color:#cbd5e1;">
+            من آية
+            <input id="repFromAyah" type="number" min="1" value="1" style="margin-top:4px;width:100%;background:#020617;border:1px solid #334155;border-radius:10px;padding:8px;color:#f8fafc;text-align:center;box-sizing:border-box;" />
+          </label>
+          <label style="font-size:12px;color:#cbd5e1;">
+            إلى آية
+            <input id="repToAyah" type="number" min="1" value="5" style="margin-top:4px;width:100%;background:#020617;border:1px solid #334155;border-radius:10px;padding:8px;color:#f8fafc;text-align:center;box-sizing:border-box;" />
+          </label>
+        </div>
+
+        <div style="margin-bottom:12px;">
+          <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">عدد التكرارات:</div>
+          <div id="repCountButtons" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+
+        <div style="margin-bottom:14px;">
+          <div style="font-size:12px;color:#cbd5e1;margin-bottom:6px;">سرعة التلاوة (تعمل على الآيات والسور الكاملة):</div>
+          <div id="repSpeedButtons" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+        </div>
+
+        <div id="repeatStatusText" style="font-size:12px;text-align:center;margin-bottom:12px;color:#94a3b8;font-weight:700;">جاهز</div>
+
+        <button id="btnStartStopRepeat" type="button" style="width:100%;background:#16a34a;color:#fff;border:none;border-radius:12px;padding:11px;font-weight:800;font-size:15px;cursor:pointer;">▶️ بدء التكرار</button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const countWrap = modal.querySelector("#repCountButtons");
+    [
+      { val: 1, label: "مرة" },
+      { val: 3, label: "3 مرات" },
+      { val: 5, label: "5 مرات" },
+      { val: 10, label: "10 مرات" },
+      { val: 0, label: "مستمر ∞" }
+    ].forEach((opt) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.val = String(opt.val);
+      b.textContent = opt.label;
+      b.style.cssText = "padding:6px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #475569;background:#1e293b;color:#e2e8f0;";
+      b.onclick = () => {
+        maxRepeats = opt.val;
+        highlightCountBtns();
+        updateStatusUI();
+      };
+      countWrap.appendChild(b);
+    });
+
+    function highlightCountBtns() {
+      countWrap.querySelectorAll("button").forEach((b) => {
+        const active = Number(b.dataset.val) === maxRepeats;
+        b.style.borderColor = active ? "#38bdf8" : "#475569";
+        b.style.background = active ? "rgba(56,189,248,.2)" : "#1e293b";
+        b.style.color = active ? "#bae6fd" : "#e2e8f0";
+      });
+    }
+    highlightCountBtns();
+
+    const speedWrap = modal.querySelector("#repSpeedButtons");
+    [0.75, 1, 1.25, 1.5].forEach((spd) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.spd = String(spd);
+      b.textContent = spd === 1 ? "عادي (1x)" : spd + "x";
+      b.style.cssText = "padding:6px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid #475569;background:#1e293b;color:#e2e8f0;";
+      b.onclick = () => {
+        playbackSpeed = spd;
+        try { localStorage.setItem("quran_playback_speed_v1", String(spd)); } catch (_) {}
+        highlightSpeedBtns();
+        applySpeed();
+        updateStatusUI();
+      };
+      speedWrap.appendChild(b);
+    });
+
+    function highlightSpeedBtns() {
+      speedWrap.querySelectorAll("button").forEach((b) => {
+        const active = Number(b.dataset.spd) === playbackSpeed;
+        b.style.borderColor = active ? "#fbbf24" : "#475569";
+        b.style.background = active ? "rgba(251,191,36,.2)" : "#1e293b";
+        b.style.color = active ? "#fde68a" : "#e2e8f0";
+      });
+    }
+    highlightSpeedBtns();
+
+    modal.querySelector("#btnCloseRepeatModal").onclick = () => { modal.style.display = "none"; };
+    modal.addEventListener("click", (e) => { if (e.target === modal) modal.style.display = "none"; });
+
+    modal.querySelector("#btnStartStopRepeat").onclick = () => {
+      if (loopActive) {
+        stopRepeatCleanly();
+        return;
+      }
+      wrapPlayerFunctions();
+      attachAudioHooks();
+
+      const f = Math.max(1, Number(modal.querySelector("#repFromAyah").value) || 1);
+      const t = Math.max(f, Number(modal.querySelector("#repToAyah").value) || f);
+      modal.querySelector("#repFromAyah").value = f;
+      modal.querySelector("#repToAyah").value = t;
+
+      fromAyah = f;
+      toAyah = t;
+      doneRepeats = 0;
+      loopActive = true;
+      updateStatusUI();
+
+      if (typeof window.playAyahByIndex === "function") {
+        internalJump = true;
+        window.playAyahByIndex(fromAyah - 1);
+        internalJump = false;
+      }
+      modal.style.display = "none";
+    };
+
+    return modal;
+  }
+
+  window.openAyahRepeatModal = function () {
+    wrapPlayerFunctions();
+    attachAudioHooks();
+    const modal = ensureRepeatModal();
+    modal.style.display = "flex";
+    updateStatusUI();
+  };
+
+  function injectToolbarButton() {
+    if (document.getElementById("btnOpenAyahRepeat")) return;
+    const anchor = document.getElementById("btnOpenAyahCardShare") || document.getElementById("btnQuranMutashabihat");
+    if (!anchor || !anchor.parentNode) return;
+
+    const btn = document.createElement("button");
+    btn.id = "btnOpenAyahRepeat";
+    btn.type = "button";
+    btn.className = anchor.className;
+    btn.style.background = "linear-gradient(135deg, #1d4ed8, #0284c7)";
+    btn.style.borderColor = "rgba(56,189,248,0.45)";
+    btn.innerHTML = "🔁 تكرار الحفظ";
+    btn.onclick = window.openAyahRepeatModal;
+
+    anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+  }
+
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "quranReaderSurahSelect" && loopActive) {
+      stopRepeatCleanly();
+    }
+  });
+
+  function boot() {
+    wrapPlayerFunctions();
+    attachAudioHooks();
+    injectToolbarButton();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(boot, 500));
+  } else {
+    setTimeout(boot, 500);
+  }
+  setInterval(boot, 2000);
+})();
+</script>
 </body>
 </html>
