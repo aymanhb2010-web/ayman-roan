@@ -2794,7 +2794,13 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     opacity: 0;
   }
 }
-
+@keyframes pulse-rose {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.55); }
+  50% { box-shadow: 0 0 14px 3px rgba(244, 63, 94, 0.25); }
+}
+.animate-pulse-rose {
+  animation: pulse-rose 2s ease-in-out infinite;
+}
 /* الوضع العائم فوق مُتَنَافِسُونَ */
 #pwa-install-wrap:not(.pwa-docked):not(.pwa-installed-hide) {
   position: fixed !important;
@@ -3002,7 +3008,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <button onclick="toggleServicesModal()" class="shrink-0 inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-emerald-400 bg-slate-950 border border-emerald-500/70 rounded-xl animate-pulse-emerald hover:bg-slate-800 transition-colors gap-1.5">
             <span>⚙️</span><span>خدمات المتنافسون</span>
         </button>
-        <button type="button" id="openGiftAppBtn" onclick="event.stopPropagation(); if(typeof window.openGiftGeneratorModal==='function') window.openGiftGeneratorModal();" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-950/85 hover:bg-amber-900 text-amber-300 border border-amber-400/50 px-3 py-1.5 text-xs font-bold transition cursor-pointer whitespace-nowrap"><span>🎁</span><span>إهداء التطبيق</span></button>
+        <button type="button" id="openGiftAppBtn" onclick="event.stopPropagation(); if(typeof window.openGiftGeneratorModal==='function') window.openGiftGeneratorModal();" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-amber-950/85 hover:bg-amber-900 text-amber-300 border border-amber-400/50 px-3 py-1.5 text-xs font-bold animate-pulse-cyan transition cursor-pointer whitespace-nowrap"><span>🎁</span><span>إهداء التطبيق</span></button>
         <button onclick="toggleSmartAddonsModal()" id="btnSmartAddons" class="relative shrink-0 min-h-[28px] inline-flex items-center justify-center px-3.5 py-1.5 text-xs font-bold text-amber-300 bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-950 border border-amber-400/80 rounded-xl animate-pulse-amber hover:brightness-110 transition-transform active:scale-95 gap-1.5">
             <span>✨</span><span>الإضافات الذكية</span>
             <span id="smartAddonsAlertDot" class="hidden absolute -top-1.5 -right-1.5 h-3.5 w-3.5 rounded-full bg-red-500 border border-slate-950"></span>
@@ -3029,10 +3035,10 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
 
     <!-- قسم الأدعية والتعاويذ القرآنية -->
     <div id="quranDuaTaawudhBar" class="w-full flex flex-wrap items-center justify-center gap-2.5 pt-1 min-h-[38px]">
-        <button type="button" id="btnQuranDua" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openQuranDuaModal==='function') window.openQuranDuaModal('dua');" class="inline-flex items-center justify-center px-4 py-1.5 text-xs font-extrabold text-amber-300 bg-emerald-950/45 border border-emerald-500/60 rounded-xl hover:bg-emerald-900/50 transition-colors gap-1.5">
+        <button type="button" id="btnQuranDua" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openQuranDuaModal==='function') window.openQuranDuaModal('dua');" class="inline-flex items-center justify-center px-4 py-1.5 text-xs font-extrabold text-amber-300 bg-emerald-950/45 border border-emerald-500/60 rounded-xl animate-pulse-cyan hover:bg-emerald-900/50 transition-colors gap-1.5">
             <span>🌿</span><span>دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</span>
         </button>
-        <button type="button" id="btnQuranTaawudh" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openQuranDuaModal==='function') window.openQuranDuaModal('taawudh');" class="inline-flex items-center justify-center px-4 py-1.5 text-xs font-extrabold text-rose-300 bg-rose-950/45 border border-rose-500/60 rounded-xl hover:bg-rose-900/50 transition-colors gap-1.5">
+        <button type="button" id="btnQuranTaawudh" onclick="event.preventDefault(); event.stopPropagation(); if(typeof window.openQuranDuaModal==='function') window.openQuranDuaModal('taawudh');" class="inline-flex items-center justify-center px-4 py-1.5 text-xs font-extrabold text-rose-300 bg-rose-950/45 border border-rose-500/60 rounded-xl animate-pulse-red hover:bg-rose-900/50 transition-colors gap-1.5">
             <span>🛡️</span><span>فَاسْتَعِذْ بِاللَّهِ</span>
         </button>
     </div>
@@ -21062,8 +21068,8 @@ if (typeof clearGiftAndReload === "undefined") {
             </div>
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;">
-            <button type="button" id="jdtSwitchDua" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(16,185,129,0.6);background:rgba(6,78,59,0.45);color:#fcd34d;">🌿 دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</button>
-            <button type="button" id="jdtSwitchTaawudh" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(244,63,94,0.6);background:rgba(136,19,55,0.45);color:#fda4af;">🛡️ فَاسْتَعِذْ بِاللَّهِ</button>
+            <button type="button" id="jdtSwitchDua" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;border:1px solid rgba(16,185,129,0.6);background:rgba(6,78,59,0.45);color:#fcd34d;box-shadow:0 0 12px rgba(16,185,129,0.35);transition:transform .2s ease,box-shadow .2s ease;">🌿 دَعْوَةَ الدَّاعِ إِذَا دَعَانِ</button>
+            <button type="button" id="jdtSwitchTaawudh" class="shrink-0 inline-flex items-center justify-center px-3 py-1.5 text-xs font-extrabold rounded-xl border border-rose-500/60 bg-rose-950/45 text-rose-300 animate-pulse-rose hover:bg-rose-900/50 transition-colors cursor-pointer">🛡️ فَاسْتَعِذْ بِاللَّهِ</button>
           </div>
         </div>
         <div style="padding:10px 16px;border-bottom:1px solid #1e293b;background:#0b1220;display:flex;flex-direction:column;gap:8px;">
