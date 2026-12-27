@@ -3933,23 +3933,23 @@ window.syncBackToTopBtn();
         <div id="quranModalCard" class="w-full h-full bg-slate-900 flex flex-col m-0 p-0 overflow-hidden relative">
 
             <!-- عنوان النافذة وأزرار التحكم مدمجة بإحكام لمنع أي فراغ -->
-            <div id="quranTopHeader" class="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 px-3 pl-12 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800 bg-slate-950 flex-shrink-0">
-                <button type="button" onclick="toggleQuranModal()" title="إغلاق" aria-label="إغلاق" class="absolute top-2.5 left-3 sm:static w-8 h-8 inline-flex items-center justify-center rounded-xl text-sm font-black border border-red-500/75 bg-red-950/50 hover:bg-red-900/70 text-red-300 transition cursor-pointer flex-shrink-0">✕</button>
+            <div id="quranTopHeader" class="relative flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 px-3 pl-12 sm:px-4 py-2 sm:py-2.5 border-b border-slate-800 bg-slate-950 flex-shrink-0">
+    <button type="button" onclick="toggleQuranModal()" title="إغلاق" aria-label="إغلاق" class="absolute top-2.5 left-3 sm:static w-8 h-8 inline-flex items-center justify-center rounded-xl text-sm font-black border border-red-500/75 bg-red-950/50 hover:bg-red-900/70 text-red-300 transition cursor-pointer flex-shrink-0">✕</button>
 
-                <h3 id="modalQuranTitle" class="font-bold text-sm sm:text-base md:text-lg text-amber-100 flex items-center justify-center sm:justify-start gap-2 m-0 text-center sm:text-right">
-                    <span class="shrink-0">📖</span>
-                    <span>القرآن الكريم</span>
-                </h3>
-                
-                <div class="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2">
-                    <!-- زر طي/إظهار شريط الأدوات والصوت -->
-                    <button type="button" onclick="toggleQuranSubHeader()" id="btnToggleSubHeader" class="bg-emerald-900/50 hover:bg-emerald-900 text-emerald-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 transition-all">
-                        <span>▼</span><span>إخفاء الأدوات</span>
-                    </button>
-                    <button type="button" onclick="toggleFullscreenQuran()" id="btnFullscreenToggle" class="bg-emerald-900/50 hover:bg-emerald-900 text-emerald-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all">ملء الشاشة ⛶</button>
-                    <button type="button" onclick="shareApp()" class="bg-indigo-900/50 hover:bg-indigo-900 text-indigo-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all">نشر التطبيق 🚀</button>
-                </div>
-            </div>
+    <h3 id="modalQuranTitle" class="font-bold text-sm sm:text-base md:text-lg text-amber-100 flex items-center justify-center sm:justify-start gap-2 m-0 text-center sm:text-right shrink-0">
+        <span class="shrink-0">📖</span>
+        <span>القرآن الكريم</span>
+    </h3>
+
+    <audio id="quranAudioPlayer" controls class="w-full sm:flex-1 sm:max-w-[280px] h-8 mx-auto sm:mx-2 rounded-lg shadow-sm"></audio>
+
+    <div class="flex flex-wrap items-center justify-center sm:justify-end gap-1.5 sm:gap-2 shrink-0">
+        <!-- زر طي/إظهار شريط الأدوات -->
+        <button type="button" onclick="toggleQuranSubHeader()" id="btnToggleSubHeader" class="bg-emerald-900/50 hover:bg-emerald-900 text-emerald-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 whitespace-nowrap shrink-0 transition-all achievement-pill-shine" data-pill-done="1"><span>🔽</span><span>إخفاء الأدوات</span></button>
+        <button type="button" onclick="toggleFullscreenQuran()" id="btnFullscreenToggle" class="bg-emerald-900/50 hover:bg-emerald-900 text-emerald-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all achievement-pill-shine" data-pill-done="1">ملء الشاشة ⛶</button>
+        <button type="button" onclick="shareApp()" class="bg-indigo-900/50 hover:bg-indigo-900 text-indigo-300 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all achievement-pill-shine" data-pill-done="1">نشر التطبيق 🚀</button>
+    </div>
+</div>
             
             <!-- شريط التحكم العلوي للمصحف -->
 <div id="quranSubHeader" class="bg-slate-800 border-b border-slate-700 px-3 py-2.5 flex flex-wrap justify-center items-center gap-2 sm:gap-2.5 z-10 shadow-sm relative shrink-0 transition-all max-w-full">
@@ -4000,10 +4000,76 @@ window.syncBackToTopBtn();
         🔁 تكرار: إيقاف
     </button>
 
-    <select id="quranTafsirSelect" onchange="changeTafsir()" class="bg-slate-700 border border-amber-500/50 text-amber-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[140px] md:max-w-xs min-w-0" aria-label="اختيار التفسير">
+   <select id="quranTafsirSelect" onchange="changeTafsir()" class="bg-slate-700 border border-amber-500/50 text-amber-400 font-bold rounded-xl px-3 py-1.5 focus:outline-none shadow-sm cursor-pointer text-xs sm:text-sm max-w-[185px] md:max-w-xs min-w-0" aria-label="اختيار التفسير">
         <option value="none">بدون تفسير</option>
-        <option value="ar.muyassar">التفسير الميسر</option>
-        <option value="ar.jalalayn">تفسير الجلالين</option>
+
+        <optgroup label="⭐ أشهر التفاسير">
+            <option value="ar.muyassar">التفسير الميسر</option>
+            <option value="spa5k:ar-tafsir-al-mukhtasar">المختصر في التفسير</option>
+            <option value="spa5k:ar-tafsir-as-saadi">تفسير السعدي</option>
+            <option value="spa5k:ar-tafsir-ibn-kathir">تفسير ابن كثير</option>
+            <option value="spa5k:tafsir-ibn-uthaymeen">تفسير ابن عثيمين</option>
+            <option value="ar.jalalayn">تفسير الجلالين</option>
+            <option value="ar.waseet">التفسير الوسيط</option>
+            <option value="ar.qurtubi">تفسير القرطبي</option>
+            <option value="ar.baghawi">تفسير البغوي</option>
+            <option value="spa5k:ar-tafsir-al-tabari">تفسير الطبري</option>
+            <option value="spa5k:adwa-al-bayan">أضواء البيان (الشنقيطي)</option>
+            <option value="spa5k:tadabbur-wa-amal">تدبر وعمل</option>
+            <option value="spa5k:abu-bakr-jabir-al-jazairi">أيسر التفاسير (الجزائري)</option>
+            <option value="ar.miqbas">تنوير المقباس (ابن عباس)</option>
+        </optgroup>
+
+        <optgroup label="📚 التفاسير الكبرى والمراجع">
+            <option value="spa5k:ar-tafseer-tahrir-al-tanwir">التحرير والتنوير (ابن عاشور)</option>
+            <option value="spa5k:fath-al-qadir-al-shawkani">فتح القدير (الشوكاني)</option>
+            <option value="spa5k:al-durr-al-manthur">الدر المنثور (السيوطي)</option>
+            <option value="spa5k:al-muharrar-al-wajiz-ibn-atiyyah">المحرر الوجيز (ابن عطية)</option>
+            <option value="spa5k:tafsir-ibn-al-jawzi">زاد المسير (ابن الجوزي)</option>
+            <option value="spa5k:tafsir-ibn-al-qayyim">تفسير ابن القيم</option>
+            <option value="spa5k:tafsir-ibn-juzay">تفسير ابن جزي (التسهيل)</option>
+            <option value="spa5k:tafsir-ibn-abi-zamanin">تفسير ابن أبي زمنين</option>
+            <option value="spa5k:tafsir-ibn-abi-hatim">تفسير ابن أبي حاتم</option>
+            <option value="spa5k:mawsoo-at-al-tafsir-al-ma-thoor">موسوعة التفسير المأثور</option>
+            <option value="spa5k:nazam-al-durar-al-biqa-i">نظم الدرر (البقاعي)</option>
+            <option value="spa5k:al-basit">البسيط (الواحدي)</option>
+            <option value="spa5k:al-wajiz-wahidi">الوجيز (الواحدي)</option>
+            <option value="spa5k:tafsir-al-razi">تفسير الرازي (مفاتيح الغيب)</option>
+            <option value="spa5k:tafsir-al-alusi">تفسير الألوسي (روح المعاني)</option>
+            <option value="spa5k:al-bahr-al-muhit">البحر المحيط (أبو حيان)</option>
+            <option value="spa5k:tafsir-al-nasafi">تفسير النسفي (مدارك التنزيل)</option>
+            <option value="spa5k:tafsir-al-baydawi">تفسير البيضاوي</option>
+            <option value="spa5k:tafsir-abi-al-su-ood">تفسير أبي السعود</option>
+            <option value="spa5k:tafsir-al-mawardi">تفسير الماوردي (النكت والعيون)</option>
+            <option value="spa5k:tafsir-al-samarqandi">تفسير السمرقندي (بحر العلوم)</option>
+            <option value="spa5k:tafsir-al-sam-ani">تفسير السمعاني</option>
+            <option value="spa5k:ar-tafsir-al-tha-alibi">تفسير الثعالبي</option>
+            <option value="spa5k:ar-tafsir-al-tha-alibi-527">تفسير الثعالبي (نسخة أخرى)</option>
+            <option value="spa5k:mahasin-al-ta-wil-al-qasimi">محاسن التأويل (القاسمي)</option>
+            <option value="spa5k:fath-al-bayan-li-al-qanuji">فتح البيان (القنوجي)</option>
+            <option value="spa5k:al-lubab-fi-ulum-al-kitab">اللباب في علوم الكتاب</option>
+            <option value="spa5k:tafsir-makhi">تفسير مكي بن أبي طالب</option>
+            <option value="spa5k:jamia-al-bayan-aliji">جامع البيان (الإيجي)</option>
+            <option value="spa5k:al-kashshaf-al-zamakhshari">الكشاف (الزمخشري)</option>
+            <option value="spa5k:ar-tafsir-al-jami-al-wajiz">الجامع الوجيز</option>
+        </optgroup>
+
+        <optgroup label="🔤 غريب القرآن والإعراب">
+            <option value="spa5k:asseraj-fi-bayan-gharib-alquran">السراج في بيان غريب القرآن</option>
+            <option value="spa5k:al-muyassar-fi-al-gharib">الميسر في الغريب</option>
+            <option value="spa5k:tahlil-kalimat-al-qur-an">تحليل كلمات القرآن</option>
+            <option value="spa5k:al-i-rab-al-muyassar">الإعراب الميسر</option>
+            <option value="spa5k:i-rab-al-quran-li-al-darwish">إعراب القرآن للدرويش</option>
+            <option value="spa5k:alrab-al-quran-li-da-as">إعراب القرآن لدعاس</option>
+            <option value="spa5k:al-jadwal-fi-i-rab-al-quran">الجدول في إعراب القرآن</option>
+            <option value="spa5k:al-dur-al-masun-lil-samin-al-halabi">الدر المصون (السمين الحلبي)</option>
+            <option value="spa5k:ayah-dependency-graphs">خرائط علاقات الإعراب</option>
+        </optgroup>
+
+        <optgroup label="📖 القراءات">
+            <option value="spa5k:al-nashr-li-ibn-al-jazari">النشر في القراءات العشر (ابن الجزري)</option>
+            <option value="spa5k:al-qira-at-al-mawsoo-ah-al-qur-aniyyah">الموسوعة القرآنية للقراءات</option>
+        </optgroup>
     </select>
 
     <button type="button" onclick="toggleHifzChallengeMode()" id="btnHifzChallenge" class="bg-purple-950/70 border-2 border-purple-500/70 text-purple-300 px-3 py-1.5 rounded-xl font-bold hover:bg-purple-900 transition shadow-sm text-xs flex items-center gap-1.5 shrink-0" title="تحدي الحفظ المتقن: إخفاء أواخر الآيات لاختبار إكمالها">
@@ -4031,10 +4097,6 @@ window.syncBackToTopBtn();
                     <button onclick="searchQuran()" id="btnSearch" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold shadow transition text-sm">ابحث</button>
                 </div>
                 <div id="quranSearchResults" class="max-w-2xl mx-auto w-full max-h-48 overflow-y-auto quran-scroll space-y-2"></div>
-            </div>
-
-            <div id="quranAudioBar" class="bg-slate-900 px-4 py-2 border-b border-slate-800 flex justify-center shrink-0 transition-all">
-                 <audio id="quranAudioPlayer" controls class="w-full max-w-lg shadow-sm"></audio>
             </div>
 
             <div id="quickLogBar" class="w-full bg-slate-900 border-b border-slate-700 p-3 flex flex-wrap justify-center items-center gap-3 z-20 shadow-sm shrink-0 transition-all">
@@ -4994,12 +5056,16 @@ function initQuranReaderDropdown() {
     const tafsir = localStorage.getItem('quran_tafsir') || 'none';
 
     try {
+        const isSpa5k = tafsir.startsWith('spa5k:');
         let fetchPromises = [
             fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/quran-uthmani`),
             fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${reciter}`)
         ];
         if (tafsir !== 'none') {
-            fetchPromises.push(fetch(`https://api.alquran.cloud/v1/surah/${surahNumber}/${tafsir}`));
+            const tafsirUrl = isSpa5k
+                ? `https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/${tafsir.slice(6)}/${surahNumber}.json`
+                : `https://api.alquran.cloud/v1/surah/${surahNumber}/${tafsir}`;
+            fetchPromises.push(fetch(tafsirUrl));
         }
 
         let responses = await Promise.all(fetchPromises);
@@ -5013,7 +5079,34 @@ function initQuranReaderDropdown() {
 
         let tafsirData = null;
         if (tafsir !== 'none') {
-            tafsirData = await responses[2].json();
+            let tafsirRes = responses[2];
+            if (isSpa5k && (!tafsirRes || !tafsirRes.ok)) {
+                const slug = tafsir.slice(6);
+                const fallbacks = [
+                    `https://rawcdn.githack.com/spa5k/tafsir_api/main/tafsir/${slug}/${surahNumber}.json`,
+                    `https://raw.githubusercontent.com/spa5k/tafsir_api/main/tafsir/${slug}/${surahNumber}.json`
+                ];
+                for (const fbUrl of fallbacks) {
+                    try {
+                        const r = await fetch(fbUrl);
+                        if (r.ok) { tafsirRes = r; break; }
+                    } catch (_) {}
+                }
+            }
+            if (tafsirRes?.ok) {
+                const rawTafsir = await tafsirRes.json();
+                if (isSpa5k) {
+                    const rawList = Array.isArray(rawTafsir) ? rawTafsir : (rawTafsir.ayahs || []);
+                    const byAyah = new Map(rawList.map(x => [Number(x.ayah), x.text || '']));
+                    const aligned = (textData.data?.ayahs || []).map(a => ({
+                        numberInSurah: a.numberInSurah,
+                        text: byAyah.get(Number(a.numberInSurah)) || ''
+                    }));
+                    tafsirData = { code: 200, data: { ayahs: aligned } };
+                } else {
+                    tafsirData = rawTafsir;
+                }
+            }
         }
         
         if(textData.code === 200 && audioData.code === 200) {
@@ -5054,61 +5147,63 @@ function initQuranReaderDropdown() {
             
             html += `<div id="quranTextContainer" class="text-justify md:text-center leading-[2.5] md:leading-[3] font-['Amiri_Quran',serif] transition-all duration-300" style="font-family: 'Amiri Quran', serif; direction: rtl; font-size: ${quranFontSize}px;">`;
 
-ayahs.forEach((ayah, index) => {
-    let text = ayah.text;
-    if (surahNumber != 1 && surahNumber != 9 && ayah.numberInSurah === 1) {
-        text = text
-            .replace(/^\s*ب[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*س[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*م[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*\s+(?:\S+\s+){2}\S+\s*/u, '')
-            .trimStart();
-    }
+            ayahs.forEach((ayah, index) => {
+                let text = ayah.text;
+                if (surahNumber != 1 && surahNumber != 9 && ayah.numberInSurah === 1) {
+                    text = text
+                        .replace(/^\s*ب[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*س[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*م[\u064b-\u065f\u0670\u0640\u06d6-\u06ed]*\s+(?:\S+\s+){2}\S+\s*/u, '')
+                        .trimStart();
+                }
 
-    // فاصل بداية صفحة جديدة داخل السورة مع رقم الصفحة ومطلعها
-    const prevPage = index > 0 ? ayahs[index - 1].page : ayah.page;
-    if (index > 0 && ayah.page && ayah.page !== prevPage) {
-        const firstWords = text.trim().split(/\s+/).slice(0, 3).join(' ');
-        html += `
-            <div class="mushaf-page-divider my-6 flex items-center gap-3 select-none" data-page="${ayah.page}">
-                <div class="h-px flex-grow bg-gradient-to-l from-amber-500/50 to-transparent"></div>
-                <span class="px-3 py-1 rounded-full text-xs font-bold font-['Cairo'] bg-slate-800/95 text-amber-300 border border-amber-500/40 shadow-sm">
-                    📄 صفحة ${ayah.page} • مطلعها: ${firstWords}...
-                </span>
-                <div class="h-px flex-grow bg-gradient-to-r from-amber-500/50 to-transparent"></div>
-            </div>
-        `;
-    }
+                // فاصل بداية صفحة جديدة داخل السورة مع رقم الصفحة ومطلعها
+                const prevPage = index > 0 ? ayahs[index - 1].page : ayah.page;
+                if (index > 0 && ayah.page && ayah.page !== prevPage) {
+                    const firstWords = text.trim().split(/\s+/).slice(0, 3).join(' ');
+                    html += `
+                        <div class="mushaf-page-divider my-6 flex items-center gap-3 select-none" data-page="${ayah.page}">
+                            <div class="h-px flex-grow bg-gradient-to-l from-amber-500/50 to-transparent"></div>
+                            <span class="px-3 py-1 rounded-full text-xs font-bold font-['Cairo'] bg-slate-800/95 text-amber-300 border border-amber-500/40 shadow-sm">
+                                📄 صفحة ${ayah.page} • مطلعها: ${firstWords}...
+                            </span>
+                            <div class="h-px flex-grow bg-gradient-to-r from-amber-500/50 to-transparent"></div>
+                        </div>
+                    `;
+                }
 
-    const isBookmarked = (savedBookmarkSurah == surahNumber && savedBookmarkAyah == ayah.numberInSurah);
-    const markerColor = isBookmarked
-        ? 'bg-amber-500 text-white border-amber-600'
-        : 'bg-slate-800 border-emerald-500/30 text-emerald-400';
+                const isBookmarked = (savedBookmarkSurah == surahNumber && savedBookmarkAyah == ayah.numberInSurah);
+                const markerColor = isBookmarked
+                    ? 'bg-amber-500 text-white border-amber-600'
+                    : 'bg-slate-800 border-emerald-500/30 text-emerald-400';
 
-    const words = text.trim().split(/\s+/);
-    let visiblePart = text;
-    let hiddenPart = '';
-    if (words.length > 3) {
-        const splitIdx = Math.max(2, Math.ceil(words.length * 0.45));
-        visiblePart = words.slice(0, splitIdx).join(' ');
-        hiddenPart = words.slice(splitIdx).join(' ');
-    } else if (words.length > 1) {
-        visiblePart = words[0];
-        hiddenPart = words.slice(1).join(' ');
-    }
-    const ayahHtmlRendered = hiddenPart
-        ? `<span class="ayah-visible-part">${visiblePart}</span> <span class="ayah-hidden-part" data-revealed="false" onclick="event.stopPropagation(); handleChallengePartClick(this, ${index})">${hiddenPart}</span>`
-        : `${text}`;
+                const words = text.trim().split(/\s+/);
+                let visiblePart = text;
+                let hiddenPart = '';
+                if (words.length > 3) {
+                    const splitIdx = Math.max(2, Math.ceil(words.length * 0.45));
+                    visiblePart = words.slice(0, splitIdx).join(' ');
+                    hiddenPart = words.slice(splitIdx).join(' ');
+                } else if (words.length > 1) {
+                    visiblePart = words[0];
+                    hiddenPart = words.slice(1).join(' ');
+                }
+                const ayahHtmlRendered = hiddenPart
+                    ? `<span class="ayah-visible-part">${visiblePart}</span> <span class="ayah-hidden-part" data-revealed="false" onclick="event.stopPropagation(); handleChallengePartClick(this, ${index})">${hiddenPart}</span>`
+                    : `${text}`;
 
-    const cleanSurahExpr = `(document.getElementById('quranReaderSurahSelect')?.selectedOptions?.[0]?.textContent || '').replace(/^\\d+\\.\\s*/, '').trim() || 'سورة ' + ${surahNumber}`;
-    const errorBtnHtml = `<button type="button" data-error-surah="${surahNumber}" data-error-verse="${ayah.numberInSurah}" onclick="event.stopPropagation(); recordVerseError(${surahNumber}, ${cleanSurahExpr}, ${ayah.numberInSurah}, 1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-rose-300 border border-rose-500/40 hover:bg-rose-950 hover:text-rose-100 align-middle mx-1" title="تسجيل خطأ على هذه الآية">+ خطأ</button>`;
+                const cleanSurahExpr = `(document.getElementById('quranReaderSurahSelect')?.selectedOptions?.[0]?.textContent || '').replace(/^\\d+\\.\\s*/, '').trim() || 'سورة ' + ${surahNumber}`;
+                const errorBtnHtml = `<button type="button" data-error-surah="${surahNumber}" data-error-verse="${ayah.numberInSurah}" onclick="event.stopPropagation(); recordVerseError(${surahNumber}, ${cleanSurahExpr}, ${ayah.numberInSurah}, 1)" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-900 text-rose-300 border border-rose-500/40 hover:bg-rose-950 hover:text-rose-100 align-middle mx-1" title="تسجيل خطأ على هذه الآية">+ خطأ</button>`;
 
-    html += `<span id="ayah-text-${index}" data-ayah-num="${ayah.numberInSurah}" class="ayah-text cursor-pointer" onclick="playAyahByIndex(${index})" title="اضغط للاستماع">${ayahHtmlRendered}</span>`
-        + errorBtnHtml
-        + `<span class="text-lg mx-1 px-2 border rounded-full inline-block min-w-[35px] text-center font-['Cairo'] shadow-sm cursor-pointer hover:scale-110 transition-transform ${markerColor}" onclick="toggleBookmark(${surahNumber}, ${ayah.numberInSurah})" title="${t.btnBookmark || 'إضافة/إزالة علامة توقف'}">${ayah.numberInSurah}</span> `;
+                html += `<span id="ayah-text-${index}" data-ayah-num="${ayah.numberInSurah}" class="ayah-text cursor-pointer" onclick="playAyahByIndex(${index})" title="اضغط للاستماع">${ayahHtmlRendered}</span>`
+                    + errorBtnHtml
+                    + `<span class="text-lg mx-1 px-2 border rounded-full inline-block min-w-[35px] text-center font-['Cairo'] shadow-sm cursor-pointer hover:scale-110 transition-transform ${markerColor}" onclick="toggleBookmark(${surahNumber}, ${ayah.numberInSurah})" title="${t.btnBookmark || 'إضافة/إزالة علامة توقف'}">${ayah.numberInSurah}</span> `;
 
-    if (tafsirData && tafsirData.code === 200) {
-        const tafsirTextStr = tafsirData.data.ayahs[index].text;
-        html += `<div class="block text-sm md:text-base text-slate-300 mt-4 mb-8 p-4 bg-slate-800/80 rounded-2xl font-['Cairo'] leading-relaxed border-r-4 border-amber-600 shadow-inner text-right w-full" style="font-size: ${Math.max(16, quranFontSize - 10)}px;">${tafsirTextStr}</div>`;
-    }
-});
+                if (tafsirData && tafsirData.code === 200) {
+                    const tafsirTextStr = (tafsirData.data.ayahs[index]?.text || '').trim();
+                    if (tafsirTextStr) {
+                        html += `<div class="block text-sm md:text-base text-slate-300 mt-4 mb-8 p-4 bg-slate-800/80 rounded-2xl font-['Cairo'] leading-relaxed border-r-4 border-amber-600 shadow-inner text-right w-full" style="font-size: ${Math.max(16, quranFontSize - 10)}px;">${tafsirTextStr}</div>`;
+                    }
+                }
+            });
             
             html += `</div>`;
             container.innerHTML = html;
