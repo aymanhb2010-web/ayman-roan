@@ -27904,5 +27904,130 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
   setInterval(boot, 2000);
 })();
 </script>
+<!-- تنسيق نظيف ومرتب لشريط المصحف على الجوال فقط -->
+<style>
+@media (max-width: 640px) {
+  /* الشريط العلوي: صفوف مضغوطة + الأزرار الثلاثة في سطر واحد */
+  #quranTopHeader {
+    padding: 5px 8px !important;
+    gap: 4px !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+  }
+  #quranTopHeader audio {
+    height: 30px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 2px 0 !important;
+    order: 2 !important;
+  }
+  #quranTopHeader button,
+  #quranTopHeader a {
+    font-size: 10.5px !important;
+    padding: 4px 7px !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+  }
+  #quranTopHeader > div {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: 100% !important;
+  }
+
+  /* إصلاح زر إخفاء/إظهار الأدوات سواءً بكلاس hidden أو style="display:none" */
+  #quranSubHeader.hidden,
+  #quranSubHeader[style*="display: none"],
+  #quranSubHeader[style*="display:none"] {
+    display: none !important;
+  }
+
+  /* شريط الأدوات عند فتحه: شبكة عمودين مرتبة بدون قص */
+  #quranSubHeader:not(.hidden):not([style*="display: none"]):not([style*="display:none"]) {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 8px !important;
+    max-height: 46vh !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    align-items: stretch !important;
+  }
+  #quranSubHeader:not(.hidden) > button,
+  #quranSubHeader:not(.hidden) > select,
+  #quranSubHeader:not(.hidden) > input {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 34px !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    padding: 6px 8px !important;
+    border-radius: 10px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    box-sizing: border-box !important;
+  }
+
+  /* القوائم الطويلة تأخذ العرض الكامل */
+  #quranReaderSurahSelect,
+  #quranReciterSelect,
+  #quranFullSurahSearch,
+  #quranFullSurahReciterSelect,
+  #quranTafsirSelect {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    text-align: center !important;
+  }
+
+  /* الحاويات المدمجة بدون قص رأسي */
+  #quranSubHeader:not(.hidden) > div {
+    grid-column: 1 / -1 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    padding: 4px !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+  #quranSubHeader:not(.hidden) > div > button,
+  #quranSubHeader:not(.hidden) > div > select,
+  #quranSubHeader:not(.hidden) > div > input {
+    flex: 1 1 auto !important;
+    min-width: 80px !important;
+    min-height: 32px !important;
+    font-size: 11px !important;
+    padding: 5px 8px !important;
+    white-space: nowrap !important;
+    box-sizing: border-box !important;
+  }
+
+  /* ضغط المسافات في شريط التسجيل السريع */
+  #quranTopHeader ~ div input[type="date"],
+  #quranTopHeader ~ div input[type="number"] {
+    padding-top: 4px !important;
+    padding-bottom: 4px !important;
+    font-size: 11px !important;
+  }
+
+  /* شارات المتشابهات والنوافذ المنبثقة على الجوال */
+  .ayah-mutashabih-badge {
+    font-size: 10px !important;
+    padding: 1px 5px !important;
+    vertical-align: middle !important;
+  }
+  #ayahCardShareModal > div,
+  #ayahRepeatModal > div {
+    max-width: 96vw !important;
+    padding: 12px !important;
+  }
+}
+</style>
 </body>
 </html>
