@@ -31561,5 +31561,359 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
 })();
 </script>
 <!-- SALAWAT-MARQUEE-FIX-END -->
+
+<!-- AYAH-COPY-BTN-V61-START -->
+<style id="ayahCopyBtnV61Style">
+  .se-ayah-copy-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-inline-start: 3px;
+    margin-inline-end: 4px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.35);
+    background: rgba(15, 23, 42, 0.65);
+    color: #94a3b8;
+    cursor: pointer;
+    vertical-align: middle;
+    padding: 0;
+    line-height: 1;
+    transition: all 0.16s ease;
+  }
+  .se-ayah-copy-btn:hover {
+    color: #7dd3fc;
+    border-color: rgba(56, 189, 248, 0.65);
+    background: rgba(14, 116, 144, 0.28);
+  }
+  .se-ayah-copy-btn.is-copied {
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, 0.85);
+    background: rgba(6, 78, 59, 0.55);
+  }
+  .se-ayah-copy-btn svg {
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+  }
+  #seCopyAyahToast {
+    position: fixed;
+    left: 50%;
+    bottom: 86px;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 100006;
+    background: rgba(15, 23, 42, 0.96);
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    color: #d1fae5;
+    font-size: 0.82rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    white-space: nowrap;
+  }
+  #seCopyAyahToast.is-show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+<script id="ayahCopyBtnV61Script">
+(() => {
+  if (window.__ayahCopyBtnV61) return;
+  window.__ayahCopyBtnV61 = true;
+
+  const COPY_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const CHECK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  let toastTimer = null;
+  function showToast(msg) {
+    let el = document.getElementById('seCopyAyahToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'seCopyAyahToast';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add('is-show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-show'), 2200);
+  }
+
+  function getSurahNameClean() {
+    const sel = document.getElementById('quranReaderSurahSelect');
+    if (!sel || !sel.selectedOptions || !sel.selectedOptions[0]) return '';
+    return (sel.selectedOptions[0].textContent || '')
+      .replace(/^\s*\d+\s*[\.\-–]\s*/, '')
+      .replace(/^\s*سورة\s+/, '')
+      .trim();
+  }
+
+  async function copyTextSafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try { await navigator.clipboard.writeText(text); return true; } catch {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch { return false; }
+  }
+
+  function getCleanAyahText(ayahEl) {
+    const clone = ayahEl.cloneNode(true);
+    clone.querySelectorAll('.se-ayah-copy-btn, button, .se-unified-close-btn').forEach(el => el.remove());
+    return (clone.textContent || '')
+      .replace(/[\u06DD\u06DE]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function injectCopyButtons() {
+    const container = document.getElementById('quranTextContainer');
+    if (!container) return;
+
+    const ayahs = container.querySelectorAll('.ayah-text[data-ayah-num]');
+    for (const ayahEl of ayahs) {
+      const num = ayahEl.getAttribute('data-ayah-num');
+      if (!num) continue;
+      if (ayahEl.dataset.seCopyReady === '1') continue;
+
+      // البحث عن آخر شارة صغيرة تابعة لنفس الآية (متشابه / + خطأ) قبل الآية التالية
+      let anchor = ayahEl;
+      let cur = ayahEl.nextElementSibling;
+      while (cur && !cur.classList.contains('ayah-text')) {
+        if (cur.classList.contains('se-ayah-copy-btn')) {
+          ayahEl.dataset.seCopyReady = '1';
+          anchor = null;
+          break;
+        }
+        if (cur.tagName === 'BUTTON' || /badge|mistake|mutashabih|ayah-num/i.test(cur.className || '')) {
+          anchor = cur;
+        }
+        cur = cur.nextElementSibling;
+      }
+      if (!anchor) continue;
+
+      ayahEl.dataset.seCopyReady = '1';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'se-ayah-copy-btn';
+      btn.title = `نسخ الآية ${num}`;
+      btn.setAttribute('aria-label', `نسخ الآية ${num}`);
+      btn.innerHTML = COPY_ICON;
+
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        const text = getCleanAyahText(ayahEl);
+        const surah = getSurahNameClean();
+        const ref = surah ? `(${surah}: ${num})` : `(الآية: ${num})`;
+        const formatted = `﴿${text}﴾\n${ref}`;
+        const ok = await copyTextSafe(formatted);
+        if (ok) {
+          btn.classList.add('is-copied');
+          btn.innerHTML = CHECK_ICON;
+          showToast(`تم نسخ الآية ${ref}`);
+          setTimeout(() => {
+            btn.classList.remove('is-copied');
+            btn.innerHTML = COPY_ICON;
+          }, 1400);
+        }
+      });
+
+      anchor.insertAdjacentElement('afterend', btn);
+    }
+  }
+
+  setInterval(injectCopyButtons, 900);
+  injectCopyButtons();
+})();
+</script>
+<!-- AYAH-COPY-BTN-V61-END -->
+
+<!-- TAJWEED-LEGEND-V61-START -->
+<style id="tajweedLegendV61Style">
+  #seTajweedLegend {
+    position: fixed;
+    left: 50%;
+    bottom: 66px;
+    transform: translateX(-50%) translateY(8px);
+    z-index: 100001 !important;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    max-width: calc(100vw - 20px);
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.94), rgba(10, 15, 30, 0.96));
+    border: 1px solid rgba(52, 211, 153, 0.38);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border-radius: 16px;
+    padding: 6px 10px 6px 30px;
+    direction: rtl;
+    color: #e2e8f0;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #seTajweedLegend.is-show {
+    display: flex;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  #seTajweedLegend .se-tjl-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  #seTajweedLegend .se-tjl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    background: rgba(15, 23, 42, 0.55);
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+    white-space: nowrap;
+  }
+  #seTajweedLegend .se-tjl-chip:hover,
+  #seTajweedLegend .se-tjl-chip.is-active {
+    transform: translateY(-1px);
+    border-color: currentColor;
+  }
+  #seTajweedLegend .se-tjl-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: currentColor;
+    box-shadow: 0 0 6px currentColor;
+  }
+  #seTajweedLegend .se-tjl-hint {
+    font-size: 11px;
+    color: #cbd5e1;
+    text-align: center;
+    line-height: 1.4;
+    display: none;
+  }
+  #seTajweedLegend .se-tjl-hint.is-show {
+    display: block;
+  }
+  #seTajweedLegend .se-unified-close-btn {
+    top: 50%;
+    transform: translateY(-50%);
+    left: 6px;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+  @media (max-width: 640px) {
+    #seTajweedLegend {
+      bottom: 62px;
+      padding: 5px 8px 5px 28px;
+      border-radius: 14px;
+    }
+    #seTajweedLegend .se-tjl-chip {
+      font-size: 10.5px;
+      padding: 2px 6px;
+    }
+  }
+</style>
+<script id="tajweedLegendV61Script">
+(() => {
+  if (window.__tajweedLegendV61) return;
+  window.__tajweedLegendV61 = true;
+
+  const ITEMS = [
+    { id: 'ghunnah', label: 'غُنّة', color: '#6ee7b7', desc: 'نون أو ميم مشدّدتان — غنّة حركتان.' },
+    { id: 'iqlab',   label: 'إقلاب', color: '#fdba74', desc: 'نون ساكنة أو تنوين قبل الباء — ميماً مخفاة حركتين.' },
+    { id: 'idgham',  label: 'إدغام', color: '#c4b5fd', desc: 'في حروف «يرملون» (بغنّة في ينمو، وبغير غنّة في ل ر).' },
+    { id: 'ikhfa',   label: 'إخفاء', color: '#67e8f9', desc: 'إخفاء النون/التنوين أو الميم قبل الباء بغنّة حركتين.' },
+    { id: 'izhar',   label: 'إظهار', color: '#bef264', desc: 'نطق واضح بلا غنّة زائدة (حلقي أو شفوي).' }
+  ];
+
+  let dismissedForCurrentOn = false;
+  let lastEnabled = document.body.classList.contains('se-tajweed-on');
+
+  function isQuranOpen() {
+    const modal = document.getElementById('quranModal');
+    if (!modal) return false;
+    return !modal.classList.contains('hidden') && getComputedStyle(modal).display !== 'none';
+  }
+
+  function ensureLegend() {
+    let el = document.getElementById('seTajweedLegend');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'seTajweedLegend';
+    el.innerHTML =
+      '<button type="button" class="se-unified-close-btn" aria-label="إغلاق" title="إغلاق">×</button>' +
+      '<div class="se-tjl-row">' +
+      ITEMS.map(it => `<button type="button" class="se-tjl-chip" data-tjl="${it.id}" style="color:${it.color}"><span class="se-tjl-dot"></span><span>${it.label}</span></button>`).join('') +
+      '</div>' +
+      '<div class="se-tjl-hint"></div>';
+
+    el.querySelector('.se-unified-close-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismissedForCurrentOn = true;
+      el.classList.remove('is-show');
+    });
+
+    const hintEl = el.querySelector('.se-tjl-hint');
+    el.querySelectorAll('.se-tjl-chip').forEach(chip => {
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = ITEMS.find(x => x.id === chip.dataset.tjl);
+        if (!item) return;
+        const already = chip.classList.contains('is-active');
+        el.querySelectorAll('.se-tjl-chip').forEach(c => c.classList.remove('is-active'));
+        if (already) {
+          hintEl.classList.remove('is-show');
+          hintEl.textContent = '';
+        } else {
+          chip.classList.add('is-active');
+          hintEl.textContent = `${item.label}: ${item.desc}`;
+          hintEl.classList.add('is-show');
+        }
+      });
+    });
+
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function syncLegend() {
+    const isOn = document.body.classList.contains('se-tajweed-on');
+    if (isOn && !lastEnabled) {
+      dismissedForCurrentOn = false; // إعادة إظهار المفتاح عند تفعيل التجويد من جديد
+    }
+    lastEnabled = isOn;
+
+    const el = ensureLegend();
+    const shouldShow = isOn && isQuranOpen() && !dismissedForCurrentOn;
+    el.classList.toggle('is-show', shouldShow);
+  }
+
+  setInterval(syncLegend, 350);
+  syncLegend();
+})();
+</script>
+<!-- TAJWEED-LEGEND-V61-END -->
 </body>
 </html>
