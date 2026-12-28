@@ -30256,6 +30256,12 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     }
   }, true);
 
+  document.addEventListener('contextmenu', (e) => {
+    if (resolveTargetInfo(e.target)) {
+      e.preventDefault();
+    }
+  }, true);
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       hideMaddTip();
@@ -31075,6 +31081,12 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     if (tjTip && tjTip.classList.contains('is-visible')) hideTjTip();
   }, { passive: true, capture: true });
 
+  document.addEventListener('contextmenu', (e) => {
+    if (resolveTargetInfo(e.target)) {
+      e.preventDefault();
+    }
+  }, true);
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hideTjTip();
   });
@@ -31092,6 +31104,13 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
 
 <!-- DIRECT-HOVER-LONGPRESS-V54-START -->
 <style id="directHoverV54Style">
+  #quranTextContainer .se-madd-word,
+  #quranTextContainer [data-tj-rules],
+  #quranTextContainer .waqf-mark {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+  }
   #seDirectTooltip {
     position: fixed;
     z-index: 100005;
@@ -31339,10 +31358,11 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     clearTimeout(pressTimer);
     pressTimer = setTimeout(() => {
       suppressNextClick = true;
+      try { window.getSelection && window.getSelection().removeAllRanges(); } catch {}
       try { navigator.vibrate && navigator.vibrate(15); } catch {}
       renderInfo(info);
       setTimeout(() => { suppressNextClick = false; }, 500);
-    }, 420);
+    }, 330);
   }, { passive: true, capture: true });
 
   document.addEventListener('touchmove', (e) => {
@@ -31375,6 +31395,12 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
   document.addEventListener('scroll', () => {
     if (tip && tip.classList.contains('is-visible')) hideTip();
   }, { passive: true, capture: true });
+
+  document.addEventListener('contextmenu', (e) => {
+    if (resolveTargetInfo(e.target)) {
+      e.preventDefault();
+    }
+  }, true);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hideTip();
