@@ -120,6 +120,26 @@
     </script>
 
 <script>(function(){try{var t=localStorage.getItem('mutanafisun_app_theme')||'dark';var h=document.documentElement;h.classList.remove('theme-dark','theme-light','theme-sepia');h.classList.add('theme-'+t);if(t==='dark'){h.classList.add('dark');}}catch(_){}})();</script>
+
+
+<!-- SE-HOME-GLOW-START -->
+<style id="seHomeShortcutsGlowStyle">
+#seLessonsHomeBtn,#seTafsirLibHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
+#seLessonsHomeBtn::after,#seTafsirLibHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important}
+#btnOpenQuran{border-color:rgba(16,185,129,.78)!important;color:#34d399!important}#btnOpenQuran::after{box-shadow:0 0 20px rgba(16,185,129,.85),inset 0 0 6px rgba(16,185,129,.45)!important}
+#openGiftAppBtn{border-color:rgba(251,113,133,.78)!important;color:#fda4af!important;background:rgba(76,5,25,.5)!important}#openGiftAppBtn::after{box-shadow:0 0 20px rgba(244,63,94,.85),inset 0 0 6px rgba(244,63,94,.45)!important}
+#btnSmartAddons{border-color:rgba(251,191,36,.85)!important;color:#fcd34d!important}#btnSmartAddons::after{box-shadow:0 0 20px rgba(245,158,11,.85),inset 0 0 6px rgba(245,158,11,.45)!important}
+#btnGuidedTour{border-color:rgba(56,189,248,.78)!important;color:#7dd3fc!important}#btnGuidedTour::after{box-shadow:0 0 20px rgba(14,165,233,.85),inset 0 0 6px rgba(14,165,233,.45)!important}
+#btnPrint{border-color:rgba(251,146,60,.78)!important;color:#fdba74!important}#btnPrint::after{box-shadow:0 0 20px rgba(249,115,22,.85),inset 0 0 6px rgba(249,115,22,.45)!important}
+#btnExport{border-color:rgba(45,212,191,.78)!important;color:#5eead4!important}#btnExport::after{box-shadow:0 0 20px rgba(20,184,166,.85),inset 0 0 6px rgba(20,184,166,.45)!important}
+#btnReset{border-color:rgba(239,68,68,.78)!important;color:#f87171!important}#btnReset::after{box-shadow:0 0 20px rgba(239,68,68,.85),inset 0 0 6px rgba(239,68,68,.45)!important}
+#btnHisnMuslim{border-color:rgba(34,211,238,.78)!important;color:#67e8f9!important}#btnHisnMuslim::after{box-shadow:0 0 20px rgba(6,182,212,.85),inset 0 0 6px rgba(6,182,212,.45)!important}
+#seLessonsHomeBtn{border:1px solid rgba(167,139,250,.85)!important;color:#c4b5fd!important}#seLessonsHomeBtn::after{box-shadow:0 0 20px rgba(139,92,246,.85),inset 0 0 6px rgba(139,92,246,.45)!important}
+#seTafsirLibHomeBtn{border:1px solid rgba(163,230,53,.85)!important;color:#bef264!important}#seTafsirLibHomeBtn::after{box-shadow:0 0 20px rgba(132,204,22,.85),inset 0 0 6px rgba(132,204,22,.45)!important}
+#seLessonsHomeBtn:hover,#seTafsirLibHomeBtn:hover{background:#1e293b!important}
+#seLessonsHomeBtn:active,#seTafsirLibHomeBtn:active{transform:scale(.96)!important}
+</style>
+<!-- SE-HOME-GLOW-END -->
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -33216,11 +33236,11 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     btn.id = 'seTafsirLibBtn';
     btn.title = 'تصفّح والبحث في مكتبة التفاسير والعلوم';
     btn.textContent = '📚 مكتبة الكتب';
-    btn.addEventListener('click', openLib);
+    window.openTafsirLibrary = openLib; btn.addEventListener('click', openLib);
     sel.insertAdjacentElement('afterend', btn);
   }
 
-  const mo = new MutationObserver(() => ensureButton());
+  function ensureLibHome(){const hm=document.getElementById('seLessonsHomeBtn')||document.getElementById('btnHisnMuslim');if(!hm||document.getElementById('seTafsirLibHomeBtn'))return;const h=document.createElement('button');h.type='button';h.id='seTafsirLibHomeBtn';h.title='مكتبة التفاسير والعلوم ومقارنة الآيات';h.textContent='📚 مكتبة الكتب';h.addEventListener('click',openLib);hm.insertAdjacentElement('afterend',h);} ensureLibHome(); const mo = new MutationObserver(() => { ensureButton(); ensureLibHome(); });
   mo.observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', ensureButton);
@@ -33276,5 +33296,228 @@ w.querySelector("#seTlibReadGoBtn").onclick=go;pv.onclick=()=>{aIn.value=String(
 new MutationObserver(build).observe(document.documentElement,{childList:true,subtree:true});setTimeout(build,500)})();
 </script>
 <!-- TAFSIR-READER-COMPARE-V62-END -->
+<!-- QURAN-LESSONS-V63-START -->
+<style id="quranLessonsV63Style">
+#seLessonsBtn{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:12px;border:1px solid rgba(52,211,153,.5);background:rgba(6,78,59,.35);color:#a7f3d0;font-size:.78rem;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0}
+#seLessonsBtn:hover{background:rgba(6,95,70,.55);border-color:#34d399}
+#seLessonsBd{position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,.8);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
+#seLessonsBd.is-open{display:flex}
+#seLessonsCard{width:100%;max-width:680px;max-height:88vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f172a 0%,#0b1120 100%);border:1px solid rgba(52,211,153,.4);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.68);color:#e2e8f0;overflow:hidden}
+.se-ls-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.se-ls-title{font-size:1rem;font-weight:800;color:#6ee7b7}.se-ls-sub{font-size:.74rem;color:#94a3b8}
+.se-ls-player{padding:10px 16px;background:rgba(2,6,23,.55);border-bottom:1px solid rgba(255,255,255,.06);display:none;flex-direction:column;gap:6px}
+.se-ls-now{font-size:.82rem;font-weight:700;color:#fde68a}.se-ls-player audio{width:100%;height:38px}
+.se-ls-ctrl{padding:10px 16px 6px;display:flex;flex-direction:column;gap:8px}
+#seLsSearch{width:100%;border-radius:12px;border:1px solid rgba(148,163,184,.32);background:rgba(2,6,23,.7);color:#f8fafc;padding:9px 12px;font-size:.86rem;outline:none;box-sizing:border-box}
+#seLsSearch:focus{border-color:#34d399}
+.se-ls-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.se-ls-chip{padding:5px 11px;border-radius:999px;font-size:.75rem;font-weight:700;border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.7);color:#cbd5e1;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.se-ls-chip.is-active{background:rgba(52,211,153,.2);border-color:#34d399;color:#a7f3d0}
+.se-ls-chip.is-arch{border-color:rgba(251,191,36,.35);color:#fde68a}
+.se-ls-chip.is-arch.is-active{background:rgba(251,191,36,.2);border-color:#fbbf24;color:#fef3c7}
+#seLsList{padding:8px 16px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.se-ls-item{background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.se-ls-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.se-ls-name{font-size:.88rem;font-weight:800;color:#f8fafc;line-height:1.5}
+.se-ls-author{font-size:.76rem;color:#6ee7b7;font-weight:600}
+.se-ls-play{padding:5px 12px;border-radius:999px;border:1px solid rgba(52,211,153,.6);background:rgba(6,78,59,.45);color:#d1fae5;font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.se-ls-play:hover{background:#059669;color:#fff}
+.se-ls-eps{display:flex;flex-wrap:wrap;gap:5px}
+.se-ls-ep{padding:3px 9px;border-radius:8px;border:1px solid rgba(148,163,184,.25);background:rgba(2,6,23,.55);color:#cbd5e1;font-size:.72rem;cursor:pointer}
+.se-ls-ep:hover,.se-ls-ep.is-playing{border-color:#fbbf24;color:#fde68a;background:rgba(251,191,36,.14)}
+#seLsMore{margin:4px 16px 14px;padding:8px;border-radius:10px;border:1px solid rgba(52,211,153,.4);background:rgba(6,78,59,.25);color:#a7f3d0;font-size:.82rem;font-weight:700;cursor:pointer}
+.se-ls-close{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,.75);background:rgba(69,10,10,.5);color:rgb(252,165,165);font-size:16px;line-height:1;cursor:pointer}
+.se-ls-close:hover{background:#dc2626;color:#fff}
+.se-ls-ext{padding:5px 10px;border-radius:999px;border:1px solid rgba(251,191,36,.45);background:rgba(120,53,15,.28);color:#fde68a;font-size:.73rem;font-weight:700;text-decoration:none;white-space:nowrap}.se-ls-ext:hover{background:rgba(251,191,36,.2);color:#fef3c7}
+.se-ls-hint{text-align:center;color:#94a3b8;font-size:.84rem;padding:22px 8px}
+</style>
+<script id="quranLessonsV63Script">
+(()=>{if(window.__quranLessonsV63)return;window.__quranLessonsV63=true;
+const IH="https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/audios/ar/ar/";
+const AR_META="https://archive.org/metadata/";const AR_DL="https://archive.org/download/";
+let page=1,loading=false,ihItems=[],mode="all",archLimit=40;const archCache={};
+const MODES=[
+{k:"all",l:"الكل",rx:null},
+{k:"sh_lec",l:"الشنقيطي: محاضرات",ar:"64_20211108",lbl:"الشيخ محمد الشنقيطي • محاضرات ومواعظ"},
+{k:"sh_zad",l:"الشنقيطي: زاد المستقنع",ar:"213_20211122",lbl:"الشيخ محمد الشنقيطي • شرح زاد المستقنع"},
+{k:"sh_omd",l:"الشنقيطي: عمدة الفقه",ar:"098_20211110",lbl:"الشيخ محمد الشنقيطي • شرح عمدة الفقه"},
+{k:"jazairi",l:"أبو بكر الجزائري",ar:"jazairi_up-by-ayoub-islam",lbl:"الشيخ أبو بكر الجزائري • دروس ومنهاج المسلم"},
+{k:"quran",l:"القرآن والتفسير",rx:/قرآن|قران|تفسير|سورة|آية|آيات|تدبر|تجويد|قراء/},
+{k:"adhkar",l:"رقائق وأخلاق",rx:/أخلاق|تربية|قلب|رقائق|دعاء|ذكر|صبر|توبة|رحمة/},
+{k:"fiqh",l:"فقه وعقيدة",rx:/فقه|صلاة|صيام|زكاة|حج|عقيدة|توحيد|سنة|حديث/}
+];
+function curMode(){return MODES.find(x=>x.k===mode)||MODES[0]}
+function play(url,label,epBtn){const bd=ensureModal();const pw=bd.querySelector(".se-ls-player"),au=bd.querySelector("#seLsAudio"),nw=bd.querySelector(".se-ls-now");pw.style.display="flex";nw.textContent="يعمل الآن: "+label;au.src=url;au.play().catch(()=>{});bd.querySelectorAll(".se-ls-ep.is-playing").forEach(x=>x.classList.remove("is-playing"));if(epBtn)epBtn.classList.add("is-playing")}
+function ensureModal(){let bd=document.getElementById("seLessonsBd");if(bd)return bd;bd=document.createElement("div");bd.id="seLessonsBd";
+bd.innerHTML="<div id=\"seLessonsCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"مكتبة الدروس الصوتية\"><div class=\"se-ls-head\"><div><div class=\"se-ls-title\">مكتبة الدروس الصوتية</div><div class=\"se-ls-sub\" id=\"seLsSub\">المصدر: IslamHouse • مشايخ وعلماء موثوقون</div></div><div style=\"display:flex;align-items:center;gap:8px;flex-shrink:0\"><a href=\"https://www.shankeety.net/\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"se-ls-ext\" title=\"الموقع المعتمد للشيخ محمد بن محمد المختار الشنقيطي\">موقع الشنقيطي ↗</a><button type=\"button\" class=\"se-ls-close\" id=\"seLsClose\" title=\"إغلاق\">×</button></div></div><div class=\"se-ls-player\"><div class=\"se-ls-now\"></div><audio id=\"seLsAudio\" controls preload=\"none\"></audio></div><div class=\"se-ls-ctrl\"><input type=\"text\" id=\"seLsSearch\" placeholder=\"ابحث باسم الدرس أو الشيخ...\"/><div class=\"se-ls-chips\" id=\"seLsChips\"></div></div><div id=\"seLsList\"><div class=\"se-ls-hint\">جاري تحميل الدروس الصوتية...</div></div><button type=\"button\" id=\"seLsMore\">تحميل المزيد من الدروس</button></div>";
+document.body.appendChild(bd);bd.onclick=(e)=>{if(e.target===bd)bd.classList.remove("is-open")};bd.querySelector("#seLsClose").onclick=()=>bd.classList.remove("is-open");bd.querySelector("#seLsSearch").oninput=()=>{archLimit=40;render()};bd.querySelector("#seLsMore").onclick=onMore;renderChips(bd);return bd}
+function renderChips(bd){const cw=bd.querySelector("#seLsChips");cw.innerHTML="";MODES.forEach(m=>{const b=document.createElement("button");b.type="button";b.className="se-ls-chip"+(m.ar?" is-arch":"")+(m.k===mode?" is-active":"");b.textContent=m.l;b.onclick=()=>{mode=m.k;archLimit=40;renderChips(bd);if(m.ar)loadArch(m);else{if(!ihItems.length)loadIH();else render()}};cw.appendChild(b)})}
+function onMore(){const m=curMode();if(m.ar){archLimit+=40;render()}else loadIH()}
+async function loadIH(){if(loading)return;loading=true;const bd=ensureModal();const mb=bd.querySelector("#seLsMore");mb.disabled=false;mb.textContent="جاري التحميل...";try{const r=await fetch(IH+page+"/25/json");const j=await r.json();const arr=(j&&Array.isArray(j.data))?j.data:[];arr.forEach(x=>{const mp3s=(x.attachments||[]).filter(a=>a&&a.url&&/\.mp3(\?|$)/i.test(a.url));if(!mp3s.length||ihItems.some(i=>i.id===x.id))return;const by=(x.prepared_by||[]).map(p=>p.title).filter(Boolean).join("، ");ihItems.push({id:x.id,title:x.title||"درس صوتي",author:by||"IslamHouse",mp3s})});page++;mb.textContent=arr.length?"تحميل المزيد من الدروس":"لا توجد دروس إضافية";mb.disabled=!arr.length}catch{mb.textContent="تعذّر التحميل — اضغط للمحاولة"}loading=false;render()}
+async function loadArch(m){const bd=ensureModal();const list=bd.querySelector("#seLsList");const sub=bd.querySelector("#seLsSub");sub.textContent="المصدر: Archive.org • "+m.lbl;if(archCache[m.ar]){render();return}list.innerHTML="<div class=\"se-ls-hint\">جاري تحميل دروس "+m.l+"...</div>";const mb=bd.querySelector("#seLsMore");mb.style.display="none";try{const r=await fetch(AR_META+m.ar);const j=await r.json();const fs=((j&&j.files)||[]).filter(f=>f&&f.name&&/\.mp3$/i.test(f.name)).sort((x,y)=>x.name.localeCompare(y.name,"ar",{numeric:true}));archCache[m.ar]=fs.map((f,i)=>({id:m.ar+"_"+i,title:(f.title||f.name.replace(/\.mp3$/i,"")).trim(),author:m.lbl,mp3s:[{url:AR_DL+m.ar+"/"+encodeURIComponent(f.name)}]}))}catch{archCache[m.ar]=null;list.innerHTML="<div class=\"se-ls-hint\">تعذّر تحميل دروس الشيخ حالياً — تأكد من الاتصال وجرب مرة أخرى.</div>";return}render()}
+function render(){const bd=ensureModal();const list=bd.querySelector("#seLsList");const sub=bd.querySelector("#seLsSub");const mb=bd.querySelector("#seLsMore");const q=(bd.querySelector("#seLsSearch").value||"").trim().toLowerCase();const m=curMode();
+const src=m.ar?(archCache[m.ar]||[]):ihItems;sub.textContent=m.ar?("المصدر: Archive.org • "+m.lbl+" ("+src.length+" درس)"):"المصدر: IslamHouse • مشايخ وعلماء موثوقون";
+const flt=src.filter(it=>{const mQ=!q||(it.title+" "+it.author).toLowerCase().includes(q);const mC=m.ar||!m.rx||m.rx.test(it.title+" "+it.author);return mQ&&mC});
+mb.style.display="block";if(m.ar){const rem=flt.length-archLimit;mb.style.display=rem>0?"block":"none";mb.disabled=false;mb.textContent="عرض المزيد ("+rem+" درس متبقي)"}else{mb.disabled=false}
+if(!flt.length){list.innerHTML="<div class=\"se-ls-hint\">"+(src.length?"لا توجد دروس مطابقة لبحثك.":"جاري تحميل الدروس...")+"</div>";return}
+const slice=m.ar?flt.slice(0,archLimit):flt;list.innerHTML="";slice.forEach(it=>{const c=document.createElement("div");c.className="se-ls-item";const top=document.createElement("div");top.className="se-ls-item-top";const info=document.createElement("div");const nm=document.createElement("div");nm.className="se-ls-name";nm.textContent=it.title;const au=document.createElement("div");au.className="se-ls-author";au.textContent=it.author+(it.mp3s.length>1?" • "+it.mp3s.length+" حلقات":"");info.appendChild(nm);info.appendChild(au);const pb=document.createElement("button");pb.type="button";pb.className="se-ls-play";pb.textContent="▶ استماع";pb.onclick=()=>play(it.mp3s[0].url,it.title);top.appendChild(info);top.appendChild(pb);c.appendChild(top);
+if(it.mp3s.length>1){const eps=document.createElement("div");eps.className="se-ls-eps";it.mp3s.slice(0,20).forEach((ep,idx)=>{const eb=document.createElement("button");eb.type="button";eb.className="se-ls-ep";eb.textContent="حلقة "+(idx+1);eb.onclick=()=>play(ep.url,it.title+" (حلقة "+(idx+1)+")",eb);eps.appendChild(eb)});c.appendChild(eps)}list.appendChild(c)})}
+function openLs(){const bd=ensureModal();bd.classList.add("is-open");const m=curMode();if(m.ar)loadArch(m);else if(!ihItems.length)loadIH()}
+function ensureBtn(){const anchor=document.getElementById("seTafsirLibBtn")||document.getElementById("quranTafsirSelect");if(!anchor||document.getElementById("seLessonsBtn"))return;const b=document.createElement("button");b.type="button";b.id="seLessonsBtn";b.title="مكتبة الدروس الصوتية لمشايخ موثوقين";b.textContent="🎙️ دروس";b.onclick=openLs;anchor.insertAdjacentElement("afterend",b)}
+window.openQuranLessons=openLs;function ensureHomeBtn(){const hm=document.getElementById("btnHisnMuslim");if(!hm||document.getElementById("seLessonsHomeBtn"))return;const h=document.createElement("button");h.type="button";h.id="seLessonsHomeBtn";h.title="مكتبة الدروس الصوتية (الشنقيطي والجزائري وIslamHouse)";h.style.cssText="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1px solid rgba(52,211,153,.55);background:rgba(6,78,59,.38);color:#a7f3d0;font-size:.82rem;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;margin-inline-start:6px";h.textContent="🎙️ الدروس الصوتية";h.onclick=openLs;hm.insertAdjacentElement("afterend",h)}new MutationObserver(()=>{ensureBtn();ensureHomeBtn()}).observe(document.documentElement,{childList:true,subtree:true});setTimeout(()=>{ensureBtn();ensureHomeBtn()},600)})();
+</script>
+<!-- QURAN-LESSONS-V63-END -->
+<!-- WBW-AUDIO-V63-START -->
+<style id="wbwAudioV63Style">
+.se-ayah-wbw-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-inline-start:3px;border-radius:999px;border:1px solid rgba(56,189,248,.48);background:rgba(12,74,110,.38);color:#bae6fd;font-size:11px;line-height:1;cursor:pointer;vertical-align:middle;transition:all .15s ease}
+.se-ayah-wbw-btn:hover{background:#0284c7;border-color:#7dd3fc;color:#fff;transform:scale(1.08)}
+#seWbwBd{position:fixed;inset:0;z-index:100006;background:rgba(2,6,23,.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
+#seWbwBd.is-open{display:flex}
+#seWbwCard{width:100%;max-width:660px;max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f172a 0%,#0b1120 100%);border:1px solid rgba(56,189,248,.45);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.7);color:#e2e8f0;overflow:hidden}
+.se-wbw-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.se-wbw-title{font-size:1rem;font-weight:800;color:#7dd3fc}.se-wbw-sub{font-size:.74rem;color:#94a3b8}
+.se-wbw-ctrl{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(2,6,23,.45)}
+.se-wbw-act{padding:6px 14px;border-radius:999px;border:1px solid rgba(56,189,248,.55);background:rgba(12,74,110,.4);color:#e0f2fe;font-size:.8rem;font-weight:700;cursor:pointer}
+.se-wbw-act:hover{background:#0284c7;color:#fff}
+.se-wbw-act.is-stop{border-color:rgba(248,113,113,.5);background:rgba(127,29,29,.35);color:#fecaca}
+#seWbwGrid{padding:16px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:stretch}
+.se-wbw-word{min-width:74px;padding:10px 14px;border-radius:14px;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.85);color:#f8fafc;font-size:1.45rem;font-weight:700;cursor:pointer;text-align:center;transition:all .15s ease;line-height:1.9}
+.se-wbw-word:hover{border-color:#7dd3fc;background:rgba(12,74,110,.45);transform:translateY(-2px)}
+.se-wbw-word.is-active{border-color:#fbbf24;background:rgba(251,191,36,.18);color:#fde68a;box-shadow:0 0 18px rgba(251,191,36,.35);transform:scale(1.05)}
+.se-wbw-word.no-audio{opacity:.55;cursor:default}
+.se-wbw-close{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,.75);background:rgba(69,10,10,.5);color:rgb(252,165,165);font-size:16px;line-height:1;cursor:pointer}
+.se-wbw-close:hover{background:#dc2626;color:#fff}
+.se-wbw-hint{text-align:center;color:#94a3b8;font-size:.86rem;padding:24px 8px;width:100%}
+</style>
+<script id="wbwAudioV63Script">
+(()=>{if(window.__wbwAudioV63)return;window.__wbwAudioV63=true;
+const CDN="https://audio.qurancdn.com/";const API="https://api.quran.com/api/v4/verses/by_key/";
+let au=new Audio(),seqStop=true,curWords=[],cache={};
+function getSurah(){const sel=document.getElementById("quranReaderSurahSelect");if(sel&&sel.value){const raw=(sel.selectedOptions&&sel.selectedOptions[0]&&sel.selectedOptions[0].textContent)||"";return{num:parseInt(sel.value,10)||1,name:raw.replace(/^\s*\d+\s*[\.\-–]\s*/,"").replace(/^\s*سورة\s+/,"").trim()}}return{num:1,name:"الفاتحة"}}
+function stopAll(){seqStop=true;try{au.pause();au.currentTime=0}catch{}const bd=document.getElementById("seWbwBd");if(bd)bd.querySelectorAll(".se-wbw-word.is-active").forEach(x=>x.classList.remove("is-active"))}
+function ensureModal(){let bd=document.getElementById("seWbwBd");if(bd)return bd;bd=document.createElement("div");bd.id="seWbwBd";
+bd.innerHTML="<div id=\"seWbwCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"نطق الكلمة المفردة\"><div class=\"se-wbw-head\"><div><div class=\"se-wbw-title\" id=\"seWbwTitle\">نطق الكلمة المفردة</div><div class=\"se-wbw-sub\">اضغط أي كلمة للاستماع إلى نطقها المفرد</div></div><button type=\"button\" class=\"se-wbw-close\" id=\"seWbwClose\" title=\"إغلاق\">×</button></div><div class=\"se-wbw-ctrl\"><button type=\"button\" class=\"se-wbw-act\" id=\"seWbwPlayAll\">▶ تشغيل الكلمات بالترتيب</button><button type=\"button\" class=\"se-wbw-act is-stop\" id=\"seWbwStop\">⏹ إيقاف</button></div><div id=\"seWbwGrid\"></div></div>";
+document.body.appendChild(bd);
+const close=()=>{stopAll();bd.classList.remove("is-open")};
+bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector("#seWbwClose").onclick=close;
+bd.querySelector("#seWbwStop").onclick=stopAll;
+bd.querySelector("#seWbwPlayAll").onclick=playSeq;
+return bd}
+function playOne(url,el){return new Promise(res=>{stopAll();if(!url){res();return}if(el)el.classList.add("is-active");au=new Audio(url);au.onended=()=>{if(el)el.classList.remove("is-active");res()};au.onerror=()=>{if(el)el.classList.remove("is-active");res()};au.play().catch(()=>res())})}
+async function playSeq(){if(!curWords.length)return;stopAll();seqStop=false;const bd=ensureModal();const els=bd.querySelectorAll(".se-wbw-word");for(let i=0;i<curWords.length;i++){if(seqStop)break;const w=curWords[i];if(!w.url)continue;if(els[i])els[i].classList.add("is-active");await new Promise(res=>{au=new Audio(w.url);au.onended=res;au.onerror=res;au.play().catch(()=>res())});if(els[i])els[i].classList.remove("is-active");if(seqStop)break}}
+async function openWbw(sNum,sName,aNum){const bd=ensureModal();stopAll();bd.classList.add("is-open");bd.querySelector("#seWbwTitle").textContent="نطق الكلمة المفردة — "+sName+" ("+aNum+")";const g=bd.querySelector("#seWbwGrid");const key=sNum+":"+aNum;if(cache[key]){renderWords(cache[key]);return}g.innerHTML="<div class=\"se-wbw-hint\">جاري تحميل كلمات الآية...</div>";try{const r=await fetch(API+key+"?words=true&word_fields=text_uthmani,audio_url");const j=await r.json();const ws=((j&&j.verse&&j.verse.words)||[]).filter(w=>w.char_type_name==="word").map(w=>({text:w.text_uthmani||w.text||"",url:w.audio_url?(w.audio_url.startsWith("http")?w.audio_url:CDN+w.audio_url):""}));if(!ws.length)throw 0;cache[key]=ws;renderWords(ws)}catch{g.innerHTML="<div class=\"se-wbw-hint\">تعذّر تحميل كلمات الآية حالياً — جرّب مرة أخرى.</div>"}}
+function renderWords(ws){curWords=ws;const g=ensureModal().querySelector("#seWbwGrid");g.innerHTML="";ws.forEach(w=>{const b=document.createElement("button");b.type="button";b.className="se-wbw-word"+(w.url?"":" no-audio");b.textContent=w.text;if(w.url)b.onclick=()=>playOne(w.url,b);g.appendChild(b)})}
+function inject(){const c=document.getElementById("quranTextContainer");if(!c)return;const s=getSurah();c.querySelectorAll(".ayah-text[data-ayah-num]").forEach(el=>{if(el.dataset.seWbwReady==="1")return;const num=el.getAttribute("data-ayah-num");if(!num)return;let anc=null,cur=el.nextElementSibling;while(cur&&!cur.classList.contains("ayah-text")){if(cur.classList.contains("se-ayah-wbw-btn")){el.dataset.seWbwReady="1";return}if(cur.classList.contains("se-ayah-note-btn")||cur.classList.contains("se-ayah-copy-btn"))anc=cur;cur=cur.nextElementSibling}if(!anc)return;el.dataset.seWbwReady="1";const b=document.createElement("button");b.type="button";b.className="se-ayah-wbw-btn";b.title="نطق كلمات الآية كلمة بكلمة";b.textContent="🔊";b.onclick=e=>{e.stopPropagation();openWbw(s.num,s.name,num)};anc.insertAdjacentElement("afterend",b)})}
+setInterval(inject,950);inject();})();
+</script>
+<!-- WBW-AUDIO-V63-END -->
+<!-- QURAN-RADIO-V63-START -->
+<style id="quranRadioV63Style">
+#seRadioHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;border:1px solid rgba(96,165,250,.85)!important;color:#93c5fd!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
+#seRadioHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(59,130,246,.85),inset 0 0 6px rgba(59,130,246,.45)!important}
+#seRadioHomeBtn:hover{background:#172554!important}
+#seRadioHomeBtn:active{transform:scale(.96)!important}
+#seRadioBd{position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
+#seRadioBd.is-open{display:flex}
+#seRadioCard{width:100%;max-width:660px;max-height:86vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f172a 0%,#0b1120 100%);border:1px solid rgba(96,165,250,.45);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.7);color:#e2e8f0;overflow:hidden}
+.se-rd-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.se-rd-title{font-size:1rem;font-weight:800;color:#93c5fd}.se-rd-sub{font-size:.74rem;color:#94a3b8}
+.se-rd-player{padding:10px 16px;background:rgba(2,6,23,.55);border-bottom:1px solid rgba(255,255,255,.06);display:none;flex-direction:column;gap:6px}
+.se-rd-now{font-size:.82rem;font-weight:700;color:#fde68a}
+.se-rd-player audio{width:100%;height:36px}
+.se-rd-ctrl{padding:10px 16px 6px;display:flex;flex-direction:column;gap:8px}
+#seRdSearch{width:100%;border-radius:12px;border:1px solid rgba(148,163,184,.32);background:rgba(2,6,23,.7);color:#f8fafc;padding:9px 12px;font-size:.86rem;outline:none;box-sizing:border-box}
+#seRdSearch:focus{border-color:#60a5fa}
+.se-rd-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:3px}
+.se-rd-chip{padding:5px 11px;border-radius:999px;font-size:.75rem;font-weight:700;border:1px solid rgba(148,163,184,.25);background:rgba(15,23,42,.7);color:#cbd5e1;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.se-rd-chip.is-active{background:rgba(59,130,246,.22);border-color:#60a5fa;color:#bfdbfe}
+#seRdList{padding:8px 16px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:7px}
+.se-rd-item{background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.2);border-radius:12px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.se-rd-item.is-playing{border-color:#60a5fa;background:rgba(30,58,138,.3)}
+.se-rd-name{font-size:.86rem;font-weight:700;color:#f8fafc;flex:1;min-width:0}
+.se-rd-acts{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.se-rd-fav{width:28px;height:28px;border-radius:999px;border:1px solid rgba(148,163,184,.28);background:rgba(2,6,23,.5);color:#94a3b8;font-size:14px;cursor:pointer}
+.se-rd-fav.is-fav{border-color:#fbbf24;color:#fbbf24;background:rgba(120,53,15,.32)}
+.se-rd-play{padding:5px 12px;border-radius:999px;border:1px solid rgba(96,165,250,.55);background:rgba(30,58,138,.45);color:#dbeafe;font-size:.75rem;font-weight:700;cursor:pointer;white-space:nowrap}
+.se-rd-play:hover{background:#2563eb;color:#fff}
+.se-rd-close{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,.75);background:rgba(69,10,10,.5);color:rgb(252,165,165);font-size:16px;line-height:1;cursor:pointer}
+.se-rd-close:hover{background:#dc2626;color:#fff}
+.se-rd-hint{text-align:center;color:#94a3b8;font-size:.84rem;padding:22px 8px}
+#seRdMini{position:fixed;bottom:16px;left:16px;z-index:100004;display:none;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(15,23,42,.94);border:1px solid rgba(96,165,250,.6);box-shadow:0 8px 28px rgba(0,0,0,.55);color:#e0f2fe;font-size:.76rem;font-weight:700;direction:rtl}
+#seRdMini.is-show{display:inline-flex}
+#seRdMini button{background:none;border:none;color:inherit;cursor:pointer;font-size:.88rem;padding:0 3px}
+</style>
+<script id="quranRadioV63Script">
+(()=>{if(window.__quranRadioV63)return;window.__quranRadioV63=true;
+const API="https://mp3quran.net/api/v3/radios?language=ar";const FK="se_fav_radios_v1";
+let radios=[],mode="all",curId=null,loading=false;
+const MODES=[{k:"all",l:"الكل"},{k:"fav",l:"المفضلة ⭐"},{k:"tafsir",l:"تفسير وعلوم",rx:/تفسير|آيات|قرآن|مختصر|تدبر|فوائد/},{k:"adhkar",l:"أذكار ورقية",rx:/أذكار|اذكار|رقية|دعاء|أدعية|تراتيل|سكينة/},{k:"fatwa",l:"سيرة وفتاوى",rx:/سيرة|فتاو|صحابة|صور من حياة|خطب|دروس|سنة/}];
+function getFavs(){try{return JSON.parse(localStorage.getItem(FK)||"[]")}catch{return[]}}
+function toggleFav(id){const fs=getFavs();const i=fs.indexOf(id);if(i>=0)fs.splice(i,1);else fs.push(id);try{localStorage.setItem(FK,JSON.stringify(fs))}catch{}render()}
+function ensureMini(){let m=document.getElementById("seRdMini");if(m)return m;m=document.createElement("div");m.id="seRdMini";m.innerHTML="<button type=\"button\" id=\"seRdMiniOpen\" title=\"فتح الإذاعات\">📻 <span id=\"seRdMiniLbl\">مباشر</span></button><button type=\"button\" id=\"seRdMiniStop\" title=\"إيقاف\">⏹</button>";document.body.appendChild(m);m.querySelector("#seRdMiniOpen").onclick=openRd;m.querySelector("#seRdMiniStop").onclick=stopRd;return m}
+function stopRd(){curId=null;const bd=document.getElementById("seRadioBd");if(bd){const au=bd.querySelector("#seRdAudio");if(au){try{au.pause();au.src=""}catch{}}bd.querySelector(".se-rd-player").style.display="none"}const mn=document.getElementById("seRdMini");if(mn)mn.classList.remove("is-show");render()}
+function playRd(st){curId=st.id;const bd=ensureModal();const pw=bd.querySelector(".se-rd-player"),au=bd.querySelector("#seRdAudio"),nw=bd.querySelector(".se-rd-now");pw.style.display="flex";nw.textContent="● مباشر الآن: "+st.name;au.src=st.url;au.play().catch(()=>{});const mn=ensureMini();mn.querySelector("#seRdMiniLbl").textContent=st.name;mn.classList.add("is-show");render()}
+function ensureModal(){let bd=document.getElementById("seRadioBd");if(bd)return bd;bd=document.createElement("div");bd.id="seRadioBd";
+bd.innerHTML="<div id=\"seRadioCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"إذاعات القرآن المباشرة\"><div class=\"se-rd-head\"><div><div class=\"se-rd-title\">إذاعات القرآن المباشرة</div><div class=\"se-rd-sub\" id=\"seRdSub\">المصدر: mp3quran.net • بث مباشر 24 ساعة</div></div><button type=\"button\" class=\"se-rd-close\" id=\"seRdClose\" title=\"إغلاق\">×</button></div><div class=\"se-rd-player\"><div class=\"se-rd-now\"></div><audio id=\"seRdAudio\" controls preload=\"none\"></audio></div><div class=\"se-rd-ctrl\"><input type=\"text\" id=\"seRdSearch\" placeholder=\"ابحث باسم القارئ أو الإذاعة...\"/><div class=\"se-rd-chips\" id=\"seRdChips\"></div></div><div id=\"seRdList\"><div class=\"se-rd-hint\">جاري تحميل الإذاعات...</div></div></div>";
+document.body.appendChild(bd);bd.onclick=e=>{if(e.target===bd)bd.classList.remove("is-open")};bd.querySelector("#seRdClose").onclick=()=>bd.classList.remove("is-open");bd.querySelector("#seRdSearch").oninput=render;renderChips(bd);return bd}
+function renderChips(bd){const cw=bd.querySelector("#seRdChips");cw.innerHTML="";MODES.forEach(m=>{const b=document.createElement("button");b.type="button";b.className="se-rd-chip"+(m.k===mode?" is-active":"");b.textContent=m.l;b.onclick=()=>{mode=m.k;renderChips(bd);render()};cw.appendChild(b)})}
+async function loadRd(){if(loading||radios.length)return;loading=true;try{const r=await fetch(API);const j=await r.json();radios=(j&&Array.isArray(j.radios))?j.radios:[];const sub=document.getElementById("seRdSub");if(sub)sub.textContent="المصدر: mp3quran.net • "+radios.length+" إذاعة مباشرة 24 ساعة"}catch{const l=document.getElementById("seRdList");if(l)l.innerHTML="<div class=\"se-rd-hint\">تعذّر تحميل الإذاعات حالياً — تأكد من الاتصال.</div>";loading=false;return}loading=false;render()}
+function render(){const bd=ensureModal();const list=bd.querySelector("#seRdList");if(!radios.length)return;const q=(bd.querySelector("#seRdSearch").value||"").trim().toLowerCase();const favs=getFavs();const m=MODES.find(x=>x.k===mode)||MODES[0];
+const flt=radios.filter(st=>{if(q&&!st.name.toLowerCase().includes(q))return false;if(m.k==="fav")return favs.includes(st.id);if(m.rx)return m.rx.test(st.name);return true});
+if(!flt.length){list.innerHTML="<div class=\"se-rd-hint\">"+(m.k==="fav"?"لا توجد إذاعات في المفضلة — اضغط ⭐ لحفظ إذاعتك المفضلة.":"لا توجد إذاعات مطابقة لبحثك.")+"</div>";return}
+list.innerHTML="";flt.forEach(st=>{const it=document.createElement("div");it.className="se-rd-item"+(st.id===curId?" is-playing":"");const nm=document.createElement("div");nm.className="se-rd-name";nm.textContent=st.name;const ac=document.createElement("div");ac.className="se-rd-acts";const fb=document.createElement("button");fb.type="button";const isF=favs.includes(st.id);fb.className="se-rd-fav"+(isF?" is-fav":"");fb.textContent=isF?"★":"☆";fb.title="إضافة/إزالة من المفضلة";fb.onclick=()=>toggleFav(st.id);const pb=document.createElement("button");pb.type="button";pb.className="se-rd-play";pb.textContent=st.id===curId?"● يعمل":"▶ بث";pb.onclick=()=>st.id===curId?stopRd():playRd(st);ac.appendChild(fb);ac.appendChild(pb);it.appendChild(nm);it.appendChild(ac);list.appendChild(it)})}
+function openRd(){const bd=ensureModal();bd.classList.add("is-open");loadRd()}
+function ensureBtn(){const anc=document.getElementById("seTafsirLibHomeBtn")||document.getElementById("seLessonsHomeBtn")||document.getElementById("btnHisnMuslim");if(!anc||document.getElementById("seRadioHomeBtn"))return;const b=document.createElement("button");b.type="button";b.id="seRadioHomeBtn";b.title="إذاعات القرآن الكريم المباشرة 24 ساعة";b.textContent="📻 إذاعات القرآن";b.onclick=openRd;anc.insertAdjacentElement("afterend",b)}
+window.openQuranRadio=openRd;new MutationObserver(ensureBtn).observe(document.documentElement,{childList:true,subtree:true});setTimeout(ensureBtn,650)})();
+</script>
+<!-- QURAN-RADIO-V63-END -->
+<!-- QURAN-VIDEOS-V63-START -->
+<style id="quranVideosV63Style">
+#seVideosHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;border:1px solid rgba(244,114,182,.85)!important;color:#f9a8d4!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
+#seVideosHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(236,72,153,.85),inset 0 0 6px rgba(236,72,153,.45)!important}
+#seVideosHomeBtn:hover{background:#500724!important}
+#seVideosHomeBtn:active{transform:scale(.96)!important}
+#seVideosBd{position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,.84);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
+#seVideosBd.is-open{display:flex}
+#seVideosCard{width:100%;max-width:780px;max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f172a 0%,#0b1120 100%);border:1px solid rgba(244,114,182,.45);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.72);color:#e2e8f0;overflow:hidden}
+.se-vd-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.se-vd-title{font-size:1rem;font-weight:800;color:#f9a8d4}.se-vd-sub{font-size:.74rem;color:#94a3b8}
+.se-vd-player{padding:10px 16px 12px;background:rgba(2,6,23,.6);border-bottom:1px solid rgba(255,255,255,.08);display:none;flex-direction:column;gap:8px;flex-shrink:0}
+.se-vd-now{font-size:.82rem;font-weight:700;color:#fde68a}
+#seVdPlayer{width:100%;max-height:210px;border-radius:10px;background:#000}
+.se-vd-ctrl{padding:10px 16px 6px}
+#seVdSearch{width:100%;border-radius:12px;border:1px solid rgba(148,163,184,.32);background:rgba(2,6,23,.7);color:#f8fafc;padding:9px 12px;font-size:.86rem;outline:none;box-sizing:border-box}
+#seVdSearch:focus{border-color:#f472b6}
+#seVdList{padding:10px 16px 14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;flex:1;min-height:220px}
+.se-vd-item{background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.se-vd-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.se-vd-name{font-size:.88rem;font-weight:800;color:#f8fafc;line-height:1.5}
+.se-vd-author{font-size:.76rem;color:#f9a8d4;font-weight:600}
+.se-vd-play{padding:5px 12px;border-radius:999px;border:1px solid rgba(244,114,182,.6);background:rgba(131,24,67,.45);color:#fce7f3;font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.se-vd-play:hover{background:#db2777;color:#fff}
+.se-vd-eps{display:flex;flex-wrap:wrap;gap:5px}
+.se-vd-ep{padding:3px 9px;border-radius:8px;border:1px solid rgba(148,163,184,.25);background:rgba(2,6,23,.55);color:#cbd5e1;font-size:.72rem;cursor:pointer}
+.se-vd-ep:hover,.se-vd-ep.is-playing{border-color:#fbbf24;color:#fde68a;background:rgba(251,191,36,.14)}
+#seVdMore{margin:4px 16px 14px;padding:8px;border-radius:10px;border:1px solid rgba(244,114,182,.4);background:rgba(131,24,67,.28);color:#f9a8d4;font-size:.82rem;font-weight:700;cursor:pointer}
+.se-vd-close{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,.75);background:rgba(69,10,10,.5);color:rgb(252,165,165);font-size:16px;line-height:1;cursor:pointer}
+.se-vd-close:hover{background:#dc2626;color:#fff}
+.se-vd-hint{text-align:center;color:#94a3b8;font-size:.84rem;padding:22px 8px}
+</style>
+<script id="quranVideosV63Script">
+(()=>{if(window.__quranVideosV63)return;window.__quranVideosV63=true;
+const API="https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/videos/ar/ar/";
+let page=1,loading=false,items=[];
+function stopVd(){const v=document.getElementById("seVdPlayer");if(v){try{v.pause();v.removeAttribute("src")}catch{}}}
+function playVd(url,label,epBtn){const bd=ensureModal();const pw=bd.querySelector(".se-vd-player"),v=bd.querySelector("#seVdPlayer"),nw=bd.querySelector(".se-vd-now"),xl=bd.querySelector("#seVdExtLink");pw.style.display="flex";nw.textContent="⏳ جاري التحميل: "+label;if(xl)xl.href=url;v.onplaying=()=>{nw.textContent="▶ يعمل الآن: "+label};v.onwaiting=()=>{nw.textContent="⏳ جاري التخزين المؤقت..."};v.src=url;v.play().catch(()=>{});bd.querySelectorAll(".se-vd-ep.is-playing").forEach(x=>x.classList.remove("is-playing"));if(epBtn)epBtn.classList.add("is-playing")}
+function ensureModal(){let bd=document.getElementById("seVideosBd");if(bd)return bd;bd=document.createElement("div");bd.id="seVideosBd";
+bd.innerHTML="<div id=\"seVideosCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"المرئيات الإسلامية\"><div class=\"se-vd-head\"><div><div class=\"se-vd-title\">المرئيات</div><div class=\"se-vd-sub\" id=\"seVdSub\">المصدر: IslamHouse • مقاطع MP4 مباشرة</div></div><button type=\"button\" class=\"se-vd-close\" id=\"seVdClose\" title=\"إغلاق\">×</button></div><div class=\"se-vd-player\"><div style=\"display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap\"><div class=\"se-vd-now\" style=\"flex:1;min-width:140px\"></div><div style=\"display:flex;gap:6px\"><a id=\"seVdExtLink\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"se-vd-ep\" style=\"text-decoration:none\">فتح مباشر ↗</a><button type=\"button\" id=\"seVdStopBtn\" class=\"se-vd-ep\" style=\"border-color:rgba(248,113,113,.5);color:#fecaca\">⏹ إيقاف</button></div></div><video id=\"seVdPlayer\" controls playsinline preload=\"metadata\"></video></div><div class=\"se-vd-ctrl\"><input type=\"text\" id=\"seVdSearch\" placeholder=\"ابحث باسم السلسلة أو الشيخ...\"/></div><div id=\"seVdList\"><div class=\"se-vd-hint\">جاري تحميل المرئيات...</div></div><button type=\"button\" id=\"seVdMore\">تحميل المزيد من المرئيات</button></div>";
+document.body.appendChild(bd);const close=()=>{stopVd();bd.classList.remove("is-open")};bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector("#seVdClose").onclick=close;bd.querySelector("#seVdStopBtn").onclick=()=>{stopVd();bd.querySelector(".se-vd-player").style.display="none"};bd.querySelector("#seVdSearch").oninput=render;bd.querySelector("#seVdMore").onclick=loadMore;return bd}
+async function loadMore(){if(loading)return;loading=true;const bd=ensureModal();const mb=bd.querySelector("#seVdMore");mb.disabled=false;mb.textContent="جاري التحميل...";try{const r=await fetch(API+page+"/25/json");const j=await r.json();const arr=(j&&Array.isArray(j.data))?j.data:[];arr.forEach(x=>{const mp4s=(x.attachments||[]).filter(a=>a&&a.url&&/\.mp4(\?|$)/i.test(a.url));if(!mp4s.length||items.some(i=>i.id===x.id))return;const by=(x.prepared_by||[]).map(p=>p.title).filter(Boolean).join("، ");items.push({id:x.id,title:x.title||"فيديو تعليمي",author:by||"IslamHouse",mp4s})});page++;mb.textContent=arr.length?"تحميل المزيد من المرئيات":"لا توجد مرئيات إضافية";mb.disabled=!arr.length}catch{mb.textContent="تعذّر التحميل — اضغط للمحاولة"}loading=false;render()}
+function render(){const bd=ensureModal();const list=bd.querySelector("#seVdList");const q=(bd.querySelector("#seVdSearch").value||"").trim().toLowerCase();const flt=items.filter(it=>!q||(it.title+" "+it.author).toLowerCase().includes(q));if(!flt.length){list.innerHTML="<div class=\"se-vd-hint\">"+(items.length?"لا توجد مرئيات مطابقة — اضغط «تحميل المزيد».":"جاري تحميل المرئيات...")+"</div>";return}list.innerHTML="";flt.forEach(it=>{const c=document.createElement("div");c.className="se-vd-item";const top=document.createElement("div");top.className="se-vd-top";const info=document.createElement("div");const nm=document.createElement("div");nm.className="se-vd-name";nm.textContent=it.title;const au=document.createElement("div");au.className="se-vd-author";au.textContent=it.author+(it.mp4s.length>1?" • "+it.mp4s.length+" حلقات":"");info.appendChild(nm);info.appendChild(au);const pb=document.createElement("button");pb.type="button";pb.className="se-vd-play";pb.textContent="▶ مشاهدة";pb.onclick=()=>playVd(it.mp4s[0].url,it.title);top.appendChild(info);top.appendChild(pb);c.appendChild(top);if(it.mp4s.length>1){const eps=document.createElement("div");eps.className="se-vd-eps";it.mp4s.slice(0,20).forEach((ep,idx)=>{const eb=document.createElement("button");eb.type="button";eb.className="se-vd-ep";eb.textContent="حلقة "+(idx+1);eb.onclick=()=>playVd(ep.url,it.title+" (حلقة "+(idx+1)+")",eb);eps.appendChild(eb)});c.appendChild(eps)}list.appendChild(c)})}
+function openVd(){const bd=ensureModal();bd.classList.add("is-open");if(!items.length)loadMore()}
+function ensureBtn(){const anc=document.getElementById("seRadioHomeBtn")||document.getElementById("seTafsirLibHomeBtn")||document.getElementById("btnHisnMuslim");if(!anc||document.getElementById("seVideosHomeBtn"))return;const b=document.createElement("button");b.type="button";b.id="seVideosHomeBtn";b.title="المرئيات الإسلامية (MP4 مباشرة من IslamHouse)";b.textContent="🎬 المرئيات";b.onclick=openVd;anc.insertAdjacentElement("afterend",b)}
+window.openQuranVideos=openVd;new MutationObserver(ensureBtn).observe(document.documentElement,{childList:true,subtree:true});setTimeout(ensureBtn,700)})();
+</script>
+<!-- QURAN-VIDEOS-V63-END -->
 </body>
 </html>
