@@ -33461,7 +33461,7 @@ function ensureModal(){let bd=document.getElementById("seRadioBd");if(bd)return 
 bd.innerHTML="<div id=\"seRadioCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"إذاعات القرآن المباشرة\"><div class=\"se-rd-head\"><div><div class=\"se-rd-title\">إذاعات القرآن المباشرة</div><div class=\"se-rd-sub\" id=\"seRdSub\">المصدر: mp3quran.net • بث مباشر 24 ساعة</div></div><button type=\"button\" class=\"se-rd-close\" id=\"seRdClose\" title=\"إغلاق\">×</button></div><div class=\"se-rd-player\"><div class=\"se-rd-now\"></div><audio id=\"seRdAudio\" controls preload=\"none\"></audio></div><div class=\"se-rd-ctrl\"><input type=\"text\" id=\"seRdSearch\" placeholder=\"ابحث باسم القارئ أو الإذاعة...\"/><div class=\"se-rd-chips\" id=\"seRdChips\"></div></div><div id=\"seRdList\"><div class=\"se-rd-hint\">جاري تحميل الإذاعات...</div></div></div>";
 document.body.appendChild(bd);bd.onclick=e=>{if(e.target===bd)bd.classList.remove("is-open")};bd.querySelector("#seRdClose").onclick=()=>bd.classList.remove("is-open");bd.querySelector("#seRdSearch").oninput=render;renderChips(bd);return bd}
 function renderChips(bd){const cw=bd.querySelector("#seRdChips");cw.innerHTML="";MODES.forEach(m=>{const b=document.createElement("button");b.type="button";b.className="se-rd-chip"+(m.k===mode?" is-active":"");b.textContent=m.l;b.onclick=()=>{mode=m.k;renderChips(bd);render()};cw.appendChild(b)})}
-async function loadRd(){if(loading||radios.length)return;loading=true;try{const r=await fetch(API);const j=await r.json();radios=(j&&Array.isArray(j.radios))?j.radios:[];const sub=document.getElementById("seRdSub");if(sub)sub.textContent="المصدر: mp3quran.net • "+radios.length+" إذاعة مباشرة 24 ساعة"}catch{const l=document.getElementById("seRdList");if(l)l.innerHTML="<div class=\"se-rd-hint\">تعذّر تحميل الإذاعات حالياً — تأكد من الاتصال.</div>";loading=false;return}loading=false;render()}
+async function loadRd(){if(loading||radios.length)return;loading=true;try{const r=await fetch(API);const j=await r.json();const PINNED_RD=[109082,10904,116,21117,109076,114];radios=((j&&Array.isArray(j.radios))?j.radios:[]).sort((a,b)=>{const ia=PINNED_RD.indexOf(a.id),ib=PINNED_RD.indexOf(b.id);if(ia!==-1&&ib!==-1)return ia-ib;if(ia!==-1)return-1;if(ib!==-1)return 1;return 0});const sub=document.getElementById("seRdSub");if(sub)sub.textContent="المصدر: mp3quran.net • "+radios.length+" إذاعة مباشرة 24 ساعة"}catch{const l=document.getElementById("seRdList");if(l)l.innerHTML="<div class=\"se-rd-hint\">تعذّر تحميل الإذاعات حالياً — تأكد من الاتصال.</div>";loading=false;return}loading=false;render()}
 function render(){const bd=ensureModal();const list=bd.querySelector("#seRdList");if(!radios.length)return;const q=(bd.querySelector("#seRdSearch").value||"").trim().toLowerCase();const favs=getFavs();const m=MODES.find(x=>x.k===mode)||MODES[0];
 const flt=radios.filter(st=>{if(q&&!st.name.toLowerCase().includes(q))return false;if(m.k==="fav")return favs.includes(st.id);if(m.rx)return m.rx.test(st.name);return true});
 if(!flt.length){list.innerHTML="<div class=\"se-rd-hint\">"+(m.k==="fav"?"لا توجد إذاعات في المفضلة — اضغط ⭐ لحفظ إذاعتك المفضلة.":"لا توجد إذاعات مطابقة لبحثك.")+"</div>";return}
@@ -33519,5 +33519,43 @@ function ensureBtn(){const anc=document.getElementById("seRadioHomeBtn")||docume
 window.openQuranVideos=openVd;new MutationObserver(ensureBtn).observe(document.documentElement,{childList:true,subtree:true});setTimeout(ensureBtn,700)})();
 </script>
 <!-- QURAN-VIDEOS-V63-END -->
+<!-- HARAMAIN-LIVE-V63-START -->
+<style id="haramainLiveV63Style">
+#seHaramainHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;border:1px solid rgba(250,204,21,.88)!important;color:#fef08a!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
+#seHaramainHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(234,179,8,.85),inset 0 0 6px rgba(234,179,8,.45)!important}
+#seHaramainHomeBtn:hover{background:#422006!important}
+#seHaramainHomeBtn:active{transform:scale(.96)!important}
+#seHaramainBd{position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,.86);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
+#seHaramainBd.is-open{display:flex}
+#seHaramainCard{width:100%;max-width:740px;max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f172a 0%,#0b1120 100%);border:1px solid rgba(250,204,21,.45);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.74);color:#e2e8f0;overflow:hidden}
+.se-hr-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+.se-hr-title{font-size:1rem;font-weight:800;color:#fef08a}.se-hr-sub{font-size:.73rem;color:#94a3b8}
+.se-hr-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(2,6,23,.5)}
+.se-hr-tab{padding:6px 13px;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.8);color:#cbd5e1;cursor:pointer;white-space:nowrap}
+.se-hr-tab.is-active{border-color:#facc15;background:rgba(202,138,4,.28);color:#fef08a}
+.se-hr-stage{position:relative;width:100%;aspect-ratio:16/9;max-height:380px;background:#000}
+#seHrFrame{width:100%;height:100%;border:0;display:block}
+.se-hr-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.06);background:rgba(2,6,23,.45)}
+.se-hr-btns{display:flex;flex-wrap:wrap;gap:6px}
+.se-hr-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;font-size:.74rem;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid rgba(250,204,21,.45);background:rgba(113,63,18,.3);color:#fef08a}
+.se-hr-btn:hover{background:#ca8a04;color:#fff}
+.se-hr-btn.is-in{border-color:rgba(96,165,250,.55);background:rgba(30,58,138,.4);color:#bfdbfe}
+.se-hr-close{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,.75);background:rgba(69,10,10,.5);color:rgb(252,165,165);font-size:16px;line-height:1;cursor:pointer}
+.se-hr-close:hover{background:#dc2626;color:#fff}
+</style>
+<script id="haramainLiveV63Script">
+(()=>{if(window.__haramainLiveV63)return;window.__haramainLiveV63=true;
+const CH={makkah:{l:"🕋 المسجد الحرام",sub:"قناة القرآن الكريم • مكة المكرمة",id:"UCos52azQNBgW63_9uDJoPDA",yt:"https://www.youtube.com/@SaudiQuranTv/live",sba:"https://aloula.sba.sa/live/quran"},madinah:{l:"🕌 المسجد النبوي",sub:"قناة السنة النبوية • المدينة المنورة",id:"UCROKYPep-UuODNwyipe6JMw",yt:"https://www.youtube.com/@SaudiSunnahTv/live",sba:"https://aloula.sba.sa/live/sunna"}};
+let cur="madinah";
+function stopHr(){const f=document.getElementById("seHrFrame");if(f)f.src="about:blank"}
+function setCh(k){cur=k;const c=CH[k];const bd=ensureModal();const f=bd.querySelector("#seHrFrame");f.src="https://www.youtube-nocookie.com/embed/live_stream?channel="+c.id+"&autoplay=1&rel=0";bd.querySelector("#seHrSub").textContent=c.sub+" • بث مباشر 24 ساعة";bd.querySelector("#seHrYt").href=c.yt;bd.querySelector("#seHrSba").href=c.sba;bd.querySelectorAll(".se-hr-tab").forEach(b=>b.classList.toggle("is-active",b.dataset.ch===k))}
+function ensureModal(){let bd=document.getElementById("seHaramainBd");if(bd)return bd;bd=document.createElement("div");bd.id="seHaramainBd";
+bd.innerHTML="<div id=\"seHaramainCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"البث المباشر للحرمين الشريفين\"><div class=\"se-hr-head\"><div><div class=\"se-hr-title\">🕌 الحرمين مباشر</div><div class=\"se-hr-sub\" id=\"seHrSub\">بث حي 24 ساعة من الحرمين الشريفين</div></div><button type=\"button\" class=\"se-hr-close\" id=\"seHrClose\" title=\"إغلاق\">×</button></div><div class=\"se-hr-tabs\"><button type=\"button\" class=\"se-hr-tab\" data-ch=\"makkah\">🕋 المسجد الحرام</button><button type=\"button\" class=\"se-hr-tab\" data-ch=\"madinah\">🕌 المسجد النبوي</button><button type=\"button\" class=\"se-hr-tab\" id=\"seHrRadioTab\">📻 إذاعة السعودية</button></div><div class=\"se-hr-stage\"><iframe id=\"seHrFrame\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\"></iframe></div><div class=\"se-hr-foot\"><span style=\"font-size:.73rem;color:#94a3b8\">في حال لم يعمل التضمين، افتح البث مباشرة:</span><div class=\"se-hr-btns\"><a id=\"seHrYt\" class=\"se-hr-btn\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">YouTube ↗</a><a id=\"seHrSba\" class=\"se-hr-btn is-in\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">منصة الأولى ↗</a></div></div></div>";
+document.body.appendChild(bd);const close=()=>{stopHr();bd.classList.remove("is-open")};bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector("#seHrClose").onclick=close;bd.querySelectorAll(".se-hr-tab[data-ch]").forEach(b=>b.onclick=()=>setCh(b.dataset.ch));bd.querySelector("#seHrRadioTab").onclick=()=>{close();if(typeof window.openQuranRadio==="function")window.openQuranRadio()};return bd}
+function openHr(){ensureModal().classList.add("is-open");setCh(cur)}
+function ensureBtn(){const anc=document.getElementById("seVideosHomeBtn")||document.getElementById("seRadioHomeBtn")||document.getElementById("btnHisnMuslim");if(!anc||document.getElementById("seHaramainHomeBtn"))return;const b=document.createElement("button");b.type="button";b.id="seHaramainHomeBtn";b.title="البث المباشر للمسجد الحرام والمسجد النبوي وإذاعة القرآن السعودية";b.textContent="🕌 الحرمين مباشر";b.onclick=openHr;anc.insertAdjacentElement("afterend",b)}
+window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.documentElement,{childList:true,subtree:true});setTimeout(ensureBtn,750)})();
+</script>
+<!-- HARAMAIN-LIVE-V63-END -->
 </body>
 </html>
