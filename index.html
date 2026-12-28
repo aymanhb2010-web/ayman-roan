@@ -5486,6 +5486,7 @@ function initQuranReaderDropdown() {
                     }
                 });
                 htmlEl.className = originalTheme;
+                if (window.applyMosqueOverlay) window.applyMosqueOverlay(canvas);
 
                 const text = `إنجاز مبارك للقارئ ${currentUserName} في تطبيق مُتَنَافِسُونَ! سورة ${surahName} (${versesCount.toLocaleString()} آية - ${percentage}%) ✨`;
                 const dataUrl = canvas.toDataURL('image/png');
@@ -7785,6 +7786,7 @@ function getActiveEntriesList() {
                     }
                 });
                 htmlEl.className = originalTheme;
+                if (window.applyMosqueOverlay) window.applyMosqueOverlay(canvas);
 
                 const text = `✨ عدد الصلوات على النبي ﷺ: ${totalCount.toLocaleString()} صلاة مباركة (${percentage}%) 💖\n\n«مَنْ صَلَّى عَلَيَّ وَاحِدَةً صَلَّى اللهُ عَلَيْهِ عَشْرًا»\nعن أبي هريرة رضي الله عنه — رواه مسلم\n\n«إِذاً تُكْفَى هَمَّكَ، وَيُغْفَرُ لَكَ ذَنْبُكَ»\nعن أُبَيِّ بن كعب رضي الله عنه — رواه الترمذي\n\n(عبر تطبيق #مُتَنَافِسُون)`;
                 const dataUrl = canvas.toDataURL('image/png');
@@ -12373,7 +12375,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const shareText = `🏆 لوحة شرف المُتَنَافِسِينَ في القرآن الكريم!
 حقق (${myName}) ${getArabicRankText(myRank)} بمجموع ${fmt(myPoints)} نقطة ✨
 شاركنا التنافس في حفظ ومراجعة القرآن الكريم:
-${window.location.href}`;
+https://114surah.com`;
 
             if (typeof window.__ensureHtml2CanvasLoaded === "function") { try { await window.__ensureHtml2CanvasLoaded(); } catch (e) {} }
             if (typeof html2canvas !== 'undefined' && tpl) {
@@ -12419,6 +12421,7 @@ ${window.location.href}`;
 
                 htmlEl.className = originalTheme;
 
+                if (window.applyMosqueOverlay) window.applyMosqueOverlay(canvas);
                 const dataUrl = canvas.toDataURL('image/png');
                 const res = await fetch(dataUrl);
                 const blob = await res.blob();
@@ -25756,6 +25759,7 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
         ctx.globalAlpha = 1;
         ctx.fillStyle = radialPattern;
         ctx.fillRect(0, 0, W, H);
+      if (window.drawSacredMosqueBg) window.drawSacredMosqueBg(ctx, W, H, 'auto', '#fbbf24', 0.075);
 
         ctx.globalAlpha = tierKey === "obsidian" ? 0.08 : 0.14;
         drawIslamicLattice(ctx, 56, 56, W - 112, H - 112);
@@ -27244,6 +27248,7 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     rad.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = rad;
     ctx.fillRect(0, 0, W, H);
+    if (window.drawSacredMosqueBg) { const mColor = themeKey === 'ivory' ? '#6b4f1d' : (t.border || '#d4af37'); const mAlpha = themeKey === 'ivory' ? 0.12 : 0.15; window.drawSacredMosqueBg(ctx, W, H, window.__selectedMosqueBg || 'auto', mColor, mAlpha); }
 
     ctx.strokeStyle = t.border;
     ctx.lineWidth = 4;
@@ -29817,6 +29822,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       bg.addColorStop(1, '#050b14');
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, 1080, 1080);
+      if (window.drawSacredMosqueBg) { const _oid = (typeof occ !== 'undefined' && occ && occ.id) ? String(occ.id) : ''; const _isFri = new Date().getDay() === 5; const mVariant = /arafah|dhul_hijjah|hajj|tashreeq/i.test(_oid) ? 'haram' : (/isra|miraj|aqsa|quds/i.test(_oid) ? 'aqsa' : ((_isFri || /friday|jumah|salawat|nabi|mawlid/i.test(_oid)) ? 'nabawi' : ['haram', 'nabawi', 'aqsa'][Math.floor(Math.random() * 3)])); window.drawSacredMosqueBg(ctx, 1080, 1080, mVariant, '#fbbf24', 0.075); }
 
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
       ctx.lineWidth = 4;
@@ -31915,5 +31921,266 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
 })();
 </script>
 <!-- TAJWEED-LEGEND-V61-END -->
+
+<!-- SACRED-MOSQUE-BG-V62-START -->
+<script id="sacredMosqueBgV62Script">
+(() => {
+  if (window.__sacredMosqueBgV62) return;
+  window.__sacredMosqueBgV62 = true;
+
+  const ORDER = ['haram', 'nabawi', 'aqsa'];
+  let autoIdx = 0;
+
+  function drawCrescent(ctx, cx, cy, r) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0.35 * Math.PI, 1.65 * Math.PI, false);
+    ctx.arc(cx + r * 0.35, cy, r * 0.78, 1.55 * Math.PI, 0.45 * Math.PI, true);
+    ctx.closePath();
+    ctx.stroke();
+  }
+
+  function drawMinaret(ctx, x, baseY, h, w) {
+    const hw = w / 2;
+    // قاعدة المئذنة
+    ctx.beginPath();
+    ctx.moveTo(x - hw * 1.15, baseY);
+    ctx.lineTo(x - hw, baseY - h * 0.25);
+    ctx.lineTo(x + hw, baseY - h * 0.25);
+    ctx.lineTo(x + hw * 1.15, baseY);
+    ctx.stroke();
+
+    // الجذع الأول
+    ctx.strokeRect(x - hw * 0.82, baseY - h * 0.56, w * 0.82, h * 0.31);
+    // الشرفة الأولى
+    ctx.strokeRect(x - hw * 1.05, baseY - h * 0.61, w * 1.05, h * 0.05);
+
+    // الجذع الثاني
+    ctx.strokeRect(x - hw * 0.62, baseY - h * 0.80, w * 0.62, h * 0.19);
+    // الشرفة الثانية
+    ctx.strokeRect(x - hw * 0.86, baseY - h * 0.84, w * 0.86, h * 0.04);
+
+    // قبة المئذنة والهلال
+    ctx.beginPath();
+    ctx.moveTo(x - hw * 0.52, baseY - h * 0.84);
+    ctx.quadraticCurveTo(x - hw * 0.52, baseY - h * 0.96, x, baseY - h);
+    ctx.quadraticCurveTo(x + hw * 0.52, baseY - h * 0.96, x + hw * 0.52, baseY - h * 0.84);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(x, baseY - h);
+    ctx.lineTo(x, baseY - h - Math.max(8, w * 0.6));
+    ctx.stroke();
+    drawCrescent(ctx, x, baseY - h - Math.max(11, w * 0.85), Math.max(4, w * 0.28));
+  }
+
+  function drawArchRow(ctx, xStart, xEnd, yTop, archH, count) {
+    const step = (xEnd - xStart) / count;
+    for (let i = 0; i < count; i++) {
+      const ax = xStart + i * step;
+      const aw = step * 0.84;
+      const cx = ax + step * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(ax + (step - aw) / 2, yTop + archH);
+      ctx.lineTo(ax + (step - aw) / 2, yTop + archH * 0.42);
+      ctx.quadraticCurveTo(cx, yTop, ax + step - (step - aw) / 2, yTop + archH * 0.42);
+      ctx.lineTo(ax + step - (step - aw) / 2, yTop + archH);
+      ctx.stroke();
+    }
+  }
+
+  function drawHaram(ctx, W, H, s) {
+    const baseY = H - Math.round(52 * s);
+    // الأروقة الجانبية (صفين من الأقواس)
+    ctx.beginPath();
+    ctx.moveTo(48 * s, baseY - 122 * s);
+    ctx.lineTo(W * 0.37, baseY - 98 * s);
+    ctx.moveTo(W - 48 * s, baseY - 122 * s);
+    ctx.lineTo(W * 0.63, baseY - 98 * s);
+    ctx.stroke();
+
+    drawArchRow(ctx, 56 * s, W * 0.365, baseY - 102 * s, 44 * s, 7);
+    drawArchRow(ctx, 56 * s, W * 0.365, baseY - 52 * s, 50 * s, 7);
+    drawArchRow(ctx, W * 0.635, W - 56 * s, baseY - 102 * s, 44 * s, 7);
+    drawArchRow(ctx, W * 0.635, W - 56 * s, baseY - 52 * s, 50 * s, 7);
+
+    // 4 مآذن متناظرة
+    drawMinaret(ctx, W * 0.16, baseY - 110 * s, 210 * s, 22 * s);
+    drawMinaret(ctx, W * 0.28, baseY - 102 * s, 175 * s, 18 * s);
+    drawMinaret(ctx, W * 0.72, baseY - 102 * s, 175 * s, 18 * s);
+    drawMinaret(ctx, W * 0.84, baseY - 110 * s, 210 * s, 22 * s);
+
+    // الكعبة المشرفة بالمنتصف
+    const kTop = baseY - 150 * s;
+    const kSideW = 92 * s;
+    const cx = W / 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, kTop - 16 * s);
+    ctx.lineTo(cx - kSideW, kTop + 4 * s);
+    ctx.lineTo(cx - kSideW, baseY);
+    ctx.lineTo(cx + kSideW, baseY);
+    ctx.lineTo(cx + kSideW, kTop + 4 * s);
+    ctx.closePath();
+    ctx.stroke();
+
+    // الحافة العمودية للكعبة
+    ctx.beginPath();
+    ctx.moveTo(cx, kTop - 16 * s);
+    ctx.lineTo(cx, baseY);
+    ctx.stroke();
+
+    // حزام الكعبة
+    const b1 = kTop + 34 * s;
+    const b2 = kTop + 50 * s;
+    ctx.beginPath();
+    ctx.moveTo(cx - kSideW, b1 + 6 * s);
+    ctx.lineTo(cx, b1 - 4 * s);
+    ctx.lineTo(cx + kSideW, b1 + 6 * s);
+    ctx.moveTo(cx - kSideW, b2 + 6 * s);
+    ctx.lineTo(cx, b2 - 4 * s);
+    ctx.lineTo(cx + kSideW, b2 + 6 * s);
+    ctx.stroke();
+  }
+
+  function drawNabawi(ctx, W, H, s) {
+    const baseY = H - Math.round(52 * s);
+    const cx = W / 2;
+
+    // أروقة جانبية بأقواس هادئة
+    drawArchRow(ctx, 64 * s, cx - 125 * s, baseY - 64 * s, 64 * s, 6);
+    drawArchRow(ctx, cx + 125 * s, W - 64 * s, baseY - 64 * s, 64 * s, 6);
+
+    // المآذن المدنية
+    drawMinaret(ctx, W * 0.21, baseY - 66 * s, 235 * s, 22 * s);
+    drawMinaret(ctx, W * 0.79, baseY - 66 * s, 235 * s, 22 * s);
+
+    // قاعدة القبة الخضراء
+    ctx.strokeRect(cx - 118 * s, baseY - 76 * s, 236 * s, 76 * s);
+    drawArchRow(ctx, cx - 110 * s, cx + 110 * s, baseY - 60 * s, 58 * s, 5);
+
+    // عنق القبة
+    ctx.strokeRect(cx - 72 * s, baseY - 104 * s, 144 * s, 28 * s);
+
+    // القبة الخضراء المنحنية
+    ctx.beginPath();
+    ctx.moveTo(cx - 74 * s, baseY - 104 * s);
+    ctx.bezierCurveTo(cx - 74 * s, baseY - 196 * s, cx - 18 * s, baseY - 216 * s, cx, baseY - 236 * s);
+    ctx.bezierCurveTo(cx + 18 * s, baseY - 216 * s, cx + 74 * s, baseY - 196 * s, cx + 74 * s, baseY - 104 * s);
+    ctx.stroke();
+
+    // هلال القبة
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY - 236 * s);
+    ctx.lineTo(cx, baseY - 254 * s);
+    ctx.stroke();
+    drawCrescent(ctx, cx, baseY - 262 * s, 8 * s);
+
+    // قباب صغيرة جانبية
+    for (const off of [-94 * s, 94 * s]) {
+      ctx.beginPath();
+      ctx.arc(cx + off, baseY - 76 * s, 20 * s, Math.PI, 0, false);
+      ctx.stroke();
+    }
+  }
+
+  function drawAqsa(ctx, W, H, s) {
+    const baseY = H - Math.round(52 * s);
+    const cx = W / 2;
+
+    // أروقة جانبية رمزية للحرم القدسي
+    drawArchRow(ctx, 64 * s, cx - 165 * s, baseY - 58 * s, 58 * s, 5);
+    drawArchRow(ctx, cx + 165 * s, W - 64 * s, baseY - 58 * s, 58 * s, 5);
+
+    // المثمن الرئيسي لقبة الصخرة
+    const bw = 158 * s;
+    ctx.strokeRect(cx - bw, baseY - 94 * s, bw * 2, 94 * s);
+    // تقسيمات الواجهات المثمنة
+    for (const x of [cx - bw * 0.45, cx + bw * 0.45]) {
+      ctx.beginPath();
+      ctx.moveTo(x, baseY - 94 * s);
+      ctx.lineTo(x, baseY);
+      ctx.stroke();
+    }
+    drawArchRow(ctx, cx - bw + 6 * s, cx + bw - 6 * s, baseY - 74 * s, 72 * s, 7);
+
+    // الرقبة الأسطوانية العالية
+    ctx.strokeRect(cx - 78 * s, baseY - 134 * s, 156 * s, 40 * s);
+    drawArchRow(ctx, cx - 72 * s, cx + 72 * s, baseY - 126 * s, 24 * s, 6);
+
+    // قبة الصخرة الشاهقة
+    ctx.beginPath();
+    ctx.moveTo(cx - 80 * s, baseY - 134 * s);
+    ctx.bezierCurveTo(cx - 88 * s, baseY - 228 * s, cx - 32 * s, baseY - 262 * s, cx, baseY - 268 * s);
+    ctx.bezierCurveTo(cx + 32 * s, baseY - 262 * s, cx + 88 * s, baseY - 228 * s, cx + 80 * s, baseY - 134 * s);
+    ctx.stroke();
+
+    // هلال القبة
+    ctx.beginPath();
+    ctx.moveTo(cx, baseY - 268 * s);
+    ctx.lineTo(cx, baseY - 288 * s);
+    ctx.stroke();
+    drawCrescent(ctx, cx, baseY - 296 * s, 8 * s);
+  }
+
+  window.drawSacredMosqueBg = function (ctx, W, H, variant, color, alpha) {
+    if (!ctx) return;
+    const mode = (variant && variant !== 'auto') ? variant : ORDER[(autoIdx++) % ORDER.length];
+    const baseS = Math.min(W, H) / 1080;
+    const pad = Math.round(58 * baseS);
+    const scale = 1.18;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad, pad, W - pad * 2, H - pad * 2);
+    ctx.clip();
+
+    // تمركز الرسم داخل المحيط الداخلي للبطاقة
+    ctx.translate(W / 2, H * 0.50);
+    ctx.scale(scale, scale);
+    ctx.translate(-W / 2, -H * 0.78);
+
+    ctx.strokeStyle = color || '#d4af37';
+    ctx.globalAlpha = (typeof alpha === 'number') ? alpha : 0.11;
+    ctx.lineWidth = Math.max(2.0, 2.8 * baseS);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (mode === 'haram') drawHaram(ctx, W, H, baseS);
+    else if (mode === 'nabawi') drawNabawi(ctx, W, H, baseS);
+    else drawAqsa(ctx, W, H, baseS);
+
+    ctx.restore();
+  };
+})();
+  window.applyMosqueOverlay = function (canvas, variant) {
+    if (!canvas || !canvas.getContext || !window.drawSacredMosqueBg) return canvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return canvas;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'screen';
+    window.drawSacredMosqueBg(ctx, canvas.width, canvas.height, variant || 'auto', '#fbbf24', 0.105);
+    ctx.restore();
+    return canvas;
+  };
+  function wrapHtml2CanvasSafely() {
+    if (typeof window.html2canvas === 'function' && !window.html2canvas.__seMosqueWrapped) {
+      const origH2C = window.html2canvas;
+      const wrapped = async function (...args) {
+        const resultCanvas = await origH2C.apply(this, args);
+        try {
+          if (resultCanvas && window.applyMosqueOverlay) {
+            window.applyMosqueOverlay(resultCanvas);
+          }
+        } catch (_) {}
+        return resultCanvas;
+      };
+      wrapped.__seMosqueWrapped = true;
+      window.html2canvas = wrapped;
+    }
+  }
+  setInterval(wrapHtml2CanvasSafely, 400);
+  wrapHtml2CanvasSafely();
+</script>
+<!-- SACRED-MOSQUE-BG-V62-END -->
 </body>
 </html>
