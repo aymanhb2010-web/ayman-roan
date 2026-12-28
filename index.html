@@ -31719,7 +31719,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
         const text = getCleanAyahText(ayahEl);
         const surah = getSurahNameClean();
         const ref = surah ? `(${surah}: ${num})` : `(الآية: ${num})`;
-        const formatted = `﴿${text}﴾\n${ref}`;
+        const formatted = `﴿${text}﴾\n${ref}\nمُتَنَافِسُونَ | https://114surah.com`;
         const ok = await copyTextSafe(formatted);
         if (ok) {
           btn.classList.add('is-copied');
