@@ -19996,7 +19996,7 @@ if (typeof clearGiftAndReload === "undefined") {
 
   function ensureMutashabihatModal() {
     document.querySelectorAll("#quranMutashabihatModal").forEach(el => {
-      if (!el.dataset.cleanMutashabihatModal) el.remove();
+      if (!el.dataset.cleanMutashabihatModal) document.documentElement.classList.remove('has-friday-banner'); el.remove();
     });
 
     let modal = document.getElementById("quranMutashabihatModal");
@@ -28759,7 +28759,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     cursor: pointer;
     line-height: 1;
     white-space: nowrap;
-    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+    transition: background 0.18s ease, border-color 0.18s ease;
   }
   .se-capsule-btn:hover {
     background: rgba(51, 65, 85, 0.98);
@@ -28916,13 +28916,6 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     line-height: 1;
   }
 
-  .se-ayah-highlight {
-    background: rgba(251, 191, 36, 0.22) !important;
-    border-radius: 8px;
-    box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3);
-    transition: background 0.6s ease, box-shadow 0.6s ease;
-  }
-
   #seToast {
     position: fixed;
     top: 18px;
@@ -28951,10 +28944,10 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
 
 <script id="smart-extras-v41-js">
   (function () {
-    if (window.__smartExtrasV41) return;
-    window.__smartExtrasV41 = true;
+    if (window.__smartExtrasV41Clean) return;
+    window.__smartExtrasV41Clean = true;
 
-    // ================= 0) إشعار لطيف =================
+    // 0) إشعار لطيف
     let toastTimer = null;
     function showToast(msg) {
       let el = document.getElementById('seToast');
@@ -28969,7 +28962,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       toastTimer = setTimeout(() => el.classList.remove('is-show'), 3200);
     }
 
-    // ================= 1) مؤقّت النوم للصوت =================
+    // 1) مؤقّت النوم للصوت
     let sleepMode = null; // 'time' | 'end' | null
     let sleepEndTs = 0;
     let sleepTick = null;
@@ -29008,9 +29001,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       sleepMode = null;
       sleepEndTs = 0;
       const audio = document.getElementById('quranAudioPlayer');
-      if (audio && fading) {
-        audio.volume = savedVolume;
-      }
+      if (audio && fading) audio.volume = savedVolume;
       fading = false;
       updateSleepBtnUI();
       const pop = document.getElementById('seSleepPopover');
@@ -29084,9 +29075,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       if (!audio || audio.__seEndedBound) return;
       audio.__seEndedBound = true;
       audio.addEventListener('ended', () => {
-        if (sleepMode === 'end') {
-          finishSleepStop();
-        }
+        if (sleepMode === 'end') finishSleepStop();
       });
     }
 
@@ -29127,93 +29116,23 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       pop.classList.toggle('is-open');
     }
 
-    // ================= 2) رابط الآية + شريط الجمعة لسورة الكهف =================
-    function getVisibleAyahNum() {
-      const scroller = document.getElementById('quranReaderContainer');
-      if (!scroller) return null;
-      const sTop = scroller.getBoundingClientRect().top + 90;
-      const ayahs = scroller.querySelectorAll('[data-ayah-num]');
-      for (let i = 0; i < ayahs.length; i++) {
-        const r = ayahs[i].getBoundingClientRect();
-        if (r.bottom > sTop) {
-          return ayahs[i].getAttribute('data-ayah-num');
-        }
-      }
-      return null;
-    }
-
-    function copyCurrentShareLink() {
-      const sel = document.getElementById('quranReaderSurahSelect');
-      const surah = sel ? sel.value : '';
-      if (!surah) return;
-      const ayah = getVisibleAyahNum();
-      const url = new URL(location.href);
-      url.searchParams.set('s', surah);
-      if (ayah && Number(ayah) > 1) url.searchParams.set('a', ayah);
-      else url.searchParams.delete('a');
-
-      const shareStr = url.toString();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(shareStr).then(
-          () => showToast(ayah ? `🔗 تم نسخ رابط السورة (${surah}) آية (${ayah})` : `🔗 تم نسخ رابط السورة (${surah})`),
-          () => { prompt('انسخ الرابط:', shareStr); }
-        );
-      } else {
-        prompt('انسخ الرابط:', shareStr);
-      }
-    }
-
-    function openQuranSurahAndAyah(surahNum, ayahNum) {
-      const modal = document.getElementById('quranModal');
-      if (modal && modal.classList.contains('hidden')) {
-        if (typeof window.openQuranReader === 'function') window.openQuranReader();
-        else if (typeof window.openQuranModal === 'function') window.openQuranModal();
-        else {
-          const opener = [...document.querySelectorAll('button')].find(b =>
-            /فتح المصحف|القرآن الكريم|قراءة القرآن/.test(b.innerText || '')
-          );
-          if (opener) opener.click();
-          else modal.classList.remove('hidden');
-        }
-      }
-
+    // 2) شريط الجمعة لسورة الكهف
+    function openSurahSafe(surahNum) {
       let tries = 0;
       const timer = setInterval(() => {
         tries++;
         const sel = document.getElementById('quranReaderSurahSelect');
-        if (sel) {
-          if (String(sel.value) !== String(surahNum)) {
-            sel.value = String(surahNum);
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-          if (!ayahNum) {
-            const sc = document.getElementById('quranReaderContainer');
-            if (sc) sc.scrollTop = 0;
-            clearInterval(timer);
-            return;
-          }
-          const targetAyah = document.querySelector(`#quranTextContainer [data-ayah-num="${ayahNum}"]`);
-          if (targetAyah) {
-            targetAyah.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            targetAyah.classList.add('se-ayah-highlight');
-            setTimeout(() => targetAyah.classList.remove('se-ayah-highlight'), 4500);
-            clearInterval(timer);
-            return;
-          }
+        const hasOpt = sel && sel.options && sel.options.length > 0 && Array.from(sel.options).some(o => String(o.value) === String(surahNum));
+        if (hasOpt) {
+          sel.value = String(surahNum);
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          const sc = document.getElementById('quranReaderContainer');
+          if (sc) sc.scrollTop = 0;
+          clearInterval(timer);
+        } else if (tries > 40) {
+          clearInterval(timer);
         }
-        if (tries > 40) clearInterval(timer);
-      }, 250);
-    }
-
-    function checkDeepLinkOnLoad() {
-      const params = new URLSearchParams(location.search);
-      const s = parseInt(params.get('s') || params.get('surah') || '', 10);
-      const a = parseInt(params.get('a') || params.get('ayah') || '', 10);
-      if (s >= 1 && s <= 114) {
-        setTimeout(() => {
-          openQuranSurahAndAyah(s, (a >= 1 && a <= 286) ? a : null);
-        }, 450);
-      }
+      }, 200);
     }
 
     function injectFridayBanner() {
@@ -29236,7 +29155,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
         </div>
       `;
       banner.querySelector('.se-kahf-btn').addEventListener('click', () => {
-        openQuranSurahAndAyah(18, null);
+        openSurahSafe(18);
         banner.remove();
       });
       banner.querySelector('.se-kahf-close').addEventListener('click', () => {
@@ -29246,7 +29165,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       tc.parentElement.insertBefore(banner, tc);
     }
 
-    // ================= 3) شرح علامات الوقف باللمس =================
+    // 3) شرح علامات الوقف باللمس
     const WAQF_INFO = {
       '\u06D8': { name: 'وقف لازم (م)', desc: 'يجب الوقف هنا؛ لأن الوصل قد يغيّر المعنى أو يفسده.' },
       '\u06D9': { name: 'وقف ممنوع (لا)', desc: 'لا يُوقف هنا؛ لأن المعنى لم يتم بعد، وإن اضطررت فابدأ بما قبله.' },
@@ -29336,36 +29255,20 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       if (tip) tip.classList.remove('is-open');
     }
 
-    // ================= 4) حقن الأزرار داخل الكبسولة =================
-    function injectCapsuleButtons() {
+    function injectSleepButton() {
       const bar = document.getElementById('quranFloatingReadBar');
-      if (!bar) return;
-      if (!document.getElementById('seBtnSleepTimer')) {
-        const sleepBtn = document.createElement('button');
-        sleepBtn.type = 'button';
-        sleepBtn.id = 'seBtnSleepTimer';
-        sleepBtn.className = 'se-capsule-btn';
-        sleepBtn.innerHTML = '🌙';
-        sleepBtn.title = 'مؤقّت النوم للصوت';
-        sleepBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          toggleSleepPopover();
-        });
-        bar.appendChild(sleepBtn);
-      }
-      if (!document.getElementById('seBtnShareAyah')) {
-        const shareBtn = document.createElement('button');
-        shareBtn.type = 'button';
-        shareBtn.id = 'seBtnShareAyah';
-        shareBtn.className = 'se-capsule-btn';
-        shareBtn.innerHTML = '🔗';
-        shareBtn.title = 'نسخ رابط السورة والآية';
-        shareBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          copyCurrentShareLink();
-        });
-        bar.appendChild(shareBtn);
-      }
+      if (!bar || document.getElementById('seBtnSleepTimer')) return;
+      const sleepBtn = document.createElement('button');
+      sleepBtn.type = 'button';
+      sleepBtn.id = 'seBtnSleepTimer';
+      sleepBtn.className = 'se-capsule-btn';
+      sleepBtn.innerHTML = '🌙';
+      sleepBtn.title = 'مؤقّت النوم للصوت';
+      sleepBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleSleepPopover();
+      });
+      bar.appendChild(sleepBtn);
       updateSleepBtnUI();
     }
 
@@ -29395,24 +29298,24 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
         clearTimeout(waqfDebounce);
         waqfDebounce = setTimeout(() => {
           enhanceWaqfMarks();
-          injectFridayBanner();
-          injectCapsuleButtons();
+          /* moved to home banner */
+          injectSleepButton();
         }, 120);
       }).observe(tc, { childList: true, subtree: true });
     }
 
     function init() {
       ensureAudioEndedHook();
-      injectCapsuleButtons();
+      injectSleepButton();
       enhanceWaqfMarks();
-      injectFridayBanner();
+      /* moved to home banner */
       observeQuranContainer();
-      checkDeepLinkOnLoad();
-      // إعادة المحاولة مرة إذا الكبسولة أُنشئت متأخراً
       setInterval(() => {
         ensureAudioEndedHook();
-        injectCapsuleButtons();
-      }, 1800);
+        injectSleepButton();
+        enhanceWaqfMarks();
+        /* moved to home banner */
+      }, 900);
     }
 
     if (document.readyState === 'loading') {
@@ -29423,5 +29326,690 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
   })();
 </script>
 <!-- SMART-EXTRAS-V41-END -->
+
+<!-- FRIDAY-HOME-BANNER-V41-START -->
+<style id="friday-home-banner-v41-css">
+  #seFridayHomeBanner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: 42px;
+    background: linear-gradient(90deg, #052e16 0%, #0f172a 50%, #052e16 100%);
+    border-bottom: 1.5px solid rgba(251, 191, 36, 0.55);
+    direction: rtl;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 8px;
+    overflow: hidden;
+    z-index: 99990;
+    font-size: 12px;
+    line-height: 1;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  }
+  html.has-friday-banner body {
+    padding-top: 56px !important;
+  }
+  html.has-friday-banner .fixed.top-0,
+  html.has-friday-banner header.sticky.top-0 {
+    top: 42px !important;
+  }
+  #seFridayHomeBanner .se-fb-track-wrap {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    position: relative;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    mask-image: linear-gradient(to left, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+  }
+  #seFridayHomeBanner .se-fb-marquee {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    will-change: transform;
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translate3d(0, -50%, 0);
+  }
+  #seFridayHomeBanner .se-fb-item {
+    display: inline-flex;
+    align-items: center;
+    padding-left: 64px;
+    gap: 6px;
+  }
+  #seFridayHomeBanner .se-h-text {
+    color: #fef3c7;
+    font-weight: 700;
+  }
+  #seFridayHomeBanner .se-h-narrator {
+    color: #38bdf8;
+    font-weight: 700;
+    font-size: 11.5px;
+  }
+  #seFridayHomeBanner .se-h-sanad {
+    color: #6ee7b7;
+    font-weight: 600;
+    font-size: 11px;
+  }
+  #seFridayHomeBanner .se-h-sep {
+    color: rgba(251, 191, 36, 0.65);
+    margin: 0 2px;
+  }
+  #seFridayHomeBanner .se-fb-open {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #fbbf24, #d97706);
+    color: #0f172a;
+    border: none;
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1;
+  }
+  #seFridayHomeBanner .se-fb-wa {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, #22c55e, #15803d);
+    color: #ffffff;
+    border: 1px solid rgba(134, 239, 172, 0.45);
+    border-radius: 999px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  #seFridayHomeBanner .se-fb-close {
+    flex-shrink: 0;
+    background: rgba(69, 10, 10, 0.5);
+    color: rgb(252, 165, 165);
+    border: 1px solid rgba(239, 68, 68, 0.75);
+    border-radius: 999px;
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+  }
+  #seFridayHomeBanner .se-fb-close:hover {
+    background: #dc2626;
+    color: #ffffff;
+    border-color: #f87171;
+  }
+</style>
+
+<script id="friday-home-banner-v41-js">
+  (function () {
+    if (window.__islamicOccasionsV41) return;
+    window.__islamicOccasionsV41 = true;
+
+    const OCCASIONS = {
+      arafah: {
+        id: 'arafah',
+        badge: 'فضل صيام يوم عرفة',
+        text: 'قال رسول الله ﷺ: «صيامُ يومِ عرفةَ أحتسبُ على اللهِ أن يكفِّرَ السنةَ التي قبلَهُ والسنةَ التي بعدَهُ»',
+        narrator: 'عن أبي قتادةَ الأنصاريِّ رضي الله عنه',
+        sanad: 'رواه مسلم (1162)',
+        btnLabel: 'المصحف',
+        surah: null,
+        shareUrl: 'https://114surah.com'
+      },
+      tashreeq: {
+        id: 'tashreeq',
+        badge: 'أيام التشريق وذكر الله',
+        text: 'قال رسول الله ﷺ: «أيامُ التشريقِ أيامُ أكلٍ وشربٍ وذكرٍ للهِ»',
+        narrator: 'عن نُبَيْشَةَ الهُذَليِّ رضي الله عنه',
+        sanad: 'رواه مسلم (1141)',
+        btnLabel: 'سورة البقرة',
+        surah: 2,
+        shareUrl: 'https://114surah.com'
+      },
+      eid_fitr: {
+        id: 'eid_fitr',
+        badge: 'فضل التكبير والشكر',
+        text: 'قال الله تعالى: ﴿وَلِتُكَبِّرُوا اللَّهَ عَلَىٰ مَا هَدَاكُمْ وَلَعَلَّكُمْ تَشْكُرُونَ﴾',
+        narrator: 'سورة البقرة',
+        sanad: 'الآية: 185',
+        btnLabel: 'سورة البقرة',
+        surah: 2,
+        shareUrl: 'https://114surah.com'
+      },
+      ramadan_last10: {
+        id: 'ramadan_last10',
+        badge: 'العشر الأواخر من رمضان',
+        text: 'قال رسول الله ﷺ: «تحرَّوا ليلةَ القدرِ في الوترِ من العشرِ الأواخرِ من رمضانَ»',
+        narrator: 'عن عائشةَ أمِّ المؤمنين رضي الله عنها',
+        sanad: 'متفق عليه: البخاري (2017) ومسلم (1169)',
+        btnLabel: 'سورة القدر',
+        surah: 97,
+        shareUrl: 'https://114surah.com'
+      },
+      dhul_hijjah_10: {
+        id: 'dhul_hijjah_10',
+        badge: 'فضل عشر ذي الحجة',
+        text: 'قال رسول الله ﷺ: «ما من أيامٍ العملُ الصالحُ فيهنَّ أحبُّ إلى اللهِ من هذه الأيامِ العشرِ»',
+        narrator: 'عن عبد الله بن عباس رضي الله عنهما',
+        sanad: 'رواه البخاري (969)',
+        btnLabel: 'سورة الفجر',
+        surah: 89,
+        shareUrl: 'https://114surah.com'
+      },
+      ashura: {
+        id: 'ashura',
+        badge: 'فضل صيام يوم عاشوراء',
+        text: 'قال رسول الله ﷺ: «وصيامُ يومِ عاشوراءَ أحتسبُ على اللهِ أن يكفِّرَ السنةَ التي قبلَهُ»',
+        narrator: 'عن أبي قتادةَ الأنصاريِّ رضي الله عنه',
+        sanad: 'رواه مسلم (1162)',
+        btnLabel: 'المصحف',
+        surah: null,
+        shareUrl: 'https://114surah.com'
+      },
+      white_days: {
+        id: 'white_days',
+        badge: 'فضل صيام الأيام البيض',
+        text: 'قال أبو هريرة رضي الله عنه: «أوصاني خليلي ﷺ بثلاثٍ: صيامِ ثلاثةِ أيامٍ من كلِّ شهرٍ، وركعتي الضحى، وأن أوترَ قبل أن أنامَ»',
+        narrator: 'عن أبي هريرةَ رضي الله عنه',
+        sanad: 'متفق عليه: البخاري (1981) ومسلم (721)',
+        btnLabel: 'المصحف',
+        surah: null,
+        shareUrl: 'https://114surah.com'
+      },
+      friday: {
+        id: 'friday',
+        badge: 'فضل سورة الكهف يوم الجمعة',
+        text: 'قال رسول الله ﷺ: «مَن قرأ سورةَ الكهفِ في يومِ الجمعةِ، أضاءَ له مِن النُّورِ ما بين الجُمُعَتَيْنِ»',
+        narrator: 'عن أبي سعيدٍ الخدريِّ رضي الله عنه',
+        sanad: 'رواه الحاكم والبيهقي، وصححه الألباني (صحيح الجامع: 6470)',
+        btnLabel: 'سورة الكهف',
+        surah: 18,
+        shareUrl: 'https://114surah.com/?kahf=1'
+      },
+      mon_thu: {
+        id: 'mon_thu',
+        badge: 'فضل صيام الاثنين والخميس',
+        text: 'قال رسول الله ﷺ: «تُعرَضُ الأعمالُ يومَ الاثنينِ والخميسِ، فأحبُّ أن يُعرَضَ عملي وأنا صائمٌ»',
+        narrator: 'عن أبي هريرةَ رضي الله عنه',
+        sanad: 'رواه الترمذي (747) وصححه الألباني',
+        btnLabel: 'المصحف',
+        surah: null,
+        shareUrl: 'https://114surah.com'
+      },
+      hajj_months: {
+        id: 'hajj_months',
+        badge: 'أشهر الحج المعلومات',
+        text: 'قال الله تعالى: ﴿الْحَجُّ أَشْهُرٌ مَّعْلُومَاتٌ ۚ فَمَن فَرَضَ فِيهِنَّ الْحَجَّ فَلَا رَفَثَ وَلَا فُسُوقَ وَلَا جِدَالَ فِي الْحَجِّ﴾',
+        narrator: 'سورة البقرة',
+        sanad: 'الآية: 197',
+        btnLabel: 'سورة البقرة',
+        surah: 2,
+        shareUrl: 'https://114surah.com'
+      },
+      surah_mulk: {
+        id: 'surah_mulk',
+        badge: 'فضل سورة الملك',
+        text: 'قال رسول الله ﷺ: «إنَّ سورةً من القرآنِ ثلاثون آيةً شفعت لرجلٍ حتى غُفر له، وهي سورةُ: تبارك الذي بيده الملك»',
+        narrator: 'عن أبي هريرةَ رضي الله عنه',
+        sanad: 'رواه الترمذي وأبو داود، وحسّنه الألباني',
+        btnLabel: 'سورة الملك',
+        surah: 67,
+        shareUrl: 'https://114surah.com'
+      },
+      surah_zahrawain: {
+        id: 'surah_zahrawain',
+        badge: 'فضل البقرة وآل عمران',
+        text: 'قال رسول الله ﷺ: «اقرءوا الزَّهْراوَيْنِ: البقرةَ وسورةَ آلِ عمرانَ؛ فإنَّهما تأتيانِ يومَ القيامةِ كأنَّهما غمامتانِ… تُحاجَّانِ عن أصحابِهما»',
+        narrator: 'عن أبي أمامةَ الباهليِّ رضي الله عنه',
+        sanad: 'رواه مسلم (804)',
+        btnLabel: 'سورة البقرة',
+        surah: 2,
+        shareUrl: 'https://114surah.com'
+      },
+      surah_ikhlas: {
+        id: 'surah_ikhlas',
+        badge: 'فضل سورة الإخلاص',
+        text: 'قال رسول الله ﷺ: «أيعجِزُ أحدُكم أن يقرأَ في ليلةٍ ثُلُثَ القرآنِ؟ قُلْ هُوَ اللَّهُ أَحَدٌ تَعدِلُ ثُلُثَ القرآنِ»',
+        narrator: 'عن أبي الدرداءِ رضي الله عنه',
+        sanad: 'رواه مسلم (811)',
+        btnLabel: 'سورة الإخلاص',
+        surah: 112,
+        shareUrl: 'https://114surah.com'
+      },
+      surah_fatihah: {
+        id: 'surah_fatihah',
+        badge: 'فضل سورة الفاتحة',
+        text: 'قال رسول الله ﷺ: «أمُّ القرآنِ هي السبعُ المثاني والقرآنُ العظيمُ»',
+        narrator: 'عن أبي هريرةَ رضي الله عنه',
+        sanad: 'رواه البخاري (4704)',
+        btnLabel: 'سورة الفاتحة',
+        surah: 1,
+        shareUrl: 'https://114surah.com'
+      },
+      muawwidhatain: {
+        id: 'muawwidhatain',
+        badge: 'فضل المعوذتين (الفلق والناس)',
+        text: 'قال رسول الله ﷺ: «ألم تَرَ آياتٍ أُنزلتِ الليلةَ لم يُرَ مثلهنَّ قطُّ: ﴿قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ﴾ و﴿قُلْ أَعُوذُ بِرَبِّ النَّاسِ﴾»',
+        narrator: 'عن عقبةَ بن عامرٍ رضي الله عنه',
+        sanad: 'رواه مسلم (814)',
+        btnLabel: 'سورة الفلق',
+        surah: 113,
+        shareUrl: 'https://114surah.com'
+      },
+      ayat_kursi: {
+        id: 'ayat_kursi',
+        badge: 'فضل آية الكرسي',
+        text: 'سأل النبي ﷺ أُبيَّ بن كعب: «أيُّ آيةٍ في كتاب الله أعظم؟» قال: ﴿اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ﴾، فقال: «واللهِ لِيَهْنِكَ العلمُ أبا المنذر»',
+        narrator: 'عن أُبيِّ بن كعبٍ رضي الله عنه',
+        sanad: 'رواه مسلم',
+        btnLabel: 'سورة البقرة',
+        surah: 2,
+        shareUrl: 'https://114surah.com'
+      },
+      baqarah_last2: {
+        id: 'baqarah_last2',
+        badge: 'فضل آخر آيتين من البقرة',
+        text: 'قال رسول الله ﷺ: «الآيتانِ من آخرِ سورةِ البقرةِ، مَن قرأهما في ليلةٍ كفتاهُ»',
+        narrator: 'عن أبي مسعودٍ الأنصاريِّ رضي الله عنه',
+        sanad: 'متفق عليه: البخاري (5009) ومسلم (807)',
+        btnLabel: 'سورة البقرة',
+        surah: 2,
+        shareUrl: 'https://114surah.com'
+      },
+      surah_kafirun: {
+        id: 'surah_kafirun',
+        badge: 'فضل سورة الكافرون',
+        text: 'قال رسول الله ﷺ: «اقرأ ﴿قُلْ يَا أَيُّهَا الْكَافِرُونَ﴾ ثم نم على خاتمتها؛ فإنها براءةٌ من الشركِ»',
+        narrator: 'عن نوفلٍ الأشجعيِّ رضي الله عنه',
+        sanad: 'رواه أبو داود (5055) وصححه الألباني',
+        btnLabel: 'سورة الكافرون',
+        surah: 109,
+        shareUrl: 'https://114surah.com'
+      }
+    };
+
+    function getHijriUmmAlQura() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+          day: 'numeric',
+          month: 'numeric',
+          year: 'numeric'
+        }).formatToParts(new Date());
+        const m = parseInt(parts.find(p => p.type === 'month')?.value || '0', 10);
+        const d = parseInt(parts.find(p => p.type === 'day')?.value || '0', 10);
+        return { month: m, day: d };
+      } catch (_) {
+        return { month: 0, day: 0 };
+      }
+    }
+
+    function detectTodayOccasion() {
+      const dow = new Date().getDay(); // 0=الأحد .. 5=الجمعة
+      const h = getHijriUmmAlQura();
+
+      // 1) المواسم السنوية ذات الأولوية
+      if (h.month === 12 && h.day === 9) return OCCASIONS.arafah;
+      if (h.month === 12 && h.day >= 10 && h.day <= 13) return OCCASIONS.tashreeq;
+      if (h.month === 10 && h.day === 1) return OCCASIONS.eid_fitr;
+      if (h.month === 9 && h.day >= 20) return OCCASIONS.ramadan_last10;
+      if (h.month === 12 && h.day >= 1 && h.day <= 8) return OCCASIONS.dhul_hijjah_10;
+      if (h.month === 1 && h.day === 10) return OCCASIONS.ashura;
+
+      // 2) الأيام البيض (13-15 هجري، مع استثناء 13 ذو الحجة)
+      if (h.day >= 13 && h.day <= 15 && !(h.month === 12 && h.day === 13)) return OCCASIONS.white_days;
+
+      // 3) الأيام الأسبوعية
+      if (dow === 5) return OCCASIONS.friday;
+      if (dow === 1 || dow === 4) return OCCASIONS.mon_thu;
+
+      // 4) أشهر الحج (شوال وذو القعدة)
+      if (h.month === 10 || h.month === 11) return OCCASIONS.hajj_months;
+
+      return null;
+    }
+
+    let tickerRaf = null;
+    function stopTicker() {
+      if (tickerRaf) cancelAnimationFrame(tickerRaf);
+      tickerRaf = null;
+    }
+
+    function startTicker(wrap, track) {
+      stopTicker();
+      let paused = false;
+      wrap.addEventListener('mouseenter', () => { paused = true; });
+      wrap.addEventListener('mouseleave', () => { paused = false; });
+      wrap.addEventListener('touchstart', () => { paused = true; }, { passive: true });
+      wrap.addEventListener('touchend', () => { paused = false; }, { passive: true });
+
+      const firstItem = track.querySelector('.se-fb-item');
+      let pos = 0;
+      let lastTime = performance.now();
+      const speedPxPerSec = 42;
+
+      function step(now) {
+        if (!document.body.contains(track)) { stopTicker(); return; }
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        if (!paused && firstItem) {
+          const cycleW = firstItem.offsetWidth || 600;
+          pos += speedPxPerSec * dt;
+          if (pos >= cycleW) pos -= cycleW;
+          track.style.transform = `translate3d(${pos - cycleW}px, -50%, 0)`;
+        }
+        tickerRaf = requestAnimationFrame(step);
+      }
+      tickerRaf = requestAnimationFrame(step);
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    function wrapArabicText(ctx, text, maxW) {
+      const words = text.split(' ');
+      const lines = [];
+      let line = '';
+      for (let i = 0; i < words.length; i++) {
+        const test = line ? `${line} ${words[i]}` : words[i];
+        if (ctx.measureText(test).width > maxW && line) {
+          lines.push(line);
+          line = words[i];
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    async function generateOccasionCardBlob(occ) {
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+      const c = document.createElement('canvas');
+      c.width = 1080;
+      c.height = 1080;
+      const ctx = c.getContext('2d');
+
+      const bg = ctx.createRadialGradient(540, 420, 80, 540, 540, 760);
+      bg.addColorStop(0, '#0f3d2e');
+      bg.addColorStop(0.55, '#0b192c');
+      bg.addColorStop(1, '#050b14');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 1080, 1080);
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.72)';
+      ctx.lineWidth = 4;
+      drawRoundedRect(ctx, 42, 42, 996, 996, 36);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(110, 231, 183, 0.35)';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, 64, 64, 952, 952, 26);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.6)';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, 270, 128, 540, 68, 34);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 34px "Cairo", "Tajawal", "Amiri", sans-serif';
+      ctx.fillText(occ.badge, 540, 163);
+
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(300, 246);
+      ctx.lineTo(780, 246);
+      ctx.stroke();
+
+      // المتن (أبيض ذهبي ساطع)
+      ctx.fillStyle = '#fef3c7';
+      ctx.font = 'bold 44px "Amiri", "Cairo", "Tajawal", serif';
+      const lines = wrapArabicText(ctx, occ.text, 830);
+      let y = lines.length >= 4 ? 350 : 395;
+      const lineH = 74;
+      for (const ln of lines) {
+        ctx.fillText(ln, 540, y);
+        y += lineH;
+      }
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(410, y + 14);
+      ctx.lineTo(670, y + 14);
+      ctx.stroke();
+
+      // الراوي (سماوي)
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 32px "Cairo", "Tajawal", sans-serif';
+      ctx.fillText(occ.narrator, 540, y + 66);
+
+      // السند (زمردي)
+      ctx.fillStyle = '#6ee7b7';
+      ctx.font = '600 25px "Cairo", "Tajawal", sans-serif';
+      ctx.fillText(occ.sanad, 540, y + 118);
+
+      // التذييل مع رابط التطبيق الموحّد
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+      ctx.lineWidth = 2;
+      drawRoundedRect(ctx, 180, 868, 720, 108, 24);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 28px "Cairo", "Tajawal", sans-serif';
+      ctx.fillText('تطبيق مُتَنَافِسُونَ — القرآن الكريم', 540, 906);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 23px sans-serif';
+      ctx.direction = 'ltr';
+      ctx.fillText('114surah.com', 540, 948);
+
+      return new Promise((resolve) => c.toBlob(resolve, 'image/png', 0.95));
+    }
+
+    async function shareOccasionOnWhatsApp(occ) {
+      const shareUrl = occ.shareUrl || 'https://114surah.com';
+      const shareText = `${occ.text}\n${occ.narrator}\n${occ.sanad}\n\n${shareUrl}`;
+
+      try {
+        const blob = await generateOccasionCardBlob(occ);
+        const file = blob ? new File([blob], `mutanafisun-${occ.id}.png`, { type: 'image/png' }) : null;
+
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: occ.badge,
+            text: shareText
+          });
+          return;
+        }
+
+        if (blob) {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `mutanafisun-${occ.id}.png`;
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+        }
+        window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+        window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank', 'noopener');
+      }
+    }
+
+    function isQuranOpen() {
+      const m = document.getElementById('quranModal');
+      if (!m || m.classList.contains('hidden')) return false;
+      const st = getComputedStyle(m);
+      return st.display !== 'none' && st.visibility !== 'hidden';
+    }
+
+    function openSurahSafely(surahNum) {
+      const modal = document.getElementById('quranModal');
+      if (modal && modal.classList.contains('hidden')) {
+        const opener = [...document.querySelectorAll('button')].find(b =>
+          /تصفح المصحف|فتح المصحف|القرآن الكريم/.test(b.innerText || '')
+        );
+        if (opener) opener.click();
+        else if (typeof window.openQuranReader === 'function') window.openQuranReader();
+        else if (typeof window.openQuranModal === 'function') window.openQuranModal();
+        else modal.classList.remove('hidden');
+      }
+
+      if (!surahNum) return;
+
+      let tries = 0;
+      const timer = setInterval(() => {
+        tries++;
+        const sel = document.getElementById('quranReaderSurahSelect');
+        const hasOpt = sel && sel.options && Array.from(sel.options).some(o => String(o.value) === String(surahNum));
+        const tc = document.getElementById('quranTextContainer');
+        const stillLoading = tc && (tc.innerText || '').includes('جاري تحميل الآيات');
+        if (hasOpt && (!stillLoading || tries >= 12)) {
+          clearInterval(timer);
+          if (String(sel.value) !== String(surahNum)) {
+            sel.value = String(surahNum);
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          const sc = document.getElementById('quranReaderContainer');
+          if (sc) sc.scrollTop = 0;
+        } else if (tries > 40) {
+          clearInterval(timer);
+        }
+      }, 250);
+    }
+
+    function removeBanner() {
+      stopTicker();
+      document.documentElement.classList.remove('has-friday-banner');
+      document.getElementById('seFridayHomeBanner')?.remove();
+    }
+
+    function renderOccasionBanner(occ, forcePreview) {
+      document.getElementById('seFridayBanner')?.remove();
+      removeBanner();
+
+      if (!occ) return;
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const dismissKey = `occasion_dismissed_${occ.id}_${todayKey}`;
+
+      if (!forcePreview) {
+        if (localStorage.getItem(dismissKey) === '1') return;
+        if (isQuranOpen()) return;
+      }
+
+      const itemHtml =
+        `<span class="se-h-text">${occ.text}</span>` +
+        `<span class="se-h-sep">•</span>` +
+        `<span class="se-h-narrator">${occ.narrator}</span>` +
+        `<span class="se-h-sep">•</span>` +
+        `<span class="se-h-sanad">${occ.sanad}</span>`;
+
+      const el = document.createElement('div');
+      el.id = 'seFridayHomeBanner';
+      el.innerHTML = `
+        <button type="button" class="se-fb-open">${occ.btnLabel}</button>
+        <button type="button" class="se-fb-wa" title="مشاركة البطاقة عبر واتساب">واتساب</button>
+        <div class="se-fb-track-wrap">
+          <div class="se-fb-marquee">
+            <span class="se-fb-item">${itemHtml}</span>
+            <span class="se-fb-item" aria-hidden="true">${itemHtml}</span>
+          </div>
+        </div>
+        <button type="button" class="se-fb-close" title="إخفاء لليوم">×</button>
+      `;
+
+      el.querySelector('.se-fb-open').addEventListener('click', () => {
+        removeBanner();
+        openSurahSafely(occ.surah);
+      });
+
+      el.querySelector('.se-fb-wa').addEventListener('click', () => {
+        shareOccasionOnWhatsApp(occ);
+      });
+
+      el.querySelector('.se-fb-close').addEventListener('click', () => {
+        if (!forcePreview) localStorage.setItem(dismissKey, '1');
+        removeBanner();
+      });
+
+      document.documentElement.classList.add('has-friday-banner');
+      document.body.insertBefore(el, document.body.firstChild);
+
+      const wrap = el.querySelector('.se-fb-track-wrap');
+      const track = el.querySelector('.se-fb-marquee');
+      startTicker(wrap, track);
+    }
+
+    function watchQuranModal() {
+      const m = document.getElementById('quranModal');
+      if (!m) return;
+      new MutationObserver(() => {
+        if (document.getElementById('seFridayHomeBanner') && isQuranOpen()) {
+          removeBanner();
+        }
+      }).observe(m, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+
+    // دوال معاينة سريعة لأي مناسبة من Console
+    window.previewOccasion = (id) => renderOccasionBanner(OCCASIONS[id] || OCCASIONS.friday, true);
+    window.previewFridayBanner = () => renderOccasionBanner(OCCASIONS.friday, true);
+
+    function init() {
+      watchQuranModal();
+      const params = new URLSearchParams(location.search);
+      if (params.get('kahf') === '1' && new Date().getDay() === 5) {
+        setTimeout(() => openSurahSafely(18), 350);
+        return;
+      }
+      setTimeout(() => renderOccasionBanner(detectTodayOccasion(), false), 600);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+</script>
+<!-- FRIDAY-HOME-BANNER-V41-END -->
 </body>
 </html>
