@@ -31685,7 +31685,15 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
   function resolveTargetInfo(target) {
     if (!target || !target.closest || !target.closest('#quranTextContainer')) return null;
 
-    // 1) علامة وقف ذهبية
+    // 1) علامة وقف ذهبية (متوافق مع WAQF-ATTACH-WORD-V64 — نفس نظام المد والتجويد بالضبط)
+    const waqfBtn = target.closest('.waqf-mark-btn');
+    if (waqfBtn) {
+      const wg = waqfBtn.getAttribute('data-waqf');
+      if (wg && WAQF_MAP[wg]) {
+        return { el: waqfBtn, type: 'waqf', data: WAQF_MAP[wg] };
+      }
+    }
+    // 1b) احتياطي لأي علامة وقف منفردة
     const txt = (target.textContent || '').trim();
     if (txt.length <= 3) {
       for (const ch of Object.keys(WAQF_MAP)) {
@@ -34819,40 +34827,6 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
 </script>
 <!-- SERVICES-ATHAN-UPGRADE-V64-END -->
 
-<!-- WAQF-HOVER-V64-START -->
-<script>
-(function () {
-  var isMouseDevice = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (!isMouseDevice) return; // على الجوال واللمس: لا يعمل hover إطلاقاً، اللمس يفتح مباشرة!
 
-  var lastHovered = null;
-  var hideTimer = null;
-
-  document.addEventListener('mouseover', function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest('#quranTextContainer .waqf-mark-btn') : null;
-    if (!btn) return;
-    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-    var tt = document.getElementById('seWaqfTooltip');
-    if (lastHovered === btn && tt && tt.classList.contains('is-open')) return;
-    lastHovered = btn;
-    btn.click();
-  });
-
-  document.addEventListener('mouseout', function (e) {
-    var btn = e.target && e.target.closest ? e.target.closest('#quranTextContainer .waqf-mark-btn') : null;
-    if (!btn) return;
-    var rel = e.relatedTarget;
-    if (rel && (btn.contains(rel) || (rel.closest && rel.closest('#seWaqfTooltip')))) return;
-    hideTimer = setTimeout(function () {
-      var tt = document.getElementById('seWaqfTooltip');
-      if (tt && (!tt.matches || !tt.matches(':hover'))) {
-        tt.classList.remove('is-open');
-      }
-      lastHovered = null;
-    }, 180);
-  });
-})();
-</script>
-<!-- WAQF-HOVER-V64-END -->
 </body>
 </html>
