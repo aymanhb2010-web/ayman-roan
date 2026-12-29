@@ -122,23 +122,29 @@
 <script>(function(){try{var t=localStorage.getItem('mutanafisun_app_theme')||'dark';var h=document.documentElement;h.classList.remove('theme-dark','theme-light','theme-sepia');h.classList.add('theme-'+t);if(t==='dark'){h.classList.add('dark');}}catch(_){}})();</script>
 
 
+
 <!-- SE-HOME-GLOW-START -->
 <style id="seHomeShortcutsGlowStyle">
-#seLessonsHomeBtn,#seTafsirLibHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
-#seLessonsHomeBtn::after,#seTafsirLibHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important}
-#btnOpenQuran{border-color:rgba(16,185,129,.78)!important;color:#34d399!important}#btnOpenQuran::after{box-shadow:0 0 20px rgba(16,185,129,.85),inset 0 0 6px rgba(16,185,129,.45)!important}
-#openGiftAppBtn{border-color:rgba(251,113,133,.78)!important;color:#fda4af!important;background:rgba(76,5,25,.5)!important}#openGiftAppBtn::after{box-shadow:0 0 20px rgba(244,63,94,.85),inset 0 0 6px rgba(244,63,94,.45)!important}
-#btnSmartAddons{border-color:rgba(251,191,36,.85)!important;color:#fcd34d!important}#btnSmartAddons::after{box-shadow:0 0 20px rgba(245,158,11,.85),inset 0 0 6px rgba(245,158,11,.45)!important}
-#btnGuidedTour{border-color:rgba(56,189,248,.78)!important;color:#7dd3fc!important}#btnGuidedTour::after{box-shadow:0 0 20px rgba(14,165,233,.85),inset 0 0 6px rgba(14,165,233,.45)!important}
-#btnPrint{border-color:rgba(251,146,60,.78)!important;color:#fdba74!important}#btnPrint::after{box-shadow:0 0 20px rgba(249,115,22,.85),inset 0 0 6px rgba(249,115,22,.45)!important}
-#btnExport{border-color:rgba(45,212,191,.78)!important;color:#5eead4!important}#btnExport::after{box-shadow:0 0 20px rgba(20,184,166,.85),inset 0 0 6px rgba(20,184,166,.45)!important}
-#btnReset{border-color:rgba(239,68,68,.78)!important;color:#f87171!important}#btnReset::after{box-shadow:0 0 20px rgba(239,68,68,.85),inset 0 0 6px rgba(239,68,68,.45)!important}
-#btnHisnMuslim{border-color:rgba(34,211,238,.78)!important;color:#67e8f9!important}#btnHisnMuslim::after{box-shadow:0 0 20px rgba(6,182,212,.85),inset 0 0 6px rgba(6,182,212,.45)!important}
-#seLessonsHomeBtn{border:1px solid rgba(167,139,250,.85)!important;color:#c4b5fd!important}#seLessonsHomeBtn::after{box-shadow:0 0 20px rgba(139,92,246,.85),inset 0 0 6px rgba(139,92,246,.45)!important}
-#seTafsirLibHomeBtn{border:1px solid rgba(163,230,53,.85)!important;color:#bef264!important}#seTafsirLibHomeBtn::after{box-shadow:0 0 20px rgba(132,204,22,.85),inset 0 0 6px rgba(132,204,22,.45)!important}
-#seLessonsHomeBtn:hover,#seTafsirLibHomeBtn:hover{background:#1e293b!important}
-#seLessonsHomeBtn:active,#seTafsirLibHomeBtn:active{transform:scale(.96)!important}
+#seLessonsHomeBtn,#seTafsirLibHomeBtn,#seRadioHomeBtn,#seVideosHomeBtn,#seHaramainHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;border-width:1px!important;border-style:solid!important;box-shadow:none!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .15s ease!important}
+#seLessonsHomeBtn::after,#seTafsirLibHomeBtn::after,#seRadioHomeBtn::after,#seVideosHomeBtn::after,#seHaramainHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important}
+#seLessonsHomeBtn:hover,#seTafsirLibHomeBtn:hover,#seRadioHomeBtn:hover,#seVideosHomeBtn:hover,#seHaramainHomeBtn:hover{background:#1e293b!important}
+#btnOpenQuran{border-color:rgba(16,185,129,.7)!important;color:#34d399!important;box-shadow:none!important}#btnOpenQuran::after{box-shadow:0 0 20px rgba(16,185,129,.85),inset 0 0 6px rgba(16,185,129,.45)!important}
+button:has(+ #openGiftAppBtn){border-color:rgba(99,102,241,.7)!important;color:#a5b4fc!important;box-shadow:none!important}button:has(+ #openGiftAppBtn)::after{box-shadow:0 0 20px rgba(99,102,241,.85),inset 0 0 6px rgba(99,102,241,.45)!important}
+#openGiftAppBtn{border-color:rgba(244,63,94,.7)!important;color:#fda4af!important;background:rgba(76,5,25,.5)!important;box-shadow:none!important}#openGiftAppBtn::after{box-shadow:0 0 20px rgba(244,63,94,.85),inset 0 0 6px rgba(244,63,94,.45)!important}
+#btnSmartAddons{border-color:rgba(245,158,11,.78)!important;color:#fcd34d!important;box-shadow:none!important}#btnSmartAddons::after{box-shadow:0 0 20px rgba(245,158,11,.85),inset 0 0 6px rgba(245,158,11,.45)!important}
+#btnGuidedTour{border-color:rgba(14,165,233,.7)!important;color:#7dd3fc!important;box-shadow:none!important}#btnGuidedTour::after{box-shadow:0 0 20px rgba(14,165,233,.85),inset 0 0 6px rgba(14,165,233,.45)!important}
+#btnPrint{border-color:rgba(249,115,22,.7)!important;color:#fdba74!important;box-shadow:none!important}#btnPrint::after{box-shadow:0 0 20px rgba(249,115,22,.85),inset 0 0 6px rgba(249,115,22,.45)!important}
+#btnExport{border-color:rgba(20,184,166,.7)!important;color:#5eead4!important;box-shadow:none!important}#btnExport::after{box-shadow:0 0 20px rgba(20,184,166,.85),inset 0 0 6px rgba(20,184,166,.45)!important}
+label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1!important;box-shadow:none!important}label:has(#btnImport)::after{box-shadow:0 0 20px rgba(148,163,184,.75),inset 0 0 6px rgba(148,163,184,.4)!important}
+#btnReset{border-color:rgba(239,68,68,.7)!important;color:#f87171!important;box-shadow:none!important}#btnReset::after{box-shadow:0 0 20px rgba(239,68,68,.85),inset 0 0 6px rgba(239,68,68,.45)!important}
+#btnHisnMuslim{border-color:rgba(6,182,212,.7)!important;color:#67e8f9!important;box-shadow:none!important}#btnHisnMuslim::after{box-shadow:0 0 20px rgba(6,182,212,.85),inset 0 0 6px rgba(6,182,212,.45)!important}
+#seLessonsHomeBtn{border-color:rgba(139,92,246,.7)!important;color:#c4b5fd!important}#seLessonsHomeBtn::after{box-shadow:0 0 20px rgba(139,92,246,.85),inset 0 0 6px rgba(139,92,246,.45)!important}
+#seTafsirLibHomeBtn{border-color:rgba(132,204,22,.7)!important;color:#bef264!important}#seTafsirLibHomeBtn::after{box-shadow:0 0 20px rgba(132,204,22,.85),inset 0 0 6px rgba(132,204,22,.45)!important}
+#seRadioHomeBtn{border-color:rgba(59,130,246,.7)!important;color:#93c5fd!important}#seRadioHomeBtn::after{box-shadow:0 0 20px rgba(59,130,246,.85),inset 0 0 6px rgba(59,130,246,.45)!important}
+#seVideosHomeBtn{border-color:rgba(236,72,153,.7)!important;color:#f9a8d4!important}#seVideosHomeBtn::after{box-shadow:0 0 20px rgba(236,72,153,.85),inset 0 0 6px rgba(236,72,153,.45)!important}
+#seHaramainHomeBtn{border-color:rgba(234,179,8,.72)!important;color:#fef08a!important}#seHaramainHomeBtn::after{box-shadow:0 0 20px rgba(234,179,8,.85),inset 0 0 6px rgba(234,179,8,.45)!important}
 </style>
+<script id="syncPulseGlowV63">setTimeout(()=>{try{document.getAnimations({subtree:true}).forEach(a=>{if(a.animationName==="pulseGlowComposited")a.currentTime=0})}catch{}},1100);</script>
 <!-- SE-HOME-GLOW-END -->
 </head>
 
@@ -3776,7 +3782,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v6.0</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v6.1</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -18509,7 +18515,7 @@ document.addEventListener('click', (e) => {
     }
 })();
 (() => {
-    const APP_VERSION = "v6.0";
+    const APP_VERSION = "v6.1";
     const STORAGE_KEY = "app_perf_mode";
     const VALID_MODES = ["auto", "full", "lite"];
 
@@ -18660,23 +18666,26 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v6.0";
+    const CURRENT_VERSION = window.APP_VERSION || "v6.1";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
         {
-            version: "v6.0",
-            date: "2026-12-28",
-            title: "محرّك أحكام التجويد والمدود التفاعلي، العرض بالماوس والضغط المطوّل، وترقية أشرطة الحركة إلى GPU 60fps",
-            summary: "إطلاق الإصدار v6.0 بإضافة شرح أحكام التجويد (الغنة، الإقلاب، الإظهار، الإدغام، الإخفاء) بزر تحكم داخل الكبسولة العائمة، وشرح أحكام المدود الفرعية مع عدد الحركات، وفصل عرض الشرح عن تشغيل صوت الآيات، وترقية شريطَي المناسبات والصلاة على النبي إلى حركة GPU سلسة بدون فراغات.",
+            version: "v6.1",
+            date: "2026-12-29",
+            title: "الدروس الصوتية، الإذاعات والمرئيات، الحرمين مباشر، نطق الكلمة المفردة، وقفاتي التدبّرية، وتطوير البانر اليومي",
+            summary: "إطلاق التحديث الأكبر للمحتوى الصوتي والمرئي والتدبّري في الإصدار v6.1، مع إضافة مكتبة دروس صوتية (أكثر من 1,140 درساً مباشراً للشيخين الشنقيطي والجزائري + IslamHouse)، و178 إذاعة قرآنية مباشرة، وقسم المرئيات، وبث الحرمين المباشر، ونطق الكلمة المفردة داخل المصحف، ومكتبة التفاسير والمقارنة (58 كتاباً)، ووقفاتي التدبّرية، وترقية البانر اليومي ليعمل طوال أيام السنة.",
             changes: [
-                "إضافة شرح أحكام المدود الفرعية تلقائياً (الواجب المتصل، الجائز المنفصل والمنفصل الحكمي، اللازم الكلمي المثقّل والمخفّف والحرفي، والصلة الكبرى) بخط متقطّع هادئ مع بيان مقدار المد (4–5 أو 6 حركات) دون المساس باتصال الرسم العثماني.",
-                "إضافة محرّك أحكام التجويد (النون والميم المشدّدتان، الإقلاب مع اشتراط حرف الباء، الإظهار الحلقي والشفوي، الإدغام بغنة وبغير غنة والشفوي، والإخفاء الحقيقي والشفوي) وزر تشغيل/إيقاف «تجويد» داخل الكبسولة العائمة مع حفظ اختيار القارئ.",
-                "فصل عرض الشرح تماماً عن تشغيل صوت الآيات: تمرير المؤشر (Hover) يفتح الشرح على الكمبيوتر، والضغط المطوّل (330ms) يفتحه على الجوال، بينما تبقى النقرة العادية مخصّصة بالكامل للاستماع للآية.",
-                "منع قائمة «نسخ | تحديد الكل» الافتراضية على الكلمات التفاعلية فقط لتصفح مريح على الجوال، مع بقاء النسخ والتحديد طبيعياً على باقي كلمات الآية.",
-                "توحيد زر الإغلاق (×) الأحمر على نوافذ شرح الوقف والمد والتجويد وإصلاح إعادة إظهاره عند تبديل علامات الوقف.",
-                "ترقية البانر العلوي للمناسبات وشريط «فضل الصلاة على النبي» إلى حركة GPU CSS (@keyframes) سلسة 60fps بتكرار لا نهائي بدون أي فراغ أو تقطيع، مع إزالة تعارض transition: all وإيقاف مؤقت عند تمرير الماوس أو اللمس.",
-                "توحيد رقم الإصدار إلى v6.0 وتحديث Service Worker إلى mutanafisun-pwa-v6.0 لتجاوز الكاش القديم."
+                "إضافة «مكتبة الدروس الصوتية» عبر IslamHouse API v3 وArchive.org، وتضم 1,140 درساً بصيغة MP3 مباشرة للشيخ محمد بن محمد المختار الشنقيطي (محاضرات 163، زاد المستقنع 369، عمدة الفقه 174) مع رابط مباشر لموقعه المعتمد، والشيخ أبو بكر جابر الجزائري (434 درساً ومنهاج المسلم)، مع بحث فوري وتصفية وتحميل تدريجي.",
+                "إضافة «إذاعات القرآن المباشرة» (178 إذاعة بث حي 24 ساعة عبر mp3quran.net) مع تثبيت إذاعة القرآن الكريم - السعودية وإذاعات التفسير والرقية بأعلى القائمة، وحفظ المفضلة، واستمرار البث بالخلفية عبر شريط تحكم مصغّر.",
+                "إضافة قسم مستقل باسم «المرئيات» لمقاطع MP4 المباشرة من IslamHouse مع فلترة تلقائية للفيديوهات، ومشغّل مدمج مع زر إيقاف لتوسيع مساحة القائمة وزر فتح مباشر بملء الشاشة.",
+                "إضافة نافذة «الحرمين مباشر» ببث حي مباشر للمسجد النبوي داخل التطبيق (قناة السنة النبوية الرسمية)، وبطاقة رسمية لفتح البث الحي للمسجد الحرام (قناة القرآن الكريم عبر YouTube أو منصة الأولى).",
+                "إضافة ميزة «نطق الكلمة المفردة» بزر 🔊 بجانب كل آية داخل المصحف عبر audio.qurancdn.com/wbw/ وapi.quran.com/api/v4، مع إمكانية النقر على أي كلمة لسماعها أو تشغيل كلمات الآية بالترتيب مع التمييز البصري.",
+                "إضافة 4 تفاسير جديدة (التحرير والتنوير لابن عاشور، القرآن تدبّر وعمل، فتح القدير للشوكاني، وأضواء البيان للشنقيطي) ليصل المجموع إلى 58 كتاباً، مع نافذة «مكتبة الكتب» وميزة «قراءة ومقارنة آية» لـ 4 تفاسير في آنٍ واحد.",
+                "إضافة «وقفاتي التدبّرية» بزر قلم بجانب كل آية لتدوين التأملات وحفظها محلياً مع البحث والتعديل والحذف والمشاركة المنسّقة.",
+                "إضافة محدد مستقل لخلفية الحرمين على البطاقات (تلقائي، الحرام، النبوي، الأقصى)، وضبط شفافية البطاقات، وإصلاح تحميل html2canvas المتأخر وحماية navigator.share بالتحميل التلقائي للصورة عند تبديل الثيم.",
+                "ترقية البانر العلوي ليعمل يومياً بإضافة 30 آية قرآنية وحديثاً صحيحاً (مع الراوي والمصدر/السند) تتجدد تلقائياً في الأيام الخالية من المناسبات مع إبقاء الأولوية للمناسبات الخاصة، وإعادة إظهار البانر عند تحديث الصفحة بعد إغلاقه.",
+                "توحيد ألوان وأشكال أزرار الواجهة الرئيسية الـ 15 بألوان مستقلة بدون تكرار، وإصلاح حركة النبض pulseGlowComposited على الأزرار الجديدة لتطابق الأزرار الأصلية تماماً."
             ]
         },
         {
@@ -29218,7 +29227,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
         <span>🌿 طابت جمعتك — لا تنسَ قراءة <b>سورة الكهف</b></span>
         <div style="display:flex;align-items:center;gap:6px">
           <button type="button" class="se-kahf-btn">افتح الكهف</button>
-          <button type="button" class="se-kahf-close" title="إخفاء لليوم">×</button>
+          <button type="button" class="se-kahf-close" title="إخفاء مؤقت (يظهر عند التحديث)">×</button>
         </div>
       `;
       banner.querySelector('.se-kahf-btn').addEventListener('click', () => {
@@ -30021,7 +30030,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       const dismissKey = `occasion_dismissed_${occ.id}_${todayKey}`;
 
       if (!forcePreview) {
-        if (localStorage.getItem(dismissKey) === '1') return;
+        /* always show again on refresh */
         if (isQuranOpen()) return;
       }
 
@@ -30043,7 +30052,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
             <span class="se-fb-item" aria-hidden="true">${itemHtml}</span>
           </div>
         </div>
-        <button type="button" class="se-fb-close" title="إخفاء لليوم">×</button>
+        <button type="button" class="se-fb-close" title="إخفاء مؤقت (يظهر عند التحديث)">×</button>
       `;
 
       el.querySelector('.se-fb-open').addEventListener('click', () => {
@@ -30056,7 +30065,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       });
 
       el.querySelector('.se-fb-close').addEventListener('click', () => {
-        if (!forcePreview) localStorage.setItem(dismissKey, '1');
+        /* session-only close */
         removeBanner();
       });
 
@@ -30096,7 +30105,22 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
         setTimeout(() => openSurahSafely(18), 350);
         return;
       }
-      setTimeout(() => renderOccasionBanner(detectTodayOccasion(), false), 600);
+      const DAILY_BANNER_FALLBACK = [
+{id:"daily_1",btnLabel:"المصحف",surah:1,text:"قال رسول الله ﷺ: «خَيْرُكُمْ مَنْ تَعَلَّمَ الْقُرْآنَ وَعَلَّمَهُ»",narrator:"عن عثمان بن عفان رضي الله عنه",sanad:"رواه البخاري (5027)"},
+{id:"daily_2",btnLabel:"سورة البقرة",surah:2,text:"قال رسول الله ﷺ: «اقْرَؤُوا الْقُرْآنَ فَإِنَّهُ يَأْتِي يَوْمَ الْقِيَامَةِ شَفِيعًا لِأَصْحَابِهِ»",narrator:"عن أبي أمامة الباهلي رضي الله عنه",sanad:"رواه مسلم (804)"},
+{id:"daily_3",btnLabel:"سورة يس",surah:36,text:"قال رسول الله ﷺ: «الْمَاهِرُ بِالْقُرْآنِ مَعَ السَّفَرَةِ الْكِرَامِ الْبَرَرَةِ»",narrator:"عن عائشة رضي الله عنها",sanad:"متفق عليه: البخاري (4937) ومسلم (798)"},
+{id:"daily_4",btnLabel:"سورة الملك",surah:67,text:"قال رسول الله ﷺ: «تَعَاهَدُوا هَذَا الْقُرْآنَ فَوَالَّذِي نَفْسُ مُحَمَّدٍ بِيَدِهِ لَهُوَ أَشَدُّ تَفَلُّتًا مِنَ الْإِبِلِ فِي عُقُلِهَا»",narrator:"عن أبي موسى الأشعري رضي الله عنه",sanad:"متفق عليه: البخاري (5033) ومسلم (791)"},
+{id:"daily_5",btnLabel:"المصحف",surah:1,text:"قال رسول الله ﷺ: «أَحَبُّ الْأَعْمَالِ إِلَى اللَّهِ أَدْوَمُهَا وَإِنْ قَلَّ»",narrator:"عن عائشة رضي الله عنها",sanad:"متفق عليه: البخاري (6464) ومسلم (783)"},
+{id:"daily_6",btnLabel:"سورة الرعد",surah:13,text:"﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾",narrator:"سورة الرعد (الآية 28)",sanad:"القرآن الكريم"},
+{id:"daily_7",btnLabel:"سورة المزمل",surah:73,text:"﴿وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا﴾",narrator:"سورة المزمل (الآية 4)",sanad:"القرآن الكريم"},
+{id:"daily_8",btnLabel:"سورة الإسراء",surah:17,text:"﴿إِنَّ هَٰذَا الْقُرْآنَ يَهْدِي لِلَّتِي هِيَ أَقْوَمُ﴾",narrator:"سورة الإسراء (الآية 9)",sanad:"القرآن الكريم"},
+{id:"daily_9",btnLabel:"سورة الشرح",surah:94,text:"﴿فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا﴾",narrator:"سورة الشرح (الآية 5-6)",sanad:"القرآن الكريم"},
+{id:"daily_10",btnLabel:"المصحف",surah:1,text:"قال رسول الله ﷺ: «مَنْ قَرَأَ حَرْفًا مِنْ كِتَابِ اللَّهِ فَلَهُ بِهِ حَسَنَةٌ، وَالْحَسَنَةُ بِعَشْرِ أَمْثَالِهَا»",narrator:"عن عبد الله بن مسعود رضي الله عنه",sanad:"رواه الترمذي (2910) وصححه الألباني"},
+{id:"daily_11",btnLabel:"سورة العصر",surah:103,text:"قال رسول الله ﷺ: «مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ»",narrator:"عن أبي مسعود الأنصاري رضي الله عنه",sanad:"رواه مسلم (1893)"},
+{id:"daily_12",btnLabel:"سورة الإخلاص",surah:112,text:"قال رسول الله ﷺ: «كَلِمَتَانِ خَفِيفَتَانِ عَلَى اللِّسَانِ، ثَقِيلَتَانِ فِي الْمِيزَانِ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، سُبْحَانَ اللَّهِ الْعَظِيمِ»",narrator:"عن أبي هريرة رضي الله عنه",sanad:"متفق عليه: البخاري (6406) ومسلم (2694)"}, {id:"daily_13",btnLabel:"سورة الطلاق",surah:65,text:"﴿وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا ۝ وَيَرْزُقْهُ مِنْ حَيْثُ لَا يَحْتَسِبُ﴾",narrator:"سورة الطلاق (الآية 2-3)",sanad:"القرآن الكريم"}, {id:"daily_14",btnLabel:"سورة غافر",surah:40,text:"﴿وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ﴾",narrator:"سورة غافر (الآية 60)",sanad:"القرآن الكريم"}, {id:"daily_15",btnLabel:"سورة البقرة",surah:2,text:"﴿لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا﴾",narrator:"سورة البقرة (الآية 286)",sanad:"القرآن الكريم"}, {id:"daily_16",btnLabel:"سورة طه",surah:20,text:"﴿وَقُل رَّبِّ زِدْنِي عِلْمًا﴾",narrator:"سورة طه (الآية 114)",sanad:"القرآن الكريم"}, {id:"daily_17",btnLabel:"سورة البقرة",surah:2,text:"﴿فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ﴾",narrator:"سورة البقرة (الآية 152)",sanad:"القرآن الكريم"}, {id:"daily_18",btnLabel:"سورة الأحزاب",surah:33,text:"﴿إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا﴾",narrator:"سورة الأحزاب (الآية 56)",sanad:"القرآن الكريم"}, {id:"daily_19",btnLabel:"سورة هود",surah:11,text:"﴿وَاصْبِرْ فَإِنَّ اللَّهَ لَا يُضِيعُ أَجْرَ الْمُحْسِنِينَ﴾",narrator:"سورة هود (الآية 115)",sanad:"القرآن الكريم"}, {id:"daily_20",btnLabel:"سورة الحديد",surah:57,text:"﴿وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ﴾",narrator:"سورة الحديد (الآية 4)",sanad:"القرآن الكريم"}, {id:"daily_21",btnLabel:"سورة الضحى",surah:93,text:"﴿وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ﴾",narrator:"سورة الضحى (الآية 5)",sanad:"القرآن الكريم"}, {id:"daily_22",btnLabel:"سورة البقرة",surah:2,text:"﴿إِنَّ اللَّهَ مَعَ الصَّابِرِينَ﴾",narrator:"سورة البقرة (الآية 153)",sanad:"القرآن الكريم"}, {id:"daily_23",btnLabel:"سورة هود",surah:11,text:"﴿وَمَا تَوْفِيقِي إِلَّا بِاللَّهِ عَلَيْهِ تَوَكَّلْتُ وَإِلَيْهِ أُنِيبُ﴾",narrator:"سورة هود (الآية 88)",sanad:"القرآن الكريم"}, {id:"daily_24",btnLabel:"سورة البقرة",surah:2,text:"﴿رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ﴾",narrator:"سورة البقرة (الآية 201)",sanad:"القرآن الكريم"}, {id:"daily_25",btnLabel:"سورة طه",surah:20,text:"قال رسول الله ﷺ: «مَنْ سَلَكَ طَرِيقًا يَلْتَمِسُ فِيهِ عِلْمًا سَهَّلَ اللَّهُ لَهُ بِهِ طَرِيقًا إِلَى الْجَنَّةِ»",narrator:"عن أبي هريرة رضي الله عنه",sanad:"رواه مسلم (2699)"}, {id:"daily_26",btnLabel:"المصحف",surah:1,text:"قال رسول الله ﷺ: «إِنَّمَا الْأَعْمَالُ بِالنِّيَّاتِ، وَإِنَّمَا لِكُلِّ امْرِئٍ مَا نَوَى»",narrator:"عن عمر بن الخطاب رضي الله عنه",sanad:"متفق عليه: البخاري (1) ومسلم (1907)"}, {id:"daily_27",btnLabel:"سورة الأحزاب",surah:33,text:"قال رسول الله ﷺ: «مَنْ صَلَّى عَلَيَّ صَلَاةً صَلَّى اللَّهُ عَلَيْهِ بِهَا عَشْرًا»",narrator:"عن أبي هريرة رضي الله عنه",sanad:"رواه مسلم (408)"}, {id:"daily_28",btnLabel:"المصحف",surah:1,text:"قال رسول الله ﷺ: «إِنَّ اللَّهَ يَرْفَعُ بِهَذَا الْكِتَابِ أَقْوَامًا، وَيَضَعُ بِهِ آخَرِينَ»",narrator:"عن عمر بن الخطاب رضي الله عنه",sanad:"رواه مسلم (817)"}, {id:"daily_29",btnLabel:"سورة الكهف",surah:18,text:"قال رسول الله ﷺ: «مَا اجْتَمَعَ قَوْمٌ فِي بَيْتٍ مِنْ بُيُوتِ اللَّهِ، يَتْلُونَ كِتَابَ اللَّهِ، وَيَتَدَارَسُونَهُ بَيْنَهُمْ، إِلَّا نَزَلَتْ عَلَيْهِمُ السَّكِينَةُ، وَغَشِيَتْهُمُ الرَّحْمَةُ»",narrator:"عن أبي هريرة رضي الله عنه",sanad:"رواه مسلم (2699)"}, {id:"daily_30",btnLabel:"سورة الحجرات",surah:49,text:"قال رسول الله ﷺ: «لَا يُؤْمِنُ أَحَدُكُمْ حَتَّى يُحِبَّ لِأَخِيهِ مَا يُحِبُّ لِنَفْسِهِ»",narrator:"عن أنس بن مالك رضي الله عنه",sanad:"متفق عليه: البخاري (13) ومسلم (45)"}
+];
+function pickDailyBanner(){const now=new Date();const start=new Date(now.getFullYear(),0,0);const doy=Math.floor((now-start)/86400000);return DAILY_BANNER_FALLBACK[doy%DAILY_BANNER_FALLBACK.length];}
+setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner(), false), 600);
     }
 
     if (document.readyState === 'loading') {
@@ -33414,7 +33438,7 @@ setInterval(inject,950);inject();})();
 <!-- QURAN-RADIO-V63-START -->
 <style id="quranRadioV63Style">
 #seRadioHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;border:1px solid rgba(96,165,250,.85)!important;color:#93c5fd!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
-#seRadioHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(59,130,246,.85),inset 0 0 6px rgba(59,130,246,.45)!important}
+#seRadioHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(59,130,246,.85),inset 0 0 6px rgba(59,130,246,.45)!important}
 #seRadioHomeBtn:hover{background:#172554!important}
 #seRadioHomeBtn:active{transform:scale(.96)!important}
 #seRadioBd{position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,.82);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
@@ -33474,7 +33498,7 @@ window.openQuranRadio=openRd;new MutationObserver(ensureBtn).observe(document.do
 <!-- QURAN-VIDEOS-V63-START -->
 <style id="quranVideosV63Style">
 #seVideosHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;border:1px solid rgba(244,114,182,.85)!important;color:#f9a8d4!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
-#seVideosHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(236,72,153,.85),inset 0 0 6px rgba(236,72,153,.45)!important}
+#seVideosHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(236,72,153,.85),inset 0 0 6px rgba(236,72,153,.45)!important}
 #seVideosHomeBtn:hover{background:#500724!important}
 #seVideosHomeBtn:active{transform:scale(.96)!important}
 #seVideosBd{position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,.84);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
@@ -33522,7 +33546,7 @@ window.openQuranVideos=openVd;new MutationObserver(ensureBtn).observe(document.d
 <!-- HARAMAIN-LIVE-V63-START -->
 <style id="haramainLiveV63Style">
 #seHaramainHomeBtn{position:relative!important;isolation:isolate!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:6px 14px!important;border-radius:12px!important;font-size:.75rem!important;font-weight:700!important;line-height:1.25!important;background:#020617!important;border:1px solid rgba(250,204,21,.88)!important;color:#fef08a!important;cursor:pointer!important;white-space:nowrap!important;flex-shrink:0!important;margin-inline-start:6px!important;transition:background-color .18s ease,transform .18s ease!important}
-#seHaramainHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(234,179,8,.85),inset 0 0 6px rgba(234,179,8,.45)!important}
+#seHaramainHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;opacity:.65;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important;box-shadow:0 0 20px rgba(234,179,8,.85),inset 0 0 6px rgba(234,179,8,.45)!important}
 #seHaramainHomeBtn:hover{background:#422006!important}
 #seHaramainHomeBtn:active{transform:scale(.96)!important}
 #seHaramainBd{position:fixed;inset:0;z-index:100005;background:rgba(2,6,23,.86);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
@@ -33530,30 +33554,36 @@ window.openQuranVideos=openVd;new MutationObserver(ensureBtn).observe(document.d
 #seHaramainCard{width:100%;max-width:740px;max-height:92vh;display:flex;flex-direction:column;background:linear-gradient(180deg,#0f172a 0%,#0b1120 100%);border:1px solid rgba(250,204,21,.45);border-radius:18px;box-shadow:0 24px 64px rgba(0,0,0,.74);color:#e2e8f0;overflow:hidden}
 .se-hr-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
 .se-hr-title{font-size:1rem;font-weight:800;color:#fef08a}.se-hr-sub{font-size:.73rem;color:#94a3b8}
-.se-hr-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(2,6,23,.5)}
-.se-hr-tab{padding:6px 13px;border-radius:999px;font-size:.78rem;font-weight:700;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.8);color:#cbd5e1;cursor:pointer;white-space:nowrap}
+.se-hr-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(2,6,23,.5)}
+.se-hr-tab{padding:6px 15px;border-radius:999px;font-size:.8rem;font-weight:700;border:1px solid rgba(148,163,184,.28);background:rgba(15,23,42,.8);color:#cbd5e1;cursor:pointer;white-space:nowrap}
 .se-hr-tab.is-active{border-color:#facc15;background:rgba(202,138,4,.28);color:#fef08a}
-.se-hr-stage{position:relative;width:100%;aspect-ratio:16/9;max-height:380px;background:#000}
+.se-hr-stage{position:relative;width:100%;aspect-ratio:16/9;max-height:380px;background:#000;display:flex;align-items:center;justify-content:center}
 #seHrFrame{width:100%;height:100%;border:0;display:block}
+#seHrMakkahCard{display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:28px 20px;width:100%;height:100%;background:radial-gradient(circle at center,rgba(202,138,4,.16) 0%,rgba(2,6,23,.96) 72%)}
+.se-hr-mk-t{font-size:1.15rem;font-weight:800;color:#fef08a}
+.se-hr-mk-d{font-size:.84rem;color:#cbd5e1;max-width:440px;line-height:1.7}
 .se-hr-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-top:1px solid rgba(255,255,255,.06);background:rgba(2,6,23,.45)}
-.se-hr-btns{display:flex;flex-wrap:wrap;gap:6px}
-.se-hr-btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;font-size:.74rem;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid rgba(250,204,21,.45);background:rgba(113,63,18,.3);color:#fef08a}
+.se-hr-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.se-hr-btn{display:inline-flex;align-items:center;gap:5px;padding:7px 15px;border-radius:999px;font-size:.78rem;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid rgba(250,204,21,.55);background:rgba(113,63,18,.38);color:#fef08a}
 .se-hr-btn:hover{background:#ca8a04;color:#fff}
+.se-hr-btn.is-yt{border-color:rgba(248,113,113,.6);background:rgba(127,29,29,.42);color:#fecaca}
+.se-hr-btn.is-yt:hover{background:#dc2626;color:#fff}
 .se-hr-btn.is-in{border-color:rgba(96,165,250,.55);background:rgba(30,58,138,.4);color:#bfdbfe}
+.se-hr-btn.is-in:hover{background:#2563eb;color:#fff}
 .se-hr-close{width:28px;height:28px;border-radius:999px;border:1px solid rgba(239,68,68,.75);background:rgba(69,10,10,.5);color:rgb(252,165,165);font-size:16px;line-height:1;cursor:pointer}
 .se-hr-close:hover{background:#dc2626;color:#fff}
 </style>
 <script id="haramainLiveV63Script">
 (()=>{if(window.__haramainLiveV63)return;window.__haramainLiveV63=true;
-const CH={makkah:{l:"🕋 المسجد الحرام",sub:"قناة القرآن الكريم • مكة المكرمة",id:"UCos52azQNBgW63_9uDJoPDA",yt:"https://www.youtube.com/@SaudiQuranTv/live",sba:"https://aloula.sba.sa/live/quran"},madinah:{l:"🕌 المسجد النبوي",sub:"قناة السنة النبوية • المدينة المنورة",id:"UCROKYPep-UuODNwyipe6JMw",yt:"https://www.youtube.com/@SaudiSunnahTv/live",sba:"https://aloula.sba.sa/live/sunna"}};
+const CH={madinah:{sub:"قناة السنة النبوية • المدينة المنورة",id:"UCROKYPep-UuODNwyipe6JMw",yt:"https://www.youtube.com/@SaudiSunnahTv/live",sba:"https://aloula.sba.sa/live/sunna",embed:true},makkah:{sub:"قناة القرآن الكريم • مكة المكرمة",yt:"https://www.youtube.com/@SaudiQuranTv/live",sba:"https://aloula.sba.sa/live/quran",embed:false}};
 let cur="madinah";
 function stopHr(){const f=document.getElementById("seHrFrame");if(f)f.src="about:blank"}
-function setCh(k){cur=k;const c=CH[k];const bd=ensureModal();const f=bd.querySelector("#seHrFrame");f.src="https://www.youtube-nocookie.com/embed/live_stream?channel="+c.id+"&autoplay=1&rel=0";bd.querySelector("#seHrSub").textContent=c.sub+" • بث مباشر 24 ساعة";bd.querySelector("#seHrYt").href=c.yt;bd.querySelector("#seHrSba").href=c.sba;bd.querySelectorAll(".se-hr-tab").forEach(b=>b.classList.toggle("is-active",b.dataset.ch===k))}
+function setCh(k){cur=k;const c=CH[k];const bd=ensureModal();const f=bd.querySelector("#seHrFrame"),mc=bd.querySelector("#seHrMakkahCard");if(c.embed){mc.style.display="none";f.style.display="block";f.src="https://www.youtube-nocookie.com/embed/live_stream?channel="+c.id+"&autoplay=1&rel=0"}else{stopHr();f.style.display="none";mc.style.display="flex"}bd.querySelector("#seHrSub").textContent=c.sub+" • بث مباشر 24 ساعة";bd.querySelector("#seHrYt").href=c.yt;bd.querySelector("#seHrSba").href=c.sba;bd.querySelectorAll(".se-hr-tab").forEach(b=>b.classList.toggle("is-active",b.dataset.ch===k))}
 function ensureModal(){let bd=document.getElementById("seHaramainBd");if(bd)return bd;bd=document.createElement("div");bd.id="seHaramainBd";
-bd.innerHTML="<div id=\"seHaramainCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"البث المباشر للحرمين الشريفين\"><div class=\"se-hr-head\"><div><div class=\"se-hr-title\">🕌 الحرمين مباشر</div><div class=\"se-hr-sub\" id=\"seHrSub\">بث حي 24 ساعة من الحرمين الشريفين</div></div><button type=\"button\" class=\"se-hr-close\" id=\"seHrClose\" title=\"إغلاق\">×</button></div><div class=\"se-hr-tabs\"><button type=\"button\" class=\"se-hr-tab\" data-ch=\"makkah\">🕋 المسجد الحرام</button><button type=\"button\" class=\"se-hr-tab\" data-ch=\"madinah\">🕌 المسجد النبوي</button><button type=\"button\" class=\"se-hr-tab\" id=\"seHrRadioTab\">📻 إذاعة السعودية</button></div><div class=\"se-hr-stage\"><iframe id=\"seHrFrame\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\"></iframe></div><div class=\"se-hr-foot\"><span style=\"font-size:.73rem;color:#94a3b8\">في حال لم يعمل التضمين، افتح البث مباشرة:</span><div class=\"se-hr-btns\"><a id=\"seHrYt\" class=\"se-hr-btn\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">YouTube ↗</a><a id=\"seHrSba\" class=\"se-hr-btn is-in\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">منصة الأولى ↗</a></div></div></div>";
-document.body.appendChild(bd);const close=()=>{stopHr();bd.classList.remove("is-open")};bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector("#seHrClose").onclick=close;bd.querySelectorAll(".se-hr-tab[data-ch]").forEach(b=>b.onclick=()=>setCh(b.dataset.ch));bd.querySelector("#seHrRadioTab").onclick=()=>{close();if(typeof window.openQuranRadio==="function")window.openQuranRadio()};return bd}
+bd.innerHTML="<div id=\"seHaramainCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"البث المباشر للحرمين الشريفين\"><div class=\"se-hr-head\"><div><div class=\"se-hr-title\">🕌 الحرمين مباشر</div><div class=\"se-hr-sub\" id=\"seHrSub\">بث حي 24 ساعة من الحرمين الشريفين</div></div><button type=\"button\" class=\"se-hr-close\" id=\"seHrClose\" title=\"إغلاق\">×</button></div><div class=\"se-hr-tabs\"><button type=\"button\" class=\"se-hr-tab\" data-ch=\"madinah\">🕌 المسجد النبوي (مباشر)</button><button type=\"button\" class=\"se-hr-tab\" data-ch=\"makkah\">🕋 المسجد الحرام</button></div><div class=\"se-hr-stage\"><iframe id=\"seHrFrame\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\"></iframe><div id=\"seHrMakkahCard\"><div class=\"se-hr-mk-t\">🕋 البث المباشر للمسجد الحرام</div><div class=\"se-hr-mk-d\">قناة القرآن الكريم الرسمية تمنع التضمين الخارجي داخل المواقع، اضغط أحد الزرين لفتح البث الحي مباشرة وبأعلى جودة:</div><div class=\"se-hr-btns\"><a class=\"se-hr-btn is-yt\" href=\"https://www.youtube.com/@SaudiQuranTv/live\" target=\"_blank\" rel=\"noopener noreferrer\">▶ بث YouTube الرسمي ↗</a><a class=\"se-hr-btn is-in\" href=\"https://aloula.sba.sa/live/quran\" target=\"_blank\" rel=\"noopener noreferrer\">منصة الأولى الرسمية ↗</a></div></div></div><div class=\"se-hr-foot\"><span style=\"font-size:.73rem;color:#94a3b8\">البث الرسمي لهيئة الإذاعة والتلفزيون</span><div class=\"se-hr-btns\"><a id=\"seHrYt\" class=\"se-hr-btn\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">YouTube ↗</a><a id=\"seHrSba\" class=\"se-hr-btn is-in\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">منصة الأولى ↗</a></div></div></div>";
+document.body.appendChild(bd);const close=()=>{stopHr();bd.classList.remove("is-open")};bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector("#seHrClose").onclick=close;bd.querySelectorAll(".se-hr-tab[data-ch]").forEach(b=>b.onclick=()=>setCh(b.dataset.ch));return bd}
 function openHr(){ensureModal().classList.add("is-open");setCh(cur)}
-function ensureBtn(){const anc=document.getElementById("seVideosHomeBtn")||document.getElementById("seRadioHomeBtn")||document.getElementById("btnHisnMuslim");if(!anc||document.getElementById("seHaramainHomeBtn"))return;const b=document.createElement("button");b.type="button";b.id="seHaramainHomeBtn";b.title="البث المباشر للمسجد الحرام والمسجد النبوي وإذاعة القرآن السعودية";b.textContent="🕌 الحرمين مباشر";b.onclick=openHr;anc.insertAdjacentElement("afterend",b)}
+function ensureBtn(){const anc=document.getElementById("seVideosHomeBtn")||document.getElementById("seRadioHomeBtn")||document.getElementById("btnHisnMuslim");if(!anc||document.getElementById("seHaramainHomeBtn"))return;const b=document.createElement("button");b.type="button";b.id="seHaramainHomeBtn";b.title="البث المباشر للمسجد النبوي والمسجد الحرام";b.textContent="🕌 الحرمين مباشر";b.onclick=openHr;anc.insertAdjacentElement("afterend",b)}
 window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.documentElement,{childList:true,subtree:true});setTimeout(ensureBtn,750)})();
 </script>
 <!-- HARAMAIN-LIVE-V63-END -->
