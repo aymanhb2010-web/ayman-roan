@@ -4130,7 +4130,7 @@ window.syncBackToTopBtn();
                     <input type="text" id="quranSearchInput" placeholder="اكتب كلمة أو جزء من آية للبحث (بدون تشكيل)..." class="flex-grow bg-slate-800 border-2 border-indigo-500/50 text-slate-100 px-4 py-2 rounded-xl focus:outline-none shadow-sm text-sm font-['Cairo']" onkeydown="if(event.key==='Enter') searchQuran()" aria-label="بحث في القرآن الكريم">
                     <button onclick="searchQuran()" id="btnSearch" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl font-bold shadow transition text-sm">ابحث</button>
                 </div>
-                <div id="quranSearchResults" class="max-w-2xl mx-auto w-full max-h-48 overflow-y-auto quran-scroll space-y-2"></div>
+                <div id="quranSearchResults" class="max-w-2xl mx-auto w-full max-h-96 overflow-y-auto quran-scroll space-y-2"></div>
             </div>
 
             <div id="quickLogBar" class="w-full bg-slate-900 border-b border-slate-700 p-3 flex flex-wrap justify-center items-center gap-3 z-20 shadow-sm shrink-0 transition-all">
@@ -33651,5 +33651,412 @@ function ensureBtn(){const anc=document.getElementById("seVideosHomeBtn")||docum
 window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.documentElement,{childList:true,subtree:true});setTimeout(ensureBtn,750)})();
 </script>
 <!-- HARAMAIN-LIVE-V63-END -->
+<!-- QURAN-ROOT-SEARCH-V64-START -->
+<script>
+(function(){
+  var _qCache = null, _qPromise = null, _lastQ = "", _lastMode = "family", _lastSurah = 0;
+  var FAMILIES = [
+    ["سما","سماء","سموات","سماوات","سماو"],
+    ["جن","جنه","جنات","جنان","جنت"],
+    ["نار","نيران"],
+    ["صل","صلاه","صلوه","صلوات","يصلي","يصلون","صلوا","مصلي"],
+    ["زك","زكاه","زكوه","يزكي","تزكي","يزكون"],
+    ["دع","دعا","دعوه","يدعو","ادعو","تدعو","ندعو","دعوا"],
+    ["امن","مومن","ايمان","يومن","تومن","نومن","امنوا"],
+    ["صبر","اصبر","صابر","تصبر","يصبر"],
+    ["رحم","رحمه","رحمن","رحيم","يرحم","ارحم"],
+    ["غفر","مغفره","غفور","غفار","يغفر","استغفر"],
+    ["نور","انوار","منير"],
+    ["قلب","قلوب"],
+    ["ارض","ارضين"],
+    ["ملك","ملايك","ملائك"],
+    ["شيط","شياطين"],
+    ["نبي","انبيا","نبوه","نبين"],
+    ["رسول","رسل","رساله"],
+    ["كتب","كتاب"],
+    ["حسب","حساب","يحاسب"],
+    ["رزق","رازق","يرزق"],
+    ["هد","هدي","هداه","يهدي","اهتد","مهتد"],
+    ["توب","توبه","تواب","تاب","يتوب"],
+    ["ذكر","تذكر","اذكر","ذاكر","يذكر"],
+    ["علم","عالم","علما","يعلم","تعلم"]
+  ];
+  function norm(s){
+    return String(s||"")
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g,"")
+      .replace(/[أإآٱ]/g,"ا").replace(/\u0670/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي")
+      .replace(/ؤ/g,"و").replace(/ئ/g,"ي").replace(/\s+/g," ").trim();
+  }
+  function stripWord(w){
+    w = norm(w).replace(/[^\u0621-\u064A]/g,"");
+    if(w.length <= 2) return w;
+    var prefs = ["وال","بال","كال","فال","لل","ال","و","ف","ب","ك","ل"];
+    for(var i=0;i<prefs.length;i++){
+      var p = prefs[i];
+      if(w.indexOf(p)===0 && w.length - p.length >= 3){ w = w.slice(p.length); break; }
+    }
+    var sufs = ["هما","كما","كم","كن","هم","هن","ها","نا","ات","ون","ين","ان","وا","يه","ه","ك","ي","ت"];
+    for(var j=0;j<sufs.length;j++){
+      var sf = sufs[j];
+      if(w.length - sf.length >= 3 && w.slice(-sf.length)===sf){ w = w.slice(0,-sf.length); break; }
+    }
+    return w;
+  }
+  function getFamilyTerms(q){
+    var n = norm(q), st = stripWord(n);
+    var set = new Set([n, st]);
+    if(n.indexOf("سما")>=0 || st.indexOf("سما")>=0 || st.indexOf("سمو")>=0){ ["سما","سماء","سموات","سماوات","سماو"].forEach(function(x){set.add(x);}); }
+    FAMILIES.forEach(function(arr){
+      var hit = arr.some(function(item){ return st===item || n===item || (st.length>=3 && (st.indexOf(item)===0 || item.indexOf(st)===0)); });
+      if(hit) arr.forEach(function(x){ set.add(x); });
+    });
+    return Array.from(set).filter(function(x){ return x && x.length>=2; });
+  }
+  function matchWord(rawWord, qNorm, qStem, terms, mode){
+    var wn = norm(rawWord).replace(/[^\u0621-\u064A]/g,"");
+    if(!wn) return false;
+    if(mode==="exact"){ return wn===qNorm || stripWord(wn)===qNorm || wn===("ال"+qNorm); }
+    if(wn===qNorm || wn.indexOf(qNorm)>=0) return true;
+    var ws = stripWord(wn);
+    if(qStem.length>=3 && (ws===qStem || ws.indexOf(qStem)>=0 || qStem.indexOf(ws)===0 && ws.length>=3)) return true;
+    for(var i=0;i<terms.length;i++){
+      var tm = terms[i];
+      if(tm.length>=3 && (ws===tm || wn.indexOf(tm)>=0)) return true;
+    }
+    return false;
+  }
+  async function loadQuran(){
+    if(_qCache) return _qCache;
+    if(_qPromise) return _qPromise;
+    _qPromise = Promise.all([
+      fetch("https://api.alquran.cloud/v1/quran/quran-simple-clean").then(function(r){ return r.json(); }),
+      fetch("https://api.alquran.cloud/v1/quran/quran-uthmani").then(function(r){ return r.json(); }).catch(function(){ return null; })
+    ]).then(function(res){
+      var j = res[0], u = res[1];
+      if(j && j.code===200 && j.data && Array.isArray(j.data.surahs)){
+        var uMap = {};
+        if(u && u.code===200 && u.data && Array.isArray(u.data.surahs)){
+          u.data.surahs.forEach(function(us){
+            us.ayahs.forEach(function(ua){ uMap[us.number+":"+ua.numberInSurah] = ua.text; });
+          });
+        }
+        _qCache = [];
+        j.data.surahs.forEach(function(s){
+          s.ayahs.forEach(function(a){
+            var key = s.number+":"+a.numberInSurah;
+            _qCache.push({ sn: s.number, sname: s.name, an: a.numberInSurah, text: a.text, uthmani: uMap[key] || a.text, ntext: norm(a.text) });
+          });
+        });
+        return _qCache;
+      }
+      throw new Error("bad quran json");
+    }).catch(function(e){ _qPromise = null; throw e; });
+    return _qPromise;
+  }
+  function renderResults(q, mode, surahFilter){
+    var box = document.getElementById("quranSearchResults");
+    if(!box || !_qCache) return;
+    _lastQ = q; _lastMode = mode; _lastSurah = surahFilter || 0;
+    var qn = norm(q), qs = stripWord(qn), isPhrase = qn.indexOf(" ")>=0;
+    var terms = (mode==="family" && !isPhrase) ? getFamilyTerms(q) : [];
+    var totalHits = 0, matches = [], surahMap = {}, formMap = {};
+    for(var i=0;i<_qCache.length;i++){
+      var row = _qCache[i];
+      if(isPhrase){
+        if(row.ntext.indexOf(qn)>=0){
+          var cnt = row.ntext.split(qn).length - 1;
+          totalHits += cnt;
+          surahMap[row.sn] = surahMap[row.sn] || { sn: row.sn, name: row.sname, hits: 0, ayahs: 0 };
+          surahMap[row.sn].hits += cnt; surahMap[row.sn].ayahs += 1;
+          formMap[qn] = (formMap[qn]||0) + cnt;
+          matches.push({ row: row, cnt: cnt, html: row.text.replace(new RegExp(q.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$&"),"g"), function(m){ return "<mark style=\"background:rgba(245,158,11,.35);color:#fef08a;border-radius:4px;padding:0 2px;\">"+m+"</mark>"; }) });
+        }
+      } else {
+        var words = (row.uthmani || row.text).split(/\s+/);
+        var hitCount = 0;
+        var parts = words.map(function(w){
+          if(matchWord(w, qn, qs, terms, mode)){
+            hitCount++;
+            var fw = norm(w).replace(/[^\u0621-\u064A]/g,"");
+            formMap[fw] = (formMap[fw]||0) + 1;
+            return "<mark style=\"background:rgba(16,185,129,.35);color:#a7f3d0;border-radius:4px;padding:0 2px;\">"+w+"</mark>";
+          }
+          return w;
+        });
+        if(hitCount>0){
+          totalHits += hitCount;
+          surahMap[row.sn] = surahMap[row.sn] || { sn: row.sn, name: row.sname, hits: 0, ayahs: 0 };
+          surahMap[row.sn].hits += hitCount; surahMap[row.sn].ayahs += 1;
+          matches.push({ row: row, cnt: hitCount, html: parts.join(" ") });
+        }
+      }
+    }
+    var surahList = Object.keys(surahMap).map(function(k){ return surahMap[k]; }).sort(function(a,b){ return b.hits - a.hits; });
+    var forms = Object.keys(formMap).map(function(k){ return { w:k, c:formMap[k] }; }).sort(function(a,b){ return b.c - a.c; });
+    var topSurahs = surahList.slice(0, 8);
+    var shown = _lastSurah ? matches.filter(function(m){ return m.row.sn===_lastSurah; }) : matches;
+    var qEsc = q.replace(/'/g,"\\'");
+    var h = "<div style=\"background:rgba(15,23,42,.92);border:1px solid rgba(99,102,241,.4);border-radius:12px;padding:10px;margin-bottom:8px;font-family:Cairo,sans-serif;\">";
+    h += "<div style=\"display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;margin-bottom:8px;\">";
+    h += "<div style=\"display:flex;gap:6px;flex-wrap:wrap;\">";
+    h += "<span style=\"background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.4);border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;\">التكرار: "+totalHits+"</span>";
+    h += "<span style=\"background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.4);border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;\">الآيات: "+matches.length+"</span>";
+    h += "<span style=\"background:rgba(245,158,11,.18);color:#fcd34d;border:1px solid rgba(245,158,11,.4);border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;\">السور: "+surahList.length+"</span>";
+    h += "</div>";
+    h += "<div style=\"display:flex;gap:4px;\">";
+    h += "<button type=\"button\" onclick=\"window.__seQSearchMode('family')\" style=\"font-size:10px;padding:2px 8px;border-radius:7px;border:1px solid #10b981;cursor:pointer;font-weight:700;background:"+(mode==="family"?"#059669":"transparent")+";color:#fff;\">الكلمة وفروعها</button>";
+    h += "<button type=\"button\" onclick=\"window.__seQSearchMode('exact')\" style=\"font-size:10px;padding:2px 8px;border-radius:7px;border:1px solid #64748b;cursor:pointer;font-weight:700;background:"+(mode==="exact"?"#475569":"transparent")+";color:#fff;\">مطابق</button>";
+    h += "</div></div>";
+    if(forms.length>1){
+      h += "<div style=\"display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;\"><span style=\"font-size:10px;color:#94a3b8;margin-left:2px;\">الصيغ:</span>";
+      forms.slice(0,10).forEach(function(f){ h += "<span style=\"font-size:10px;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:1px 6px;\">"+f.w+" ("+f.c+")</span>"; });
+      h += "</div>";
+    }
+    if(topSurahs.length>0){
+      h += "<div style=\"display:flex;flex-wrap:wrap;gap:4px;align-items:center;\"><span style=\"font-size:10px;color:#94a3b8;margin-left:2px;\">أكثر السور:</span>";
+      if(_lastSurah){ h += "<button type=\"button\" onclick=\"window.__seQSearchSurah(0)\" style=\"font-size:10px;background:#ef4444;color:#fff;border:none;border-radius:6px;padding:1px 6px;cursor:pointer;\">الكل ×</button>"; }
+      topSurahs.forEach(function(s){
+        var act = _lastSurah===s.sn;
+        h += "<button type=\"button\" onclick=\"window.__seQSearchSurah("+s.sn+")\" style=\"font-size:10px;background:"+(act?"#4f46e5":"#0f172a")+";color:"+(act?"#fff":"#c7d2fe")+";border:1px solid rgba(99,102,241,.45);border-radius:6px;padding:1px 6px;cursor:pointer;\">"+s.name.replace("سورة ","")+" ("+s.hits+")</button>";
+      });
+      h += "</div>";
+    }
+    h += "</div>";
+    if(!shown.length){
+      box.innerHTML = h + "<div class=\"text-center text-sm text-red-400 py-4 font-[\'Cairo\']\">لا توجد نتائج مطابقة.</div>";
+      return;
+    }
+    shown.slice(0, 120).forEach(function(m){
+      h += "<div onclick=\"goToSearchResult("+m.row.sn+","+m.row.an+")\" class=\"bg-slate-800 p-3 rounded-xl border border-slate-700 cursor-pointer hover:border-indigo-500 transition shadow-sm text-right mb-2\">";
+      h += "<p class=\"text-base font-[\'Amiri_Quran\'] text-slate-100 mb-2 leading-loose\">"+m.html+"</p>";
+      h += "<span class=\"text-xs text-emerald-400 font-bold bg-emerald-900/30 px-2 py-0.5 rounded-lg font-[\'Cairo\']\">"+m.row.sname+" - آية "+m.row.an+(m.cnt>1?(" ("+m.cnt+"×)"):"")+"</span></div>";
+    });
+    if(shown.length>120){
+      h += "<div style=\"text-align:center;font-size:11px;color:#94a3b8;padding:6px;\">عرض أول 120 آية من "+shown.length+" — استخدم أزرار السور أعلاه لتصفية الباقي.</div>";
+    }
+    box.innerHTML = h;
+  }
+  var _origGo = window.goToSearchResult;
+  window.goToSearchResult = function(surahNumber, ayahNumber){
+    if(typeof toggleQuranSearch === "function") toggleQuranSearch();
+    var sel = document.getElementById("quranReaderSurahSelect");
+    var sameSurah = sel && Number(sel.value) === Number(surahNumber);
+    if(sel) sel.value = surahNumber;
+    function focusAyah(smooth){
+      var el = document.querySelector("#quranTextContainer .ayah-text[data-ayah-num='" + ayahNumber + "']") || document.getElementById("ayah-" + ayahNumber);
+      if(!el) return false;
+      el.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "center" });
+      el.style.transition = "background-color .35s ease, box-shadow .35s ease";
+      el.style.backgroundColor = "rgba(16,185,129,.22)";
+      el.style.borderRadius = "8px";
+      el.style.boxShadow = "0 0 0 2px rgba(16,185,129,.7)";
+      clearTimeout(el.__seJumpClr);
+      el.__seJumpClr = setTimeout(function(){ el.style.backgroundColor = ""; el.style.boxShadow = ""; }, 2800);
+      return true;
+    }
+    function waitAndFocus(){
+      var tries = 0;
+      var timer = setInterval(function(){
+        tries++;
+        if(focusAyah(false) || tries > 35){
+          clearInterval(timer);
+          setTimeout(function(){ focusAyah(true); }, 350);
+          setTimeout(function(){ focusAyah(true); }, 850);
+        }
+      }, 150);
+    }
+    if(sameSurah && focusAyah(true)){
+      setTimeout(function(){ focusAyah(true); }, 300);
+      return;
+    }
+    if(typeof fetchSurah === "function"){
+      Promise.resolve(fetchSurah(surahNumber, false, ayahNumber)).finally(function(){
+        setTimeout(waitAndFocus, 180);
+      });
+    } else {
+      waitAndFocus();
+    }
+  };
+  window.__seQSearchMode = function(m){ if(_lastQ) renderResults(_lastQ, m, 0); };
+  window.__seQSearchSurah = function(sn){ if(_lastQ) renderResults(_lastQ, _lastMode, sn); };
+  window.searchQuran = async function(){
+    var input = document.getElementById("quranSearchInput");
+    var box = document.getElementById("quranSearchResults");
+    if(!input || !box) return;
+    var q = input.value.trim();
+    if(!q) return;
+    box.innerHTML = "<div class=\"text-center text-sm text-indigo-400 py-4 animate-pulse\">جاري فهرسة القرآن الكريم والبحث...</div>";
+    try {
+      await loadQuran();
+      renderResults(q, _lastMode || "family", 0);
+    } catch(e) {
+      box.innerHTML = "<div class=\"text-center text-sm text-red-400 py-4\">تعذر تحميل نص القرآن للبحث. تأكد من الاتصال وحاول مجدداً.</div>";
+    }
+  };
+})();
+</script>
+<!-- QURAN-ROOT-SEARCH-V64-END -->
+
+<!-- HADEETHENC-LIBRARY-V64-START -->
+<style>
+#seHadithHomeBtn{position:relative!important;isolation:isolate!important;overflow:visible!important;background:#020617!important;border:1px solid rgba(217,70,239,.75)!important;color:#f0abfc!important;border-radius:.75rem!important;padding:.375rem .875rem!important;font-size:.75rem!important;font-weight:700!important;line-height:1rem!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:.375rem!important;cursor:pointer!important;box-shadow:none!important;white-space:nowrap!important;transition:background-color .15s ease!important}
+#seHadithHomeBtn:hover{background:#1e293b!important}
+#seHadithHomeBtn::after{content:""!important;position:absolute!important;inset:0!important;border-radius:inherit!important;pointer-events:none!important;z-index:-1!important;box-shadow:0 0 20px rgba(217,70,239,.85),inset 0 0 6px rgba(217,70,239,.45)!important;will-change:opacity,transform!important;animation:pulseGlowComposited 2.5s infinite ease-in-out!important}
+#seHdBd{position:fixed;inset:0;z-index:99990;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:12px;font-family:Cairo,sans-serif;direction:rtl}
+#seHdBd.open{display:flex}
+#seHdCard{width:100%;max-width:780px;max-height:92vh;background:#0f172a;border:1px solid rgba(217,70,239,.45);border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;overflow:hidden;color:#e2e8f0}
+.se-hd-chip{background:#1e293b;color:#cbd5e1;border:1px solid #334155;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:.15s}
+.se-hd-chip.act,.se-hd-chip:hover{background:#86198f;color:#fdf4ff;border-color:#d946ef}
+.se-hd-item{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:10px 12px;cursor:pointer;transition:.15s;text-align:right}
+.se-hd-item:hover{border-color:#d946ef;background:#243044}
+</style>
+<div id="seHdBd" onclick="if(event.target===this)window.closeHadithLibrary()">
+  <div id="seHdCard">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #1e293b;background:#020617;">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span style="font-size:18px;">📜</span>
+        <div>
+          <div style="font-weight:800;font-size:14px;color:#f5d0fe;">موسوعة الأحاديث النبوية</div>
+          <div style="font-size:10px;color:#94a3b8;">المصدر: <a href="https://hadeethenc.com/ar/home" target="_blank" rel="noopener" style="color:#e879f9;text-decoration:underline;">HadeethEnc.com</a></div>
+        </div>
+      </div>
+      <button type="button" onclick="window.closeHadithLibrary()" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;">إغلاق ×</button>
+    </div>
+    <div style="padding:10px 14px;border-bottom:1px solid #1e293b;display:flex;flex-direction:column;gap:8px;background:#0b1220;">
+      <div style="display:flex;gap:6px;">
+        <input id="seHdSearch" type="text" placeholder="ابحث في الأحاديث (مثال: النية، الصلاة، بر الوالدين)..." onkeydown="if(event.key==='Enter')window.seHdDoSearch()" style="flex:1;background:#020617;color:#f8fafc;border:1px solid #334155;border-radius:10px;padding:7px 10px;font-size:12px;outline:none;">
+        <button type="button" onclick="window.seHdDoSearch()" style="background:#a21caf;color:#fff;border:none;border-radius:10px;padding:0 14px;font-size:12px;font-weight:700;cursor:pointer;">بحث</button>
+        <button id="seHdDorarBtn" type="button" title="فحص صحة الحديث وتخريجه في موقع الدرر السنية الرسمي" onclick="var q=(document.getElementById('seHdSearch')||{}).value||''; q=q.trim(); window.open(q ? ('https://dorar.net/hadith/search?q='+encodeURIComponent(q)) : 'https://dorar.net/hadith/search', '_blank', 'noopener');" style="background:#0f766e;color:#fff;border:none;border-radius:10px;padding:0 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;">الدرر ↗</button>
+      </div>
+      <div id="seHdCats" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;"></div>
+    </div>
+    <div id="seHdBody" class="quran-scroll" style="flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:240px;"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var API = "https://hadeethenc.com/api/v1";
+  var _catsLoaded = false, _curCat = null, _curPage = 1, _curMode = "cat", _curQ = "";
+  function esc(s){ return String(s||"").replace(/[&<>"']/g,function(m){ return ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[m]; }); }
+  function ensureHomeBtn(){
+    if(document.getElementById("seHadithHomeBtn")) return;
+    var anchor = document.getElementById("seHaramainHomeBtn") || document.getElementById("seVideosHomeBtn") || document.getElementById("btnHisnMuslim");
+    if(!anchor || !anchor.parentElement) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.id = "seHadithHomeBtn";
+    b.className = "shrink-0";
+    b.innerHTML = "<span>📜</span><span>موسوعة الحديث</span>";
+    b.onclick = window.openHadithLibrary;
+    anchor.insertAdjacentElement("afterend", b);
+    try { document.getAnimations({ subtree: true }).forEach(function(a){ if(a.animationName==="pulseGlowComposited") a.currentTime = 0; }); } catch(_) {}
+  }
+  window.openHadithLibrary = function(){
+    var bd = document.getElementById("seHdBd");
+    if(bd && bd.parentElement !== document.body) document.body.appendChild(bd);
+    if(bd) bd.classList.add("open");
+    if(!_catsLoaded) loadCats();
+  };
+  window.closeHadithLibrary = function(){
+    var bd = document.getElementById("seHdBd");
+    if(bd) bd.classList.remove("open");
+  };
+  async function loadCats(){
+    var cBox = document.getElementById("seHdCats"), body = document.getElementById("seHdBody");
+    if(body) body.innerHTML = "<div style=\"text-align:center;color:#e879f9;padding:24px;font-size:12px;\">جاري تحميل تصنيفات الموسوعة...</div>";
+    try {
+      var r = await fetch(API + "/categories/roots/?language=ar");
+      var cats = await r.json();
+      _catsLoaded = true;
+      if(!Array.isArray(cats) || !cats.length) throw new Error("empty");
+      cBox.innerHTML = cats.map(function(c, idx){
+        return "<button type=\"button\" class=\"se-hd-chip"+(idx===0?" act":"")+"\" data-cid=\""+esc(c.id)+"\" onclick=\"window.seHdLoadCat('"+esc(c.id)+"',1,this)\">"+esc(c.title)+" ("+esc(c.hadeeths_count)+")</button>";
+      }).join("");
+      window.seHdLoadCat(cats[0].id, 1, cBox.querySelector(".se-hd-chip"));
+    } catch(e) {
+      if(body) body.innerHTML = "<div style=\"text-align:center;color:#f87171;padding:24px;font-size:12px;\">تعذر الاتصال بـ HadeethEnc.com. تأكد من الإنترنت وحاول مجدداً.</div>";
+    }
+  }
+  window.seHdLoadCat = async function(cid, page, btn){
+    _curMode = "cat"; _curCat = cid; _curPage = page || 1;
+    if(btn){ document.querySelectorAll("#seHdCats .se-hd-chip").forEach(function(x){ x.classList.remove("act"); }); btn.classList.add("act"); }
+    var body = document.getElementById("seHdBody");
+    if(body) body.innerHTML = "<div style=\"text-align:center;color:#e879f9;padding:24px;font-size:12px;\">جاري تحميل الأحاديث...</div>";
+    try {
+      var r = await fetch(API + "/hadeeths/list/?language=ar&category_id="+encodeURIComponent(cid)+"&page="+_curPage+"&per_page=20");
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      var j = await r.json();
+      renderList(j.data || [], j.meta || null);
+    } catch(e) {
+      if(body) body.innerHTML = "<div style=\"text-align:center;color:#f87171;padding:24px;font-size:12px;\">تعذر تحميل أحاديث هذا التصنيف.</div>";
+    }
+  };
+  window.seHdDoSearch = async function(){
+    var inp = document.getElementById("seHdSearch");
+    var q = inp ? inp.value.trim() : "";
+    if(!q){ if(_curCat) window.seHdLoadCat(_curCat, 1); return; }
+    _curMode = "search"; _curQ = q;
+    var body = document.getElementById("seHdBody");
+    if(body) body.innerHTML = "<div style=\"text-align:center;color:#e879f9;padding:24px;font-size:12px;\">جاري البحث عن: "+esc(q)+"...</div>";
+    try {
+      var r = await fetch(API + "/hadeeths/search/?phrase="+encodeURIComponent(q)+"&language=ar");
+      if(r.status===404){ body.innerHTML = "<div style=\"text-align:center;color:#94a3b8;padding:24px;font-size:12px;\">لا توجد أحاديث مطابقة لعبارة البحث.</div>"; return; }
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      var j = await r.json();
+      renderList(Array.isArray(j) ? j : (j.data || []), null);
+    } catch(e) {
+      if(body) body.innerHTML = "<div style=\"text-align:center;color:#f87171;padding:24px;font-size:12px;\">حدث خطأ أثناء البحث.</div>";
+    }
+  };
+  function renderList(items, meta){
+    var body = document.getElementById("seHdBody");
+    if(!items.length){ body.innerHTML = "<div style=\"text-align:center;color:#94a3b8;padding:24px;font-size:12px;\">لا توجد أحاديث للعرض.</div>"; return; }
+    var h = items.map(function(it){
+      return "<div class=\"se-hd-item\" onclick=\"window.seHdOpenOne('"+esc(it.id)+"')\">"
+        + "<div style=\"font-size:13px;font-weight:700;color:#f8fafc;line-height:1.7;\">"+esc(it.title)+"</div>"
+        + "<div style=\"font-size:10px;color:#e879f9;margin-top:4px;\">اضغط لقراءة الحديث والشرح والفوائد ←</div></div>";
+    }).join("");
+    if(meta && Number(meta.last_page) > 1){
+      var cur = Number(meta.current_page), last = Number(meta.last_page);
+      h += "<div style=\"display:flex;justify-content:center;align-items:center;gap:10px;padding:8px;\">";
+      if(cur > 1) h += "<button type=\"button\" class=\"se-hd-chip\" onclick=\"window.seHdLoadCat('"+esc(_curCat)+"',"+(cur-1)+")\">السابق</button>";
+      h += "<span style=\"font-size:11px;color:#94a3b8;\">صفحة "+cur+" من "+last+"</span>";
+      if(cur < last) h += "<button type=\"button\" class=\"se-hd-chip\" onclick=\"window.seHdLoadCat('"+esc(_curCat)+"',"+(cur+1)+")\">التالي</button>";
+      h += "</div>";
+    }
+    body.innerHTML = h;
+  }
+  window.seHdOpenOne = async function(id){
+    var body = document.getElementById("seHdBody");
+    if(body) body.innerHTML = "<div style=\"text-align:center;color:#e879f9;padding:24px;font-size:12px;\">جاري تحميل الحديث وشرحه...</div>";
+    try {
+      var r = await fetch(API + "/hadeeths/one/?id="+encodeURIComponent(id)+"&language=ar");
+      var d = await r.json();
+      var backFn = _curMode==="search" ? "window.seHdDoSearch()" : ("window.seHdLoadCat('"+esc(_curCat)+"',"+_curPage+")");
+      var copyTxt = [d.hadeeth, d.attribution ? ("["+d.attribution+"]") : "", d.grade ? ("الدرجة: "+d.grade) : "", "المصدر: موسوعة الأحاديث النبوية HadeethEnc.com"].filter(Boolean).join("\\n");
+      window.__seHdLastCopy = copyTxt;
+      var h = "<div style=\"display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;\">";
+      h += "<button type=\"button\" class=\"se-hd-chip\" onclick=\""+backFn+"\">→ رجوع للقائمة</button>";
+      h += "<button type=\"button\" class=\"se-hd-chip\" onclick=\"navigator.clipboard.writeText(window.__seHdLastCopy).then(()=>{this.textContent='تم النسخ ✓'})\">نسخ الحديث</button></div>";
+      h += "<div style=\"background:#020617;border:1px solid rgba(217,70,239,.4);border-radius:12px;padding:14px;\">";
+      h += "<div style=\"font-size:14px;font-weight:800;color:#f5d0fe;margin-bottom:8px;\">"+esc(d.title)+"</div>";
+      h += "<div style=\"font-size:16px;line-height:2;color:#f8fafc;font-weight:600;\">"+esc(d.hadeeth)+"</div>";
+      h += "<div style=\"display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;\">";
+      if(d.attribution) h += "<span style=\"font-size:11px;background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:8px;padding:2px 8px;\">"+esc(d.attribution)+"</span>";
+      if(d.grade) h += "<span style=\"font-size:11px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.4);border-radius:8px;padding:2px 8px;\">"+esc(d.grade)+"</span>";
+      h += "</div></div>";
+      if(d.explanation){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#fcd34d;margin-bottom:4px;\">الشرح المبسط</div><div style=\"font-size:13px;line-height:1.9;color:#e2e8f0;\">"+esc(d.explanation)+"</div></div>"; }
+      if(Array.isArray(d.hints) && d.hints.length){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#6ee7b7;margin-bottom:4px;\">من فوائد الحديث</div><ul style=\"margin:0;padding-right:18px;font-size:12.5px;line-height:1.85;color:#cbd5e1;\">"+d.hints.map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("")+"</ul></div>"; }
+      if(Array.isArray(d.words_meanings) && d.words_meanings.length){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#f0abfc;margin-bottom:4px;\">معاني الكلمات</div><div style=\"display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;\">"+d.words_meanings.map(function(w){ return "<div><b style=\"color:#f8fafc;\">"+esc(w.word)+":</b> "+esc(w.meaning)+"</div>"; }).join("")+"</div></div>"; }
+      body.innerHTML = h;
+    } catch(e) {
+      if(body) body.innerHTML = "<div style=\"text-align:center;color:#f87171;padding:24px;font-size:12px;\">تعذر تحميل تفاصيل الحديث.</div>";
+    }
+  };
+  if(document.readyState==="loading"){ document.addEventListener("DOMContentLoaded", ensureHomeBtn); } else { ensureHomeBtn(); }
+  setTimeout(ensureHomeBtn, 800);
+})();
+</script>
+<!-- HADEETHENC-LIBRARY-V64-END -->
+
 </body>
 </html>
