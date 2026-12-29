@@ -31797,7 +31797,7 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
       try { window.getSelection && window.getSelection().removeAllRanges(); } catch {}
       try { navigator.vibrate && navigator.vibrate(15); } catch {}
       renderInfo(info);
-      setTimeout(() => { suppressNextClick = false; }, 500);
+      setTimeout(() => { suppressNextClick = false; }, info.type === 'waqf' ? 160 : 500);
     }, 330);
   }, { passive: true, capture: true });
 
