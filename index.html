@@ -12708,6 +12708,20 @@ https://114surah.com`;
                 delChanged = true;
             }
         });
+        /* SYNC-REVIVE-REMOTE-V64 */
+        const _justDeletedLocally = (Date.now() - (window.__seLastLocalDelTs || 0)) < 8000;
+        if (!_justDeletedLocally) {
+            const remDelSet = new Set((Array.isArray(remoteDeletedArr) ? remoteDeletedArr : []).map(String));
+            (Array.isArray(remoteArr) ? remoteArr : []).forEach((e) => {
+                privateEntryKeys(e).forEach((k) => {
+                    const sk = String(k);
+                    if (sk && deleted.has(sk) && !remDelSet.has(sk)) {
+                        deleted.delete(sk);
+                        delChanged = true;
+                    }
+                });
+            });
+        }
         if (delChanged) saveDeletedKeys(deleted);
 
         const isDeleted = (e) => {
@@ -12944,7 +12958,7 @@ https://114surah.com`;
                         const keys = privateEntryKeys(item);
                         return keys.length ? !keys.some(key => nextKeySet.has(key)) : true;
                     });
-                    if (removed.length) {
+                    if (removed.length) { window.__seLastLocalDelTs = Date.now();
                         const deleted = loadDeletedKeys();
                         if (addEntriesToDeleted(removed, deleted)) {
                             saveDeletedKeys(deleted);
