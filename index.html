@@ -10872,7 +10872,7 @@ initApp();
 
     document.addEventListener('click', function unlockAudio() {
         if (!currentAthanAudio) {
-            currentAthanAudio = new Audio('athanMAK.mp3');
+            currentAthanAudio = new Audio('https://114surah.com/athanMAK.mp3');
             currentAthanAudio.volume = 0;
             currentAthanAudio.play().then(() => {
                 currentAthanAudio.pause();
@@ -10936,11 +10936,11 @@ initApp();
         } else {
             if (typeof stopAthanAudio === 'function') stopAthanAudio();
 
-            let audioFileName = 'athanMAK.mp3';
+            let audioFileName = 'https://114surah.com/athanMAK.mp3';
             if (audioType === 'madinah') {
-                audioFileName = 'athanMAD.mp3';
+                audioFileName = 'https://114surah.com/athanMAD.mp3';
             } else if (audioType === 'riyadh') {
-                audioFileName = 'athanRiyadh.mp3';
+                audioFileName = 'https://114surah.com/athanRiyadh.mp3';
             }
 
             currentAthanAudio = new Audio(audioFileName);
@@ -11141,9 +11141,9 @@ initApp();
         if (playSound) {
             const audioSelect = document.getElementById('athanAudioSelect');
             const audioType = (audioSelect && audioSelect.value) ? audioSelect.value : (localStorage.getItem('quran_athan_audio') || 'makkah');
-            let audioFileName = 'athanMAK.mp3';
-            if (audioType === 'madinah') audioFileName = 'athanMAD.mp3';
-            if (audioType === 'riyadh') audioFileName = 'athanRiyadh.mp3';
+            let audioFileName = 'https://114surah.com/athanMAK.mp3';
+            if (audioType === 'madinah') audioFileName = 'https://114surah.com/athanMAD.mp3';
+            if (audioType === 'riyadh') audioFileName = 'https://114surah.com/athanRiyadh.mp3';
 
             stopAthanAudio();
             currentAthanAudio = new Audio(audioFileName);
@@ -34344,5 +34344,301 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
 })();
 </script>
 <!-- ROW-LOCK-PENDING-V64-END -->
+
+<!-- SERVICES-ATHAN-UPGRADE-V64-START -->
+<script>
+(function () {
+  var CDN_BASE = 'https://cdn.jsdelivr.net/gh/Kiwifu/adhan-mp3@main/';
+  var FALLBACK_MAK = 'https://114surah.com/athanMAK.mp3';
+
+  var EXTRA_ATHANS = [
+    { key: 'ali_mulla_hq',   label: 'علي بن أحمد ملا — الحرم المكي (HQ)', file: 'Ali_Ibn_Ahmad_Mala_-_HQ_(علي_بن_أحمد_ملا).mp3' },
+    { key: 'abdulbasit_fajr',label: 'عبد الباسط عبد الصمد — فجر مصر',     file: 'Abdulbasit_Abdusamad_6_-_Fajr_Egypt_(عبد_الباسط_عبد_الصمد_-_فجر_مصر).mp3' },
+    { key: 'mejlad_fajr',    label: 'أحمد نواف المجلد — الفجر',           file: 'Ahmad_Nawaf_Al_Mejlad_2_-_Fajr_(أحمد_نواف_المجلد_-_الفجر).mp3' },
+    { key: 'trablsy_kwt',    label: 'أحمد الطرابلسي — الكويت',            file: 'Ahmd_At-Trablsy_1_(أحمد_الطرابلسي).mp3' },
+    { key: 'fakhru_qat',     label: 'أحمد فخرو — قطر',                    file: 'Ahmad_Fakhru_-_Qatar_(أحمد_فخرو_-_قطر).mp3' },
+    { key: 'muscat_oman',    label: 'أذان مسقط — عُمان',                  file: 'Adhan_Muscat_Oman_(أذان_مسقط_عُمان).mp3' }
+  ];
+
+  var EXTRA_MAP = {};
+  EXTRA_ATHANS.forEach(function (a) {
+    EXTRA_MAP[a.key] = CDN_BASE + encodeURIComponent(a.file);
+  });
+
+  var CITIES = [
+    { id: 'auto',      label: '📍 موقعي تلقائياً (GPS)' },
+    { id: 'makkah',    label: 'السعودية — مكة المكرمة',   lat: 21.3891, lon: 39.8579, method: 4 },
+    { id: 'madinah',   label: 'السعودية — المدينة المنورة',lat: 24.5247, lon: 39.5692, method: 4 },
+    { id: 'jeddah',    label: 'السعودية — جدة',            lat: 21.4858, lon: 39.1925, method: 4 },
+    { id: 'riyadh',    label: 'السعودية — الرياض',         lat: 24.7136, lon: 46.6753, method: 4 },
+    { id: 'dammam',    label: 'السعودية — الدمام',         lat: 26.4207, lon: 50.0888, method: 4 },
+    { id: 'abha',      label: 'السعودية — أبها',           lat: 18.2164, lon: 42.5053, method: 4 },
+    { id: 'tabuk',     label: 'السعودية — تبوك',           lat: 28.3835, lon: 36.5662, method: 4 },
+    { id: 'buraidah',  label: 'السعودية — بريدة',          lat: 26.3260, lon: 43.9750, method: 4 },
+    { id: 'kuwait',    label: 'الكويت — مدينة الكويت',     lat: 29.3759, lon: 47.9774, method: 4 },
+    { id: 'doha',      label: 'قطر — الدوحة',              lat: 25.2854, lon: 51.5310, method: 4 },
+    { id: 'dubai',     label: 'الإمارات — دبي',            lat: 25.2048, lon: 55.2708, method: 4 },
+    { id: 'manama',    label: 'البحرين — المنامة',         lat: 26.2285, lon: 50.5860, method: 4 },
+    { id: 'muscat',    label: 'عُمان — مسقط',              lat: 23.5880, lon: 58.3829, method: 4 },
+    { id: 'amman',     label: 'الأردن — عمّان',            lat: 31.9454, lon: 35.9284, method: 3 },
+    { id: 'jerusalem', label: 'فلسطين — القدس',            lat: 31.7683, lon: 35.2137, method: 3 },
+    { id: 'cairo',     label: 'مصر — القاهرة',             lat: 30.0444, lon: 31.2357, method: 5 },
+    { id: 'rabat',     label: 'المغرب — الرباط',           lat: 34.0209, lon: -6.8416, method: 3 },
+    { id: 'istanbul',  label: 'تركيا — إسطنبول',           lat: 41.0082, lon: 28.9784, method: 3 }
+  ];
+
+  var CITY_KEY = 'mutanafisun_prayer_city_v1';
+
+  function injectExtraAthanOptions() {
+    var sel = document.getElementById('athanAudioSelect');
+    if (!sel || sel.getAttribute('data-extra-athan-added') === '1') return;
+    sel.setAttribute('data-extra-athan-added', '1');
+
+    var grp = document.createElement('optgroup');
+    grp.label = 'أصوات إضافية (مصدر مفتوح)';
+    EXTRA_ATHANS.forEach(function (a) {
+      var opt = document.createElement('option');
+      opt.value = a.key;
+      opt.textContent = a.label;
+      opt.className = 'bg-slate-900 text-slate-100';
+      grp.appendChild(opt);
+    });
+    sel.appendChild(grp);
+
+    var saved = localStorage.getItem('quran_athan_audio');
+    if (saved && EXTRA_MAP[saved]) sel.value = saved;
+  }
+
+  function wrapTestAthanPlayer() {
+    if (typeof window.toggleTestAthanAudio !== 'function' || window.toggleTestAthanAudio._v64Wrapped) return;
+    var origToggle = window.toggleTestAthanAudio;
+
+    window.toggleTestAthanAudio = function () {
+      var sel = document.getElementById('athanAudioSelect') || document.getElementById('athanaAudioSelect');
+      var audioType = sel ? sel.value : 'makkah';
+      if (!EXTRA_MAP[audioType]) {
+        return origToggle.apply(this, arguments);
+      }
+
+      var btn = document.getElementById('testAthanBtn');
+      if (typeof isPlayingTest !== 'undefined' && isPlayingTest) {
+        if (typeof stopAthanAudio === 'function') stopAthanAudio();
+        return;
+      }
+      if (typeof stopAthanAudio === 'function') stopAthanAudio();
+
+      var url = EXTRA_MAP[audioType];
+      var audio = new Audio(url);
+      currentAthanAudio = audio;
+
+      var onEnd = function () {
+        isPlayingTest = false;
+        if (btn) {
+          btn.innerHTML = '🔊 اختبار صوت الأذان';
+          btn.style.backgroundColor = '';
+        }
+      };
+      audio.onended = onEnd;
+
+      audio.play().then(function () {
+        isPlayingTest = true;
+        if (btn) {
+          btn.innerHTML = '⏹️ إيقاف صوت الأذان';
+          btn.style.setProperty('background-color', '#d97706', 'important');
+        }
+      }).catch(function () {
+        // Fallback تلقائي لأذان الحرم المكي إذا تعذر المصدر الخارجي
+        var fb = new Audio(FALLBACK_MAK);
+        currentAthanAudio = fb;
+        fb.onended = onEnd;
+        fb.play().then(function () {
+          isPlayingTest = true;
+          if (btn) {
+            btn.innerHTML = '⏹️ إيقاف صوت الأذان';
+            btn.style.setProperty('background-color', '#d97706', 'important');
+          }
+        }).catch(function () {
+          alert('تعذّر تشغيل صوت الأذان حالياً.');
+        });
+      });
+    };
+    window.toggleTestAthanAudio._v64Wrapped = true;
+  }
+
+  function format12h(tStr) {
+    if (!tStr) return '--:--';
+    var clean = String(tStr).split(' ')[0];
+    var parts = clean.split(':');
+    if (parts.length < 2) return clean;
+    var h = parseInt(parts[0], 10);
+    var m = parts[1];
+    if (isNaN(h)) return clean;
+    var suffix = h >= 12 ? 'م' : 'ص';
+    var h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return h12 + ':' + m + ' ' + suffix;
+  }
+
+  function getNextPrayerKey(timings) {
+    if (!timings) return '';
+    var now = new Date();
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    var order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    for (var i = 0; i < order.length; i++) {
+      var k = order[i];
+      var clean = String(timings[k] || '').split(' ')[0];
+      var p = clean.split(':');
+      if (p.length < 2) continue;
+      var tMin = parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+      if (tMin > nowMin) return k;
+    }
+    return 'Fajr';
+  }
+
+  function renderPrayerGrid(timings, cityLabel) {
+    var infoEl = document.getElementById('nextPrayerInfo');
+    if (!infoEl || !timings) return;
+
+    var grid = document.getElementById('sePrayerTimesGrid');
+    if (!grid) {
+      grid = document.createElement('div');
+      grid.id = 'sePrayerTimesGrid';
+      grid.className = 'mt-3 space-y-2';
+      infoEl.parentNode.insertBefore(grid, infoEl.nextSibling);
+    }
+
+    var nextKey = getNextPrayerKey(timings);
+    var items = [
+      { k: 'Fajr',    n: 'الفجر' },
+      { k: 'Sunrise', n: 'الشروق' },
+      { k: 'Dhuhr',   n: 'الظهر' },
+      { k: 'Asr',     n: 'العصر' },
+      { k: 'Maghrib', n: 'المغرب' },
+      { k: 'Isha',    n: 'العشاء' }
+    ];
+
+    var cards = items.map(function (it) {
+      var active = (it.k === nextKey);
+      var style = active
+        ? 'background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.7);color:#a7f3d0;'
+        : 'background:rgba(15,23,42,.65);border:1px solid rgba(51,65,85,.7);color:#e2e8f0;';
+      return '<div style="border-radius:10px;padding:6px 4px;text-align:center;' + style + '">'
+        + '<div style="font-size:11px;opacity:.85;">' + it.n + (active ? ' •' : '') + '</div>'
+        + '<div style="font-size:12px;font-weight:700;direction:ltr;margin-top:2px;">' + format12h(timings[it.k]) + '</div>'
+        + '</div>';
+    }).join('');
+
+    grid.innerHTML =
+      (cityLabel ? '<div style="font-size:11px;color:#94a3b8;text-align:center;">' + cityLabel + '</div>' : '')
+      + '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">' + cards + '</div>';
+  }
+
+  function fetchByCity(cityObj) {
+    var infoEl = document.getElementById('nextPrayerInfo');
+    if (!cityObj || cityObj.id === 'auto') {
+      if (typeof fetchPrayerTimes === 'function') fetchPrayerTimes();
+      return;
+    }
+    var today = new Date();
+    var dateStr = today.getDate() + '-' + (today.getMonth() + 1) + '-' + today.getFullYear();
+    var url = 'https://api.aladhan.com/v1/timings/' + dateStr
+      + '?latitude=' + cityObj.lat + '&longitude=' + cityObj.lon + '&method=' + (cityObj.method || 4);
+
+    if (infoEl) infoEl.textContent = 'جاري جلب مواقيت ' + cityObj.label + '...';
+    fetch(url)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data && data.data && data.data.timings) {
+          window.currentPrayerTimes = data.data.timings;
+          window.prayerLocationFallback = false;
+          renderPrayerGrid(data.data.timings, cityObj.label);
+          if (typeof startCountdownTimer === 'function') startCountdownTimer();
+        } else if (infoEl) {
+          infoEl.textContent = 'تعذّر قراءة مواقيت المدينة المختارة.';
+        }
+      })
+      .catch(function () {
+        if (infoEl) infoEl.textContent = 'تعذّر الاتصال بخدمة مواقيت الصلاة.';
+      });
+  }
+
+  function injectCitySelector() {
+    var infoEl = document.getElementById('nextPrayerInfo');
+    if (!infoEl || document.getElementById('sePrayerCityRow')) return;
+
+    var row = document.createElement('div');
+    row.id = 'sePrayerCityRow';
+    row.className = 'mt-3 flex flex-wrap items-center gap-2';
+
+    var sel = document.createElement('select');
+    sel.id = 'sePrayerCitySelect';
+    sel.className = 'flex-1 h-[36px] rounded-lg px-2.5 text-xs bg-slate-900 text-slate-100 border border-slate-700 focus:outline-none focus:border-emerald-500';
+    sel.setAttribute('aria-label', 'اختيار الدولة أو المدينة لمواقيت الصلاة');
+
+    CITIES.forEach(function (c) {
+      var opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = c.label;
+      opt.className = 'bg-slate-900 text-slate-100';
+      sel.appendChild(opt);
+    });
+
+    var savedId = localStorage.getItem(CITY_KEY) || 'auto';
+    sel.value = CITIES.some(function (c) { return c.id === savedId; }) ? savedId : 'auto';
+
+    var refreshBtn = document.createElement('button');
+    refreshBtn.type = 'button';
+    refreshBtn.textContent = 'تحديث';
+    refreshBtn.className = 'h-[36px] px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-bold cursor-pointer';
+
+    var applyCity = function () {
+      var id = sel.value;
+      localStorage.setItem(CITY_KEY, id);
+      var found = CITIES.find(function (c) { return c.id === id; });
+      fetchByCity(found);
+    };
+
+    sel.addEventListener('change', applyCity);
+    refreshBtn.addEventListener('click', applyCity);
+
+    row.appendChild(sel);
+    row.appendChild(refreshBtn);
+    infoEl.parentNode.insertBefore(row, infoEl);
+
+    if (savedId !== 'auto') {
+      var initCity = CITIES.find(function (c) { return c.id === savedId; });
+      if (initCity) setTimeout(function () { fetchByCity(initCity); }, 500);
+    } else if (window.currentPrayerTimes) {
+      renderPrayerGrid(window.currentPrayerTimes, 'الموقع التلقائي');
+    }
+  }
+
+  function init() {
+    injectExtraAthanOptions();
+    wrapTestAthanPlayer();
+    injectCitySelector();
+
+    // مزامنة جدول المواقيت أول ما تصل البيانات من fetchPrayerTimes الأصلية
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      if (window.currentPrayerTimes && !document.getElementById('sePrayerTimesGrid')) {
+        var savedId = localStorage.getItem(CITY_KEY) || 'auto';
+        var found = CITIES.find(function (c) { return c.id === savedId; });
+        renderPrayerGrid(window.currentPrayerTimes, (found && found.id !== 'auto') ? found.label : '');
+        clearInterval(timer);
+      }
+      if (tries > 30) clearInterval(timer);
+    }, 1000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+<!-- SERVICES-ATHAN-UPGRADE-V64-END -->
 </body>
 </html>
