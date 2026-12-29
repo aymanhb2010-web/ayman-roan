@@ -31836,6 +31836,14 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
       suppressNextClick = false;
       return;
     }
+    /* INSTANT-TAP-WAQF-TJ-V64: فتح فوري بضغطة وحدة للوقف والتجويد مثل المد تماماً */
+    const quickInfo = resolveTargetInfo(e.target);
+    if (quickInfo && (quickInfo.type === 'waqf' || quickInfo.type === 'tj') && !e.target.closest('#seDirectTooltip')) {
+      e.preventDefault();
+      e.stopPropagation();
+      renderInfo(quickInfo);
+      return;
+    }
     if (tip && tip.classList.contains('is-visible') && !e.target.closest('#seDirectTooltip')) {
       hideTip();
     }
