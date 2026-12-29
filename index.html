@@ -261,6 +261,73 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
     filter: none !important;
   }
 </style>
+<!-- KFGQPC-HAFS-V20-START -->
+<style id="kfgqpc-hafs-v20-css">
+  @font-face {
+    font-family: 'KFGQPC Hafs V20';
+    src: url('./hafs20/Hafs_20.woff2') format('woff2'),
+         url('https://114surah.com/hafs20/Hafs_20.woff2') format('woff2'),
+         url('./hafs20/Hafs_20.ttf') format('truetype'),
+         url('https://114surah.com/hafs20/Hafs_20.ttf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+    font-display: swap;
+  }
+  body.se-hafs20-ready #quranTextContainer,
+  body.se-hafs20-ready #quranTextContainer .ayah-text,
+  body.se-hafs20-ready #quranTextContainer .ayah-visible-part,
+  body.se-hafs20-ready #quranTextContainer .ayah-hidden-part,
+  body.se-hafs20-ready #quranReaderContent .basmala-text {
+    font-family: 'KFGQPC Hafs V20', 'KFGQPC Uthman Taha Naskh', 'Amiri Quran', 'Amiri', serif !important;
+  }
+</style>
+<script>
+(function () {
+  var _hafsData = null;
+  var _hafsPromise = null;
+
+  window.ensureHafs20Loaded = function () {
+    if (_hafsData) return Promise.resolve(_hafsData);
+    if (_hafsPromise) return _hafsPromise;
+    _hafsPromise = fetch('./hafs20/hafs_quran.json')
+      .then(function (r) { if (!r.ok) throw new Error('local fail'); return r.json(); })
+      .catch(function () {
+        return fetch('https://114surah.com/hafs20/hafs_quran.json')
+          .then(function (r) { if (!r.ok) throw new Error('cdn fail'); return r.json(); });
+      })
+      .then(function (data) {
+        if (data && data['1'] && data['1'].length) {
+          _hafsData = data;
+          document.body && document.body.classList.add('se-hafs20-ready');
+          return data;
+        }
+        return null;
+      })
+      .catch(function () {
+        _hafsPromise = null;
+        return null;
+      });
+    return _hafsPromise;
+  };
+
+  window.getHafs20Text = function (surahNum, ayahNum) {
+    if (!_hafsData) return null;
+    var arr = _hafsData[String(surahNum)];
+    if (!arr || !arr.length) return null;
+    var idx = Number(ayahNum) - 1;
+    return (idx >= 0 && idx < arr.length) ? arr[idx] : null;
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      setTimeout(window.ensureHafs20Loaded, 300);
+    });
+  } else {
+    setTimeout(window.ensureHafs20Loaded, 300);
+  }
+})();
+</script>
+<!-- KFGQPC-HAFS-V20-END -->
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -5343,6 +5410,7 @@ function initQuranReaderDropdown() {
                     ? 'bg-amber-500 text-white border-amber-600'
                     : 'bg-slate-800 border-emerald-500/30 text-emerald-400';
 
+                /* KFGQPC-HAFS-V20-APPLY */ if (typeof window.getHafs20Text === 'function') { const _h20 = window.getHafs20Text(surahNumber, ayah.numberInSurah); if (_h20) text = _h20; }
                 const words = text.trim().split(/\s+/);
                 let visiblePart = text;
                 let hiddenPart = '';
