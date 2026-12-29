@@ -177,6 +177,26 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
   }
 </style>
 <!-- KFGQPC-UTHMAN-TAHA-V2-END -->
+
+<!-- GPU-AUTOSCROLL-V64-START -->
+<style id="gpu-autoscroll-v64-css">
+  body.se-autoscrolling #quranModal [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  body.se-autoscrolling #quranTextContainer {
+    transition: none !important;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  /* PAUSE-ALL-ANIMS-SCROLL-V64 */
+  body.se-autoscrolling *,
+  body.se-autoscrolling *::before,
+  body.se-autoscrolling *::after {
+    animation-play-state: paused !important;
+  }
+</style>
+<!-- GPU-AUTOSCROLL-V64-END -->
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -21926,56 +21946,103 @@ if (typeof clearGiftAndReload === "undefined") {
         }
     }
 
-    function quranScrollTick(ts) {
-        if (!quranAutoScrollActive) return;
+    /* GPU-AUTOSCROLL-V64-TICK */
+    let _qsContainer = null;
+    let _qsModal = null;
+    let _qsText = null;
+    let _qsBaseScroll = 0;
+    let _qsOffset = 0;
+    let _qsMaxOffset = 0;
+    let _qsOrigBehavior = '';
 
-        const container = document.getElementById('quranReaderContainer');
-        const modal = document.getElementById('quranModal');
-
-        // إيقاف تلقائي إذا أُغلقت نافذة المصحف
-        if (!container || !modal || modal.classList.contains('hidden')) {
-            stopQuranAutoScroll();
-            return;
+    function _qsSyncTransformToScroll() {
+        if (_qsText) {
+            _qsText.style.transform = '';
+            _qsText.style.willChange = '';
         }
-
-        if (quranAutoScrollLastTs === null) quranAutoScrollLastTs = ts;
-        const dt = (ts - quranAutoScrollLastTs) / 1000;
-        quranAutoScrollLastTs = ts;
-
-        const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
-        if (container.scrollTop >= maxScroll - 1) {
-            stopQuranAutoScroll();
-            return;
+        if (_qsContainer) {
+            if (_qsOffset > 0) {
+                _qsContainer.style.scrollBehavior = 'auto';
+                _qsContainer.scrollTop = _qsBaseScroll + _qsOffset;
+            }
+            _qsContainer.style.scrollBehavior = _qsOrigBehavior || '';
+            _qsContainer.style.willChange = '';
         }
+        document.body.classList.remove('se-autoscrolling');
+        _qsOffset = 0;
+        _qsContainer = null;
+        _qsModal = null;
+        _qsText = null;
+    }
 
-        quranAutoScrollSubPx += quranAutoScrollSpeed * dt;
-        const wholePx = Math.floor(quranAutoScrollSubPx);
+    /* WEB-ANIM-AUTOSCROLL-V64-START */
+    let _qsAnim = null;
+    let _qsAnimDuration = 0;
+    let _qsAnimBaseSpeed = 22;
 
-        if (wholePx >= 1) {
-            container.scrollTop = Math.min(maxScroll, container.scrollTop + wholePx);
-            quranAutoScrollSubPx -= wholePx;
-        }
-
-        quranAutoScrollRaf = requestAnimationFrame(quranScrollTick);
+    function quranScrollTick() {
+        // تم استبدال حلقة rAF بمحرك Web Animations على خيط الـ GPU مباشرة
     }
 
     window.startQuranAutoScroll = function () {
         const container = document.getElementById('quranReaderContainer');
-        if (!container) return;
+        const modal = document.getElementById('quranModal');
+        if (!container || !modal || modal.classList.contains('hidden')) return;
 
         const maxScroll = Math.max(0, container.scrollHeight - container.clientHeight);
         if (maxScroll <= 0) return;
+
+        if (_qsAnim) {
+            _qsAnim.onfinish = null;
+            _qsAnim.cancel();
+            _qsAnim = null;
+        }
+        if (quranAutoScrollRaf) {
+            cancelAnimationFrame(quranAutoScrollRaf);
+            quranAutoScrollRaf = null;
+        }
 
         if (container.scrollTop >= maxScroll - 1) {
             container.scrollTop = 0;
         }
 
+        _qsContainer = container;
+        _qsModal = modal;
+        _qsText = container.firstElementChild;
+        if (!_qsText) return;
+
+        _qsBaseScroll = container.scrollTop;
+        _qsMaxOffset = Math.max(0, maxScroll - _qsBaseScroll);
+        if (_qsMaxOffset <= 0) return;
+
+        _qsOrigBehavior = container.style.scrollBehavior || '';
+        _qsAnimBaseSpeed = quranAutoScrollSpeed || 22;
+        _qsAnimDuration = (_qsMaxOffset / _qsAnimBaseSpeed) * 1000;
+
+        _qsText.style.transition = 'none';
+        _qsText.style.willChange = 'transform';
+        document.body.classList.add('se-autoscrolling');
+
+        _qsAnim = _qsText.animate(
+            [
+                { transform: 'translate3d(0, 0, 0)' },
+                { transform: 'translate3d(0, ' + (-_qsMaxOffset) + 'px, 0)' }
+            ],
+            {
+                duration: _qsAnimDuration,
+                easing: 'linear',
+                fill: 'forwards'
+            }
+        );
+
+        _qsAnim.onfinish = function () {
+            if (quranAutoScrollActive) window.stopQuranAutoScroll();
+        };
+
         quranAutoScrollActive = true;
         quranAutoScrollLastTs = null;
         quranAutoScrollSubPx = 0;
         updateAutoScrollButtonsUI();
-        if (quranAutoScrollRaf) cancelAnimationFrame(quranAutoScrollRaf);
-        quranAutoScrollRaf = requestAnimationFrame(quranScrollTick);
     };
 
     window.stopQuranAutoScroll = function () {
@@ -21986,6 +22053,36 @@ if (typeof clearGiftAndReload === "undefined") {
             cancelAnimationFrame(quranAutoScrollRaf);
             quranAutoScrollRaf = null;
         }
+
+        let moved = 0;
+        if (_qsAnim) {
+            const cur = Number(_qsAnim.currentTime) || 0;
+            const dur = _qsAnimDuration || 1;
+            moved = Math.min(_qsMaxOffset, Math.max(0, _qsMaxOffset * (cur / dur)));
+            _qsAnim.onfinish = null;
+            _qsAnim.cancel();
+            _qsAnim = null;
+        }
+
+        if (_qsContainer && moved > 0) {
+            _qsContainer.style.scrollBehavior = 'auto';
+            _qsContainer.scrollTo({ top: Math.round(_qsBaseScroll + moved), behavior: 'instant' });
+            _qsContainer.style.scrollBehavior = _qsOrigBehavior || '';
+        }
+        if (_qsText) {
+            _qsText.style.transform = '';
+            _qsText.style.willChange = '';
+            _qsText.style.transition = '';
+        }
+
+        _qsOffset = 0;
+        _qsBaseScroll = 0;
+        _qsMaxOffset = 0;
+        _qsAnimDuration = 0;
+        _qsContainer = null;
+        _qsModal = null;
+        _qsText = null;
+        document.body.classList.remove('se-autoscrolling');
         updateAutoScrollButtonsUI();
     };
 
@@ -22003,7 +22100,11 @@ if (typeof clearGiftAndReload === "undefined") {
         quranAutoScrollSpeed = parsed;
         localStorage.setItem('mutanafisoon_quran_scroll_speed', String(parsed));
         syncSpeedSelects(parsed);
+        if (_qsAnim && _qsAnimBaseSpeed > 0) {
+            _qsAnim.playbackRate = parsed / _qsAnimBaseSpeed;
+        }
     };
+    /* WEB-ANIM-AUTOSCROLL-V64-END */
 
     document.addEventListener('DOMContentLoaded', () => {
         syncSpeedSelects(quranAutoScrollSpeed);
