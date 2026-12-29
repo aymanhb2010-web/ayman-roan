@@ -277,7 +277,9 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
   body.se-hafs20-ready #quranTextContainer .ayah-text,
   body.se-hafs20-ready #quranTextContainer .ayah-visible-part,
   body.se-hafs20-ready #quranTextContainer .ayah-hidden-part,
-  body.se-hafs20-ready #quranReaderContent .basmala-text {
+  body.se-hafs20-ready #quranReaderContent .basmala-text,
+  body.se-hafs20-ready .jdt-verse-box,
+  body.se-hafs20-ready .jdt-verse-box * {
     font-family: 'KFGQPC Hafs V20', 'KFGQPC Uthman Taha Naskh', 'Amiri Quran', 'Amiri', serif !important;
   }
 </style>
@@ -327,7 +329,85 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
   }
 })();
 </script>
+<!-- HAFS20-LOCAL-FETCH-INTERCEPT-V64 -->
+<script>
+(function () {
+  if (window.__hafs20FetchInterceptedV2) return;
+  window.__hafs20FetchInterceptedV2 = true;
+  var origFetch = window.fetch ? window.fetch.bind(window) : null;
+  if (!origFetch) return;
+  var RE_AYAH  = /^https:\/\/api\.alquran\.cloud\/v1\/ayah\/(\d+):(\d+)\/quran-uthmani(?:\?.*)?$/i;
+  var RE_SURAH = /^https:\/\/api\.alquran\.cloud\/v1\/surah\/(\d+)\/quran-uthmani(?:\?.*)?$/i;
+
+  window.fetch = function (input, init) {
+    var url = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+    var ma = RE_AYAH.exec(url);
+    var ms = !ma ? RE_SURAH.exec(url) : null;
+
+    if ((ma || ms) && typeof window.ensureHafs20Loaded === 'function') {
+      return window.ensureHafs20Loaded().then(function (data) {
+        if (!data) return origFetch(input, init);
+        if (ma) {
+          var sNum = Number(ma[1]), aNum = Number(ma[2]);
+          var arr = data[String(sNum)];
+          var txt = (arr && arr[aNum - 1]) ? arr[aNum - 1] : null;
+          if (txt) {
+            return new Response(
+              JSON.stringify({ code: 200, status: 'OK', data: { numberInSurah: aNum, text: txt } }),
+              { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+            );
+          }
+        } else if (ms) {
+          var sn = Number(ms[1]);
+          var sArr = data[String(sn)];
+          if (sArr && sArr.length) {
+            var ayahs = sArr.map(function (tx, i) { return { numberInSurah: i + 1, text: tx }; });
+            return new Response(
+              JSON.stringify({ code: 200, status: 'OK', data: { number: sn, ayahs: ayahs } }),
+              { status: 200, headers: { 'Content-Type': 'application/json; charset=utf-8' } }
+            );
+          }
+        }
+        return origFetch(input, init);
+      });
+    }
+    return origFetch(input, init);
+  };
+})();
+</script>
 <!-- KFGQPC-HAFS-V20-END -->
+<!-- NASKH-BOOKS-HADITH-V64 -->
+<style id="seNaskhBooksHadith">
+  p:not(#quranTextContainer *),
+  li:not(#quranTextContainer *),
+  blockquote:not(#quranTextContainer *),
+  #hadithModal [class*="hadith"],
+  #hadithModal [class*="hadeeth"],
+  #quranMutashabihatModal p,
+  #seTafsirLibGrid p,
+  #seTafsirLibCard p,
+  .tafsir-text,
+  .tafseer-box,
+  [id*="tafsirReader"] p,
+  [id*="asbab"] p {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+  }
+  /* HISN-NASKH-READABILITY-V64 */
+  #hisnQahCardsWrap p {
+    font-size: 1.45rem !important;
+    line-height: 2.25 !important;
+    color: #f8fafc !important;
+    letter-spacing: 0 !important;
+    padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+  }
+  @media (max-width: 640px) {
+    #hisnQahCardsWrap p {
+      font-size: 1.3rem !important;
+      line-height: 2.15 !important;
+    }
+  }
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -5189,7 +5269,7 @@ function initQuranReaderDropdown() {
             if(recSel) {
                 localStorage.setItem('quran_reciter', recSel.value);
                 const surahSel = document.getElementById('quranReaderSurahSelect');
-                if(surahSel) fetchSurah(surahSel.value, false); 
+                if(surahSel) { const _sVal = surahSel.value || localStorage.getItem('quran_last_surah') || '1'; fetchSurah(_sVal, false); } 
             }
         }
 
@@ -5198,7 +5278,7 @@ function initQuranReaderDropdown() {
             if(tafsirSel) {
                 localStorage.setItem('quran_tafsir', tafsirSel.value);
                 const surahSel = document.getElementById('quranReaderSurahSelect');
-                if(surahSel) fetchSurah(surahSel.value, false); 
+                if(surahSel) { const _sVal = surahSel.value || localStorage.getItem('quran_last_surah') || '1'; fetchSurah(_sVal, false); } 
             }
         }
 
@@ -5206,7 +5286,7 @@ function initQuranReaderDropdown() {
     const cardContainer = document.getElementById('surahInfoCard');
     if(!cardContainer) return;
     
-    if(!surahObj.type && !surahObj.desc && !surahObj.hadith && !surahObj.pages) {
+    if(!surahObj || (!surahObj.type && !surahObj.desc && !surahObj.hadith && !surahObj.pages)) {
         cardContainer.innerHTML = '';
         cardContainer.classList.add('hidden');
         return;
