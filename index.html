@@ -215,6 +215,19 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
     bottom: 52px !important;
   }
 </style>
+<!-- UNIFIED-TOOLTIP-TOUCH-V64 -->
+<style id="seUnifiedTooltipTouch">
+  #quranTextContainer .se-madd-word,
+  #quranTextContainer .waqf-mark-btn,
+  #quranTextContainer [data-tj-cat],
+  #quranTextContainer [data-tj-rules] {
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-touch-callout: none !important;
+    -webkit-tap-highlight-color: transparent !important;
+    touch-action: auto !important;
+  }
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -31797,7 +31810,7 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
       try { window.getSelection && window.getSelection().removeAllRanges(); } catch {}
       try { navigator.vibrate && navigator.vibrate(15); } catch {}
       renderInfo(info);
-      setTimeout(() => { suppressNextClick = false; }, info.type === 'waqf' ? 160 : 500);
+      setTimeout(() => { suppressNextClick = false; }, 500);
     }, 330);
   }, { passive: true, capture: true });
 
