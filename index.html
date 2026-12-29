@@ -11523,15 +11523,22 @@ document.addEventListener('DOMContentLoaded', () => {
         if (auth.currentUser) return Promise.resolve(auth.currentUser);
         if (!authReadyPromise) {
             authReadyPromise = new Promise((resolve, reject) => {
+                /* AUTH-PERSIST-RACE-FIX-V64 */
+                let anonTriggered = false;
                 const unsub = onAuthStateChanged(auth, (user) => {
                     if (user) {
                         unsub();
                         resolve(user);
+                        return;
                     }
-                });
-                signInAnonymously(auth).catch((err) => {
-                    authReadyPromise = null;
-                    reject(err);
+                    if (!anonTriggered) {
+                        anonTriggered = true;
+                        signInAnonymously(auth).catch((err) => {
+                            unsub();
+                            authReadyPromise = null;
+                            reject(err);
+                        });
+                    }
                 });
             });
         }
@@ -14926,7 +14933,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                             && computeCoveredVersesInRange(surah.todayReviewSet, c.from, c.to) >= (c.to - c.from + 1);
                         return {
                             ...c,
-                            done: Boolean(c.done) || (Boolean(info.lastCompletedAt === today) && coveredInChunk)
+                            /* TIWAL-SYNC-LAST-ENTRY-V64 */ done: Boolean(c.done) || coveredInChunk
                         };
                     });
 
@@ -15010,7 +15017,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 )
                 : 0;
 
-            const completedFullSurahToday = surah.reviewedTodayInEntries && (surah.todayReviewSet.size >= surah.total);
+            const completedFullSurahToday = surah.reviewedTodayInEntries && ((surah.todayReviewSet.size >= surah.total) || (orderMode === 'random' && randomAllDone));
             const completedPartialTaskToday = (orderMode === 'sequential')
                 && surah.reviewedTodayInEntries
                 && anchorVerse > 0
@@ -15042,7 +15049,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 || completedFreeLengthToday
                 || (coveredVersesToday >= totalRequiredInPlan);
 
-            if (completedFullSurahToday && info.anchorVerse !== 0) {
+            /* TIWAL-SYNC-LAST-ENTRY-V64-SEQ */ if (orderMode === 'sequential' && surah.reviewedTodayInEntries && surah.todayMaxReviewedVerse > (Number(info.anchorVerse) || 0) && !completedFullSurahToday) { info.anchorVerse = surah.todayMaxReviewedVerse; info.anchorDate = today; if (surah.lastReviewFrom) info.lastCompletedFrom = surah.lastReviewFrom; if (surah.lastReviewTo) info.lastCompletedTo = surah.lastReviewTo; info.lastCompletedAt = today; state[surah.id] = info; stateMutated = true; } if (completedFullSurahToday && info.anchorVerse !== 0) {
                 info.anchorVerse = 0;
                 info.anchorDate = today;
                 state[surah.id] = info;
@@ -30167,7 +30174,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       document.getElementById('seFridayHomeBanner')?.remove();
     }
 
-    function renderOccasionBanner(occ, forcePreview) {
+    function renderOccasionBanner(occ, forcePreview) { /* BANNER-RESTORE-FIX-V64 */ if (occ) window.__lastOccasionBanner = occ;
       document.getElementById('seFridayBanner')?.remove();
       removeBanner();
 
@@ -30211,7 +30218,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       });
 
       el.querySelector('.se-fb-close').addEventListener('click', () => {
-        /* session-only close */
+        /* session-only close */ window.__userDismissedFridayBanner = true;
         removeBanner();
       });
 
@@ -30234,7 +30241,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
       const m = document.getElementById('quranModal');
       if (!m) return;
       new MutationObserver(() => {
-        if (document.getElementById('seFridayHomeBanner') && isQuranOpen()) {
+        if (isQuranOpen()) { if (document.getElementById('seFridayHomeBanner')) removeBanner(); } else if (!window.__userDismissedFridayBanner && !document.getElementById('seFridayHomeBanner') && window.__lastOccasionBanner) { renderOccasionBanner(window.__lastOccasionBanner, false); } if (false) {
           removeBanner();
         }
       }).observe(m, { attributes: true, attributeFilter: ['class', 'style'] });
