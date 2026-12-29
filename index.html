@@ -31672,7 +31672,7 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
     currentAnchor = null;
   }
 
-  function scheduleHide() {
+  function scheduleHide() { /* SCHEDULE-HIDE-GUARD-V64 */ if (Date.now() - (window.__seTipOpenedAt || 0) < 700) return;
     clearTimeout(hideTimer);
     hideTimer = setTimeout(hideTip, 220);
   }
