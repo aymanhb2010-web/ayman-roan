@@ -12751,9 +12751,9 @@ https://114surah.com`;
                     const snap = await get(stateRef);
                     if (snap.exists()) {
                         const rem = snap.val();
-                        currentEntries = mergePrivateEntries(currentEntries, rem.quran_entries, rem.deleted_entry_keys);
+                        /* SYNC-UNDELETE-LOCAL-V64 */ const _freshLocalKeys = new Set(currentEntries.flatMap(privateEntryKeys)); const _filteredRemDel = (Array.isArray(rem.deleted_entry_keys) ? rem.deleted_entry_keys : []).filter(k => !_freshLocalKeys.has(String(k))); currentEntries = mergePrivateEntries(currentEntries, rem.quran_entries, _filteredRemDel);
                         currentPlanner = mergePrivatePlanner(currentPlanner, rem.mutqinan_tiwal_planner_v1);
-                        if (Array.isArray(rem.deleted_entry_keys)) rem.deleted_entry_keys.forEach(k => deletedSet.add(String(k)));
+                        _filteredRemDel.forEach(k => deletedSet.add(String(k)));
                         clearEntriesFromDeleted(currentEntries, deletedSet);
                         isApplyingPrivateRemote = true;
                         origSetItem('quran_entries', JSON.stringify(currentEntries));
@@ -12826,7 +12826,7 @@ https://114surah.com`;
             const localEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
             const remoteArr = Array.isArray(remote.quran_entries) ? remote.quran_entries : [];
             const remoteKeySet = new Set(remoteArr.flatMap(privateEntryKeys));
-            const mergedEntries = mergePrivateEntries(localEntries, remoteArr, remote.deleted_entry_keys);
+            /* SYNC-UNDELETE-LOCAL-V64-APPLY */ const _localNowKeys = new Set(localEntries.flatMap(privateEntryKeys)); const _safeRemDel = (Array.isArray(remote.deleted_entry_keys) ? remote.deleted_entry_keys : []).filter(k => !_localNowKeys.has(String(k))); const mergedEntries = mergePrivateEntries(localEntries, remoteArr, _safeRemDel);
             const localHadExtra = mergedEntries.some(e => {
                 const ks = privateEntryKeys(e);
                 return ks.length && !ks.some(k => remoteKeySet.has(k));
