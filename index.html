@@ -149,6 +149,12 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
 
 
 
+
+
+
+
+<style id="waqf-attach-word-css">#quranTextContainer .waqf-mark-btn{color:inherit !important;padding:0 !important;background:transparent !important;border:0 !important;border-bottom:1.5px dotted rgba(251,191,36,.45) !important;border-radius:0 !important;cursor:pointer !important;}#quranTextContainer .waqf-mark-btn:hover{background:rgba(251,191,36,.15) !important;}</style>
+
 <!-- KFGQPC-UTHMAN-TAHA-V2-START -->
 <style id="kfgqpc-uthman-taha-v2-css">
   @font-face {
@@ -29459,12 +29465,25 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
             const p = parts[k];
             if (!p) continue;
             if (WAQF_INFO[p]) {
+                            /* WAQF-ATTACH-WORD-V64 */
               const w = document.createElement('span');
               w.className = 'waqf-mark-btn';
               w.setAttribute('role', 'button');
               w.setAttribute('tabindex', '0');
               w.setAttribute('data-waqf', p);
-              w.textContent = p;
+              let wordText = p;
+              const prevNode = frag.lastChild;
+              if (prevNode && prevNode.nodeType === 3) {
+                const pv = prevNode.nodeValue || '';
+                const m = pv.match(/(\S+\s*)$/);
+                if (m && m[1]) {
+                  const head = pv.slice(0, pv.length - m[1].length);
+                  prevNode.nodeValue = head;
+                  wordText = m[1] + p;
+                  if (!head) frag.removeChild(prevNode);
+                }
+              }
+              w.textContent = wordText;
               frag.appendChild(w);
             } else {
               frag.appendChild(document.createTextNode(p));
@@ -34665,5 +34684,37 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
 })();
 </script>
 <!-- SERVICES-ATHAN-UPGRADE-V64-END -->
+
+<!-- WAQF-HOVER-V64-START -->
+<script>
+(function () {
+  var lastHovered = null;
+  var hideTimer = null;
+
+  document.addEventListener('mouseover', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#quranTextContainer .waqf-mark-btn') : null;
+    if (!btn) return;
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (lastHovered === btn && document.getElementById('seWaqfTooltip')) return;
+    lastHovered = btn;
+    btn.click();
+  });
+
+  document.addEventListener('mouseout', function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest('#quranTextContainer .waqf-mark-btn') : null;
+    if (!btn) return;
+    var rel = e.relatedTarget;
+    if (rel && (btn.contains(rel) || (rel.closest && rel.closest('#seWaqfTooltip')))) return;
+    hideTimer = setTimeout(function () {
+      var tt = document.getElementById('seWaqfTooltip');
+      if (tt && (!tt.matches || !tt.matches(':hover'))) {
+        tt.remove();
+      }
+      lastHovered = null;
+    }, 180);
+  });
+})();
+</script>
+<!-- WAQF-HOVER-V64-END -->
 </body>
 </html>
