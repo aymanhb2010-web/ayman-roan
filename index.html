@@ -153,7 +153,7 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
 
 
 
-<style id="waqf-attach-word-css">#quranTextContainer .waqf-mark-btn{color:inherit !important;padding:0 !important;background:transparent !important;border:0 !important;border-bottom:1.5px dotted rgba(251,191,36,.45) !important;border-radius:0 !important;cursor:pointer !important;touch-action:manipulation !important;}#quranTextContainer .waqf-mark-btn:hover{background:rgba(251,191,36,.15) !important;}</style>
+<style id="waqf-attach-word-css">#quranTextContainer .waqf-mark-btn{color:inherit !important;padding:0 !important;background:transparent !important;border:0 !important;border-bottom:1.5px dotted rgba(251,191,36,.45) !important;border-radius:0 !important;cursor:pointer !important;touch-action:manipulation !important;-webkit-user-select:none !important;user-select:none !important;}#quranTextContainer .waqf-mark-btn:hover{background:rgba(251,191,36,.15) !important;}</style>
 
 <!-- KFGQPC-UTHMAN-TAHA-V2-START -->
 <style id="kfgqpc-uthman-taha-v2-css">
@@ -34831,11 +34831,12 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
   }, { passive: true });
 
   document.addEventListener('mouseover', function (e) {
-    if (Date.now() - lastTouchTs < 700) return; // تجاهل mouseover الوهمي على الجوال
+    if (Date.now() - lastTouchTs < 700) return;
     var btn = e.target && e.target.closest ? e.target.closest('#quranTextContainer .waqf-mark-btn') : null;
     if (!btn) return;
     if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-    if (lastHovered === btn && document.getElementById('seWaqfTooltip')) return;
+    var tt = document.getElementById('seWaqfTooltip');
+    if (lastHovered === btn && tt && tt.classList.contains('is-open')) return;
     lastHovered = btn;
     btn.click();
   });
@@ -34849,7 +34850,7 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
     hideTimer = setTimeout(function () {
       var tt = document.getElementById('seWaqfTooltip');
       if (tt && (!tt.matches || !tt.matches(':hover'))) {
-        tt.remove();
+        tt.classList.remove('is-open');
       }
       lastHovered = null;
     }, 180);
