@@ -12889,7 +12889,7 @@ https://114surah.com`;
             const localEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
             const remoteArr = Array.isArray(remote.quran_entries) ? remote.quran_entries : [];
             const remoteKeySet = new Set(remoteArr.flatMap(privateEntryKeys));
-            /* SYNC-UNDELETE-LOCAL-V64-APPLY */ const _localNowKeys = new Set(localEntries.flatMap(privateEntryKeys)); const _safeRemDel = (Array.isArray(remote.deleted_entry_keys) ? remote.deleted_entry_keys : []).filter(k => !_localNowKeys.has(String(k))); const mergedEntries = mergePrivateEntries(localEntries, remoteArr, _safeRemDel);
+            /* SYNC-UNDELETE-LOCAL-V64-APPLY */ const _safeRemDel = Array.isArray(remote.deleted_entry_keys) ? remote.deleted_entry_keys : []; const mergedEntries = mergePrivateEntries(localEntries, remoteArr, _safeRemDel);
             const localHadExtra = mergedEntries.some(e => {
                 const ks = privateEntryKeys(e);
                 return ks.length && !ks.some(k => remoteKeySet.has(k));
