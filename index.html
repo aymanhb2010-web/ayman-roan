@@ -5293,13 +5293,13 @@ function initQuranReaderDropdown() {
         
         function quickAddEntry() {
             if (!ensureReaderName()) return;
-            const date = document.getElementById('quickEntryDate').value;
+            /* QUICK-ENTRY-DATE-FIX-V64 */ const _qeNow = new Date(); const _qeToday = _qeNow.getFullYear() + '-' + String(_qeNow.getMonth() + 1).padStart(2, '0') + '-' + String(_qeNow.getDate()).padStart(2, '0'); const _qeDateEl = document.getElementById('quickEntryDate'); const date = (_qeDateEl && _qeDateEl.value) ? _qeDateEl.value : _qeToday; if (_qeDateEl && !_qeDateEl.value) _qeDateEl.value = _qeToday;
             const type = document.getElementById('quickEntryType').value;
             let rawFrom = parseInt(document.getElementById('quickEntryFrom').value);
             let rawTo = parseInt(document.getElementById('quickEntryTo').value);
             const surahSelect = document.getElementById('quranReaderSurahSelect');
             const surahIndex = parseInt(surahSelect.value) - 1;
-            const sObj = surahsData[surahIndex];
+            const sObj = (surahIndex >= 0 && surahsData[surahIndex]) ? surahsData[surahIndex] : null; if (!sObj) { alert('الرجاء اختيار سورة من المصحف أولاً قبل الحفظ السريع.'); return; }
             const t = translations.ar || {};
 
             if(!rawFrom || !rawTo) { 
@@ -5325,7 +5325,7 @@ function initQuranReaderDropdown() {
 
             entries.push({date, type, surah: sObj.name, from, to, count, pages, letters});
             saveToLocalStorage();
-            renderAll();
+            renderAll(); if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
             
             document.getElementById('quickEntryFrom').value = '';
             document.getElementById('quickEntryTo').value = '';
@@ -10288,15 +10288,16 @@ window.renderEntryActionCell = function renderEntryActionCell(row, idx) {
             } catch (_) {}
         }
         const safeKey = String(rowKey).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-        return `<button type="button" onclick="window.reendorseReturnedEntry('${safeKey}')" class="text-amber-300 hover:text-amber-200 bg-amber-950/50 px-2.5 py-1 rounded-lg border border-amber-700/70 text-xs font-semibold whitespace-nowrap cursor-pointer transition">إعادة التعميد</button>`;
+        const _noteAttr = String((matchedSub && matchedSub.supervisorNote) || "").replace(/"/g, "&quot;");
+        return `<button type="button" title="${_noteAttr || 'مُعاد من الشيخ — اضغط لإعادة الإرسال'}" onclick="window.reendorseReturnedEntry('${safeKey}')" style="background:#881337;color:#fecdd3;border:1px solid #fb7185;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;">↩ مُعاد من الشيخ</button>`;
     }
 
     if (status === 'pending' || status === 'waiting_review') {
-        return '<span class="inline-flex items-center justify-center text-amber-300 bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-900 text-xs whitespace-nowrap transition">تحت الإجراء</span>';
+        return '<span data-se-pending="1" class="inline-flex items-center justify-center text-amber-300 bg-amber-950/40 px-2.5 py-1 rounded-lg border border-amber-900 text-xs whitespace-nowrap transition">تحت الإجراء</span>';
     }
 
     if (status === 'approved' || (Array.isArray(endorsed) && endorsed.includes(rowKey))) {
-        return '<span class="inline-flex items-center justify-center text-emerald-300 bg-emerald-950/40 px-2.5 py-1 rounded-lg border border-emerald-900 text-xs whitespace-nowrap transition">معتمد</span>';
+        return '<span data-se-approved="1" style="display:inline-flex;align-items:center;justify-content:center;gap:4px;background:rgba(6,95,70,.45);color:#6ee7b7;border:1px solid rgba(52,211,153,.55);border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;white-space:nowrap;">🔒 معتمد</span>';
     }
 
     return '';
@@ -34246,5 +34247,95 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
 </script>
 <!-- MAHDHARA-BACKUP-990-V64-END -->
 
+<!-- APPROVED-ROW-LOCK-V64-START -->
+<script>
+(function(){
+  function lockApprovedRows(){
+    document.querySelectorAll('[data-se-approved="1"]').forEach(function(badge){
+      var tr = badge.closest("tr");
+      if(!tr) return;
+      tr.querySelectorAll("button").forEach(function(btn){
+        var tx = (btn.textContent || "").trim();
+        var oc = btn.getAttribute("onclick") || "";
+        if(/تعديل|حذف/.test(tx) || /editEntry|deleteEntry/i.test(oc)){
+          btn.style.display = "none";
+        }
+      });
+    });
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", lockApprovedRows);
+  else lockApprovedRows();
+  var _tm = null;
+  var _mo = new MutationObserver(function(){
+    clearTimeout(_tm);
+    _tm = setTimeout(lockApprovedRows, 60);
+  });
+  _mo.observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<!-- APPROVED-ROW-LOCK-V64-END -->
+
+
+<!-- ROW-LOCK-PENDING-V64-START -->
+<script>
+(function () {
+  function isLockedBadge(el) {
+    if (!el) return false;
+    if (el.hasAttribute('data-se-pending') || el.hasAttribute('data-se-approved')) return true;
+    var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    return txt === 'تحت الإجراء' || txt === 'معتمد' || txt === '🔒 معتمد';
+  }
+
+  function applyRowLocks() {
+    var rows = document.querySelectorAll('table tbody tr');
+    for (var i = 0; i < rows.length; i++) {
+      var tr = rows[i];
+      var locked = false;
+      var badges = tr.querySelectorAll('span');
+      for (var j = 0; j < badges.length; j++) {
+        if (isLockedBadge(badges[j])) {
+          locked = true;
+          break;
+        }
+      }
+      var btns = tr.querySelectorAll('button');
+      for (var k = 0; k < btns.length; k++) {
+        var b = btns[k];
+        var label = (b.textContent || '').trim();
+        if (label !== 'تعديل' && label !== 'حذف') continue;
+        if (locked) {
+          if (b.style.display !== 'none') b.style.display = 'none';
+          b.setAttribute('data-se-locked-btn', '1');
+        } else if (b.getAttribute('data-se-locked-btn') === '1') {
+          b.style.display = '';
+          b.removeAttribute('data-se-locked-btn');
+        }
+      }
+    }
+  }
+
+  function startObserver() {
+    applyRowLocks();
+    if (!window.MutationObserver || !document.body) return;
+    var pending = false;
+    var obs = new MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      setTimeout(function () {
+        pending = false;
+        applyRowLocks();
+      }, 40);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startObserver);
+  } else {
+    startObserver();
+  }
+})();
+</script>
+<!-- ROW-LOCK-PENDING-V64-END -->
 </body>
 </html>
