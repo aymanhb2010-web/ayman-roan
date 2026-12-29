@@ -31841,6 +31841,7 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
     if (quickInfo && (quickInfo.type === 'waqf' || quickInfo.type === 'tj') && !e.target.closest('#seDirectTooltip')) {
       e.preventDefault();
       e.stopPropagation();
+      window.__seTipOpenedAt = Date.now();
       renderInfo(quickInfo);
       return;
     }
@@ -31850,6 +31851,7 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
   }, true);
 
   document.addEventListener('scroll', () => {
+    if (Date.now() - (window.__seTipOpenedAt || 0) < 700) return;
     if (tip && tip.classList.contains('is-visible')) hideTip();
   }, { passive: true, capture: true });
 
