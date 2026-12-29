@@ -240,6 +240,27 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
     -webkit-tap-highlight-color: transparent !important;
   }
 </style>
+<!-- NO-QURAN-HOVER-HIGHLIGHT-V64 -->
+<style id="seNoQuranHoverHighlight">
+  /* إلغاء تلوين الآية بالكامل عند تمرير الماوس (يبقى .ayah-playing لتلاوة القارئ كما هو) */
+  #quranTextContainer .ayah-text:not(.ayah-playing):hover {
+    color: inherit !important;
+  }
+  /* إلغاء المربعات الخلفية عند تمرير الماوس أو الضغط على الوقف والمد والتجويد */
+  #quranTextContainer .waqf-mark-btn:hover,
+  #quranTextContainer .waqf-mark-btn:focus-visible,
+  #quranTextContainer .se-madd-word:hover,
+  #quranTextContainer .se-madd-word.is-active,
+  #quranTextContainer .se-madd-word.is-lazim:hover,
+  #quranTextContainer .se-madd-word.is-lazim.is-active {
+    background: transparent !important;
+    background-color: transparent !important;
+    outline: none !important;
+  }
+  body.se-tajweed-on #quranTextContainer [data-tj-cat]:hover {
+    filter: none !important;
+  }
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
