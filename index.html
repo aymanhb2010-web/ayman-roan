@@ -12679,39 +12679,93 @@ https://114surah.com`;
         return out;
     }
 
-    async function pushPrivateStateNow() {
+    // PRIVATE-SYNC-FIX-V64
+    let lastRemoteSyncAt = 0;
+    function updateSyncChipStatus(msg) {
+        const st = document.getElementById('privateSyncStatusTxt');
+        const ch = document.getElementById('privateOwnerSyncChip');
+        if (ch && msg) ch.title = msg;
+        if (!st) return;
+        if (msg.includes('جاري')) { st.textContent = '⟳'; st.style.color = '#fbbf24'; }
+        else if (msg.includes('خطأ') || msg.includes('تعذر')) { st.textContent = '!'; st.style.color = '#f87171'; }
+        else { st.textContent = '✓'; st.style.color = '#34d399'; }
+    }
+    async function pullAndMergePrivateState(pushIfLocalHasExtra = true) {
+        if (!privateSyncUid || isApplyingPrivateRemote) return;
+        updateSyncChipStatus('جاري المزامنة...');
+        try {
+            const snap = await get(ref(db, `users/${privateSyncUid}/state`));
+            if (snap.exists()) {
+                const rem = snap.val();
+                const remLen = Array.isArray(rem.quran_entries) ? rem.quran_entries.length : 0;
+                const merged = applyPrivateRemoteState(rem, false);
+                lastRemoteSyncAt = Date.now();
+                if (pushIfLocalHasExtra && merged && merged.localHadExtra && merged.entries.length >= remLen) {
+                    await pushPrivateStateNow(true);
+                } else {
+                    updateSyncChipStatus('متزامن ✓ ' + new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }));
+                }
+            } else {
+                await pushPrivateStateNow(true);
+            }
+        } catch (err) {
+            window.__privateSyncLastError = err?.code ? `${err.code}: ${err.message}` : String(err);
+            updateSyncChipStatus('تعذرت المزامنة');
+        }
+    }
+    window.pullAndMergePrivateState = pullAndMergePrivateState;
+    async function pushPrivateStateNow(skipPrePull = false) {
         window.__privateSyncUid = privateSyncUid;
         if (!privateSyncUid || isApplyingPrivateRemote) return;
-        if (privatePushInFlight) {
-            privatePushQueued = true;
-            return;
-        }
+        if (privatePushInFlight) { privatePushQueued = true; return; }
         privatePushInFlight = true;
         try {
-            const currentEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
+            const stateRef = ref(db, `users/${privateSyncUid}/state`);
+            let currentEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
+            let currentPlanner = safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {});
             const deletedSet = loadDeletedKeys();
+            clearEntriesFromDeleted(currentEntries, deletedSet);
+            if (!skipPrePull) {
+                try {
+                    const snap = await get(stateRef);
+                    if (snap.exists()) {
+                        const rem = snap.val();
+                        currentEntries = mergePrivateEntries(currentEntries, rem.quran_entries, rem.deleted_entry_keys);
+                        currentPlanner = mergePrivatePlanner(currentPlanner, rem.mutqinan_tiwal_planner_v1);
+                        if (Array.isArray(rem.deleted_entry_keys)) rem.deleted_entry_keys.forEach(k => deletedSet.add(String(k)));
+                        clearEntriesFromDeleted(currentEntries, deletedSet);
+                        isApplyingPrivateRemote = true;
+                        origSetItem('quran_entries', JSON.stringify(currentEntries));
+                        origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(currentPlanner));
+                        if (Array.isArray(window.entries)) { window.entries.length = 0; currentEntries.forEach(it => window.entries.push(it)); }
+                        if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
+                        if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
+                        setTimeout(() => { isApplyingPrivateRemote = false; }, 200);
+                    }
+                } catch (_) {}
+            }
+            saveDeletedKeys(deletedSet);
             const revToPush = Math.max(localRev, remoteRev + 1, Date.now());
             localRev = revToPush;
             origSetItem(PRIVATE_REV_KEY, String(localRev));
-
-            await set(ref(db, `users/${privateSyncUid}/state`), {
+            await set(stateRef, {
                 quran_entries: currentEntries,
                 deleted_entry_keys: Array.from(deletedSet),
-                mutqinan_tiwal_planner_v1: safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
+                mutqinan_tiwal_planner_v1: currentPlanner,
                 rev: revToPush,
                 updatedAt: Date.now()
             });
             remoteRev = Math.max(remoteRev, revToPush);
+            lastRemoteSyncAt = Date.now();
             window.__privateSyncLastError = null;
+            updateSyncChipStatus('متزامن ✓ ' + new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }));
         } catch (err) {
             window.__privateSyncLastError = err?.code ? `${err.code}: ${err.message}` : String(err);
+            updateSyncChipStatus('خطأ في الرفع');
             console.warn('Private sync push error:', err);
         } finally {
             privatePushInFlight = false;
-            if (privatePushQueued) {
-                privatePushQueued = false;
-                schedulePrivatePush();
-            }
+            if (privatePushQueued) { privatePushQueued = false; schedulePrivatePush(); }
         }
     }
 
@@ -12741,36 +12795,40 @@ https://114surah.com`;
         privatePushTimer = setTimeout(pushPrivateStateNow, 120);
     }
 
-    function applyPrivateRemoteState(remote) {
-        if (!remote || typeof remote !== 'object') return;
+    function applyPrivateRemoteState(remote, autoPushExtra = true) {
+        if (!remote || typeof remote !== 'object') return null;
         const incomingRev = Number(remote.rev || remote.updatedAt || 0);
-
-        if (privatePushInFlight || privatePushQueued) return;
-        if (Date.now() - lastLocalMutationAt < 600 && incomingRev <= localRev) return;
-
+        if (privatePushInFlight || privatePushQueued) return null;
+        if (Date.now() - lastLocalMutationAt < 400 && incomingRev <= localRev) return null;
         isApplyingPrivateRemote = true;
         try {
             const localEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
-            const mergedEntries = mergePrivateEntries(
-                localEntries,
-                remote.quran_entries,
-                remote.deleted_entry_keys
-            );
+            const remoteArr = Array.isArray(remote.quran_entries) ? remote.quran_entries : [];
+            const remoteKeySet = new Set(remoteArr.flatMap(privateEntryKeys));
+            const mergedEntries = mergePrivateEntries(localEntries, remoteArr, remote.deleted_entry_keys);
+            const localHadExtra = mergedEntries.some(e => {
+                const ks = privateEntryKeys(e);
+                return ks.length && !ks.some(k => remoteKeySet.has(k));
+            });
             const mergedPlanner = mergePrivatePlanner(
                 safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
                 remote.mutqinan_tiwal_planner_v1
             );
-
             remoteRev = Math.max(remoteRev, incomingRev);
             origSetItem('quran_entries', JSON.stringify(mergedEntries));
             origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
-
             if (Array.isArray(window.entries)) {
                 window.entries.length = 0;
                 mergedEntries.forEach(item => window.entries.push(item));
             }
             if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
             if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
+            lastRemoteSyncAt = Date.now();
+            updateSyncChipStatus('متزامن ✓ ' + new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }));
+            if (autoPushExtra && localHadExtra) {
+                setTimeout(() => { if (!isApplyingPrivateRemote) pushPrivateStateNow(true); }, 350);
+            }
+            return { entries: mergedEntries, localHadExtra };
         } finally {
             setTimeout(() => { isApplyingPrivateRemote = false; }, 250);
         }
@@ -12873,17 +12931,23 @@ https://114surah.com`;
         const existing = document.getElementById('privateOwnerSyncChip');
         const allowOwnerChip = localStorage.getItem('mutanafisun_show_owner_chip') === '1';
 
-        if (isSignedIn || !allowOwnerChip) {
-            if (existing) existing.remove();
-            return;
-        }
-
+        if (!allowOwnerChip) { if (existing) existing.remove(); return; }
         const chip = existing || document.createElement('div');
         chip.id = 'privateOwnerSyncChip';
-        chip.style.cssText = 'position:fixed;bottom:62px;left:12px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:6px 10px;font-size:11px;';
-        chip.innerHTML = `<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google</button>`;
-        if (!existing) document.body.appendChild(chip);
-        document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
+        if (isSignedIn) {
+            chip.title = 'متصل بحساب ' + (user.email || OWNER_EMAIL) + ' — اضغط للمزامنة الفورية';
+            chip.style.cssText = 'position:fixed;bottom:62px;left:18px;z-index:9999;background:#020617;border:1.5px solid #10b981;border-radius:999px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 8px rgba(16,185,129,.35);padding:0;';
+            chip.innerHTML = '<span id="privateSyncStatusTxt" style="color:#34d399;font-size:13px;font-weight:900;line-height:1;">✓</span>';
+            if (!existing) document.body.appendChild(chip);
+            chip.onclick = () => { if (typeof window.pullAndMergePrivateState === 'function') window.pullAndMergePrivateState(true); };
+        } else {
+            chip.title = '';
+            chip.onclick = null;
+            chip.style.cssText = 'position:fixed;bottom:62px;left:12px;z-index:9999;background:#020617;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:5px 8px;font-size:11px;display:flex;align-items:center;box-shadow:0 4px 12px rgba(0,0,0,.45);';
+            chip.innerHTML = '<button id="privateGoogleLoginBtn" style="background:#059669;color:#fff;border:none;border-radius:6px;padding:4px 9px;font-weight:700;cursor:pointer;">دخول Google</button>';
+            if (!existing) document.body.appendChild(chip);
+            document.getElementById('privateGoogleLoginBtn').onclick = signInPrivateGoogle;
+        }
     }
 
     getRedirectResult(privateAuth).catch(() => {});
@@ -12918,11 +12982,11 @@ https://114surah.com`;
         }
     });
 
-    window.addEventListener('online', () => { if (privateSyncUid) schedulePrivatePush(); });
-    window.addEventListener('pagehide', () => { if (privateSyncUid) pushPrivateStateNow(); });
+    window.addEventListener('online', () => { if (privateSyncUid) pullAndMergePrivateState(true); });
+    window.addEventListener('pagehide', () => { if (privateSyncUid && lastLocalMutationAt > lastRemoteSyncAt) pushPrivateStateNow(false); });
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible' && privateSyncUid && Date.now() - lastLocalMutationAt > 1800) {
-            pushPrivateStateNow();
+        if (document.visibilityState === 'visible' && privateSyncUid) {
+            pullAndMergePrivateState(true);
         }
     });
 </script>
