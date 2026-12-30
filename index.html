@@ -11838,6 +11838,7 @@ initApp();
       }
       if (nearPeak) {
         heartScale = 1.38;
+        if (typeof window.__ecgPlayPeakBeep === 'function') window.__ecgPlayPeakBeep(seen);
       } else if (flatStreak >= 2) {
         isFlatAlert = true;
         var blink = Math.floor(Date.now() / 360) % 2 === 0;
@@ -37681,6 +37682,119 @@ window.__fmtTaskDateTime = function (ts) {
 
   wrapRenderCharts();
   window.addEventListener('load', wrapRenderCharts);
+})();
+</script>
+<script id="ecg-live-sound-v66">
+/* === ECG-LIVE-SOUND-V66 === */
+(function () {
+  var KEY = 'mutqinan_ecg_sound_v1';
+  var _ctx = null;
+  var _lastSeen = -1;
+  var _lastBeepAt = 0;
+
+  function isEnabled() {
+    try { return localStorage.getItem(KEY) !== 'off'; } catch (_) { return true; }
+  }
+
+  function setEnabled(val) {
+    try { localStorage.setItem(KEY, val ? 'on' : 'off'); } catch (_) {}
+    syncButtons();
+  }
+
+  function ensureAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!_ctx) _ctx = new AC();
+    if (_ctx.state === 'suspended') {
+      _ctx.resume().catch(function () {});
+    }
+    return _ctx;
+  }
+
+  function syncButtons() {
+    var on = isEnabled();
+    ['seEcgSoundBtn', 'seEcgSoundBtnModal'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (!b) return;
+      b.textContent = on ? '🔊 صوت' : '🔇 كتم';
+      b.title = on ? 'كتم صوت النبض' : 'تشغيل صوت النبض';
+      b.style.background = on ? 'rgba(6,95,70,0.85)' : 'rgba(30,41,59,0.85)';
+      b.style.color = on ? '#a7f3d0' : '#94a3b8';
+      b.style.borderColor = on ? 'rgba(52,211,153,0.6)' : 'rgba(100,116,139,0.45)';
+    });
+  }
+
+  window.__toggleEcgSound = function () {
+    var next = !isEnabled();
+    setEnabled(next);
+    if (next) {
+      ensureAudio();
+      _lastSeen = -999;
+      _lastBeepAt = 0;
+      window.__ecgPlayPeakBeep(-1);
+    }
+  };
+
+  window.__ecgPlayPeakBeep = function (peakIdx) {
+    if (!isEnabled()) return;
+    if ((window._futurChartView || 'ecg') !== 'ecg') return;
+    var now = Date.now();
+    if (peakIdx === _lastSeen && peakIdx >= 0) return;
+    if (now - _lastBeepAt < 220) return;
+
+    var ctx = ensureAudio();
+    if (!ctx || ctx.state !== 'running') return;
+
+    _lastSeen = peakIdx;
+    _lastBeepAt = now;
+
+    try {
+      var t0 = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(860, t0);
+
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.04, t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.06);
+    } catch (_) {}
+  };
+
+  function injectBtnAfter(labelId, btnId) {
+    if (document.getElementById(btnId)) return;
+    var lbl = document.getElementById(labelId);
+    var liveBtn = lbl && lbl.closest ? lbl.closest('button') : null;
+    if (!liveBtn || !liveBtn.parentNode) return;
+    var btn = document.createElement('button');
+    btn.id = btnId;
+    btn.type = 'button';
+    btn.onclick = window.__toggleEcgSound;
+    btn.style.cssText = 'padding:3px 9px;border-radius:8px;border:1px solid;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;line-height:1.4;';
+    liveBtn.parentNode.insertBefore(btn, liveBtn.nextSibling);
+    syncButtons();
+  }
+
+  // فك قفل الصوت مع أول لمسة أو ضغطة على الصفحة (سياسة المتصفح)
+  ['pointerdown', 'keydown'].forEach(function (evName) {
+    document.addEventListener(evName, function unlock() {
+      if (isEnabled()) ensureAudio();
+    }, { passive: true, once: true });
+  });
+
+  function mount() {
+    injectBtnAfter('futurLivePulseLabel', 'seEcgSoundBtn');
+    injectBtnAfter('futurModalLiveLabel', 'seEcgSoundBtnModal');
+    syncButtons();
+  }
+
+  mount();
+  setInterval(mount, 1500);
 })();
 </script>
 </body>
