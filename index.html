@@ -9336,8 +9336,7 @@ window.setSalawatChartRange = function setSalawatChartRange(range) {
     localStorage.setItem('muntanafisun_salawat_range', window.salawatChartRange);
     window.syncSalawatRangeButtons();
     if (typeof renderCharts === 'function') {
-        window.__seAnimOnlyChartId = 'salawatChart';
-        try { renderCharts(); } finally { window.__seAnimOnlyChartId = ''; }
+        renderCharts();
     }
 };
 
@@ -37640,71 +37639,48 @@ window.__fmtTaskDateTime = function (ts) {
   window.addEventListener('load', installChartGuard);
 })();
 </script>
-<script id="charts-smooth-all-v66">
-/* === CHARTS-SMOOTH-ALL-V66 === */
+
+<script id="charts-keep-smooth-anim-v66">
+/* === CHARTS-KEEP-SMOOTH-ANIM-V66 === */
 (function () {
-  var MAP = [
-    ['setSalawatChartRange', 'salawatChart'],
-    ['setHifzChartRange', 'hifzChart'],
-    ['setMurajaahChartRange', 'murajaahChart'],
-    ['setQiraahChartRange', 'qiraahChart']
-  ];
+  var _skipUntil = 0;
 
-  function wrapSetters() {
-    MAP.forEach(function (pair) {
-      var fnName = pair[0], chartId = pair[1];
-      var orig = window[fnName];
-      if (typeof orig !== 'function' || orig.__seSmoothWrapped) return;
-      var wrapped = function () {
-        window.__seAnimOnlyChartId = chartId;
-        window.__seSuppressAllChartAnimUntil = Date.now() + 1500;
-        try {
-          return orig.apply(this, arguments);
-        } finally {
-          window.__seAnimOnlyChartId = '';
-        }
-      };
-      wrapped.__seSmoothWrapped = true;
-      window[fnName] = wrapped;
-    });
+  // نمنع فقط إعادة البناء الثانية المكررة خلال 900ms بعد أول رسمة
+  // عشان تكمل الحركة السلسة من أولها لآخرها بدون تقطيع!
+  function wrapRenderCharts() {
+    if (typeof window.renderCharts !== 'function' || window.renderCharts.__seDebouncedV66) return;
+    var origRender = window.renderCharts;
+    var wrapped = function () {
+      var now = Date.now();
+      if (now < _skipUntil && window.__seAllowForceChartRender !== true) {
+        return;
+      }
+      _skipUntil = now + 900;
+      return origRender.apply(this, arguments);
+    };
+    wrapped.__seDebouncedV66 = true;
+    window.renderCharts = wrapped;
   }
 
-  function upgradeChartGuard() {
-    if (typeof window.Chart !== 'function' || window.Chart.__seSmoothV66) return;
-    var OrigChart = window.Chart;
-    function SmoothChart(ctx, cfg) {
+  // عند تغيير إعداد أي شارت نسمح برسمة جديدة وحدة فوراً بحركتها السلسة الكاملة
+  ['setSalawatChartRange', 'setHifzChartRange', 'setMurajaahChartRange', 'setQiraahChartRange'].forEach(function (fnName) {
+    var orig = window[fnName];
+    if (typeof orig !== 'function' || orig.__seForceFirstV66) return;
+    var w = function () {
+      window.__seAllowForceChartRender = true;
+      _skipUntil = 0;
       try {
-        var cid = ctx && ctx.canvas ? ctx.canvas.id : (ctx && ctx.id ? ctx.id : '');
-        var onlyId = window.__seAnimOnlyChartId;
-        var suppressUntil = window.__seSuppressAllChartAnimUntil || 0;
-        var isMain = (cid === 'salawatChart' || cid === 'hifzChart' || cid === 'murajaahChart' || cid === 'qiraahChart');
+        return orig.apply(this, arguments);
+      } finally {
+        window.__seAllowForceChartRender = false;
+      }
+    };
+    w.__seForceFirstV66 = true;
+    window[fnName] = w;
+  });
 
-        if (isMain && cfg && typeof cfg === 'object') {
-          var noAnim = false;
-          if (onlyId) {
-            noAnim = (cid !== onlyId);
-          } else if (Date.now() < suppressUntil) {
-            // إعادة رسم الخلفية من renderAll() بعد تغيير الفلتر — بدون أنيميشن أو تقطيع!
-            noAnim = true;
-          }
-          if (noAnim) {
-            cfg = Object.assign({}, cfg, {
-              options: Object.assign({}, cfg.options, { animation: false })
-            });
-          }
-        }
-      } catch (_) {}
-      return new OrigChart(ctx, cfg);
-    }
-    Object.keys(OrigChart).forEach(function (k) { SmoothChart[k] = OrigChart[k]; });
-    SmoothChart.prototype = OrigChart.prototype;
-    SmoothChart.__seSmoothV66 = true;
-    window.Chart = SmoothChart;
-  }
-
-  wrapSetters();
-  upgradeChartGuard();
-  window.addEventListener('load', function () { wrapSetters(); upgradeChartGuard(); });
+  wrapRenderCharts();
+  window.addEventListener('load', wrapRenderCharts);
 })();
 </script>
 </body>
