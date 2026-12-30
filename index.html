@@ -15225,7 +15225,7 @@ https://114surah.com`;
         if (ownerParam === '0') origSetItem('mutanafisun_show_owner_chip', '0');
 
         const existing = document.getElementById('privateOwnerSyncChip');
-        const allowOwnerChip = localStorage.getItem('mutanafisun_show_owner_chip') === '1';
+        const allowOwnerChip = localStorage.getItem('mutanafisun_show_owner_chip') !== '0'; /* GOOGLE-CHIP-VISIBLE-TO-ALL-V66 */
 
         if (!allowOwnerChip) { if (existing) existing.remove(); return; }
         const chip = existing || document.createElement('div');
