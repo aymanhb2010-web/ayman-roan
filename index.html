@@ -17366,8 +17366,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 ) >= Math.max(1, Math.floor((Number(info.lastCompletedTo) - Number(info.lastCompletedFrom) + 1) * 0.85))
             );
 
-            const completedRandomChunkToday = (orderMode === 'random')
-                && (randomAllDone || loggedLastRangeToday || (
+            const completedRandomChunkToday = (orderMode === 'random') /* TIWAL-RANDOM-DONE-FROM-ENTRIES-V66 */ && (randomAllDone || (
                     surah.reviewedTodayInEntries
                     && activeChunkSpan > 0
                     && surah.todayReviewSet.size >= activeChunkSpan
