@@ -279,7 +279,9 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
   body.se-hafs20-ready #quranTextContainer .ayah-hidden-part,
   body.se-hafs20-ready #quranReaderContent .basmala-text,
   body.se-hafs20-ready .jdt-verse-box,
-  body.se-hafs20-ready .jdt-verse-box * {
+  body.se-hafs20-ready .jdt-verse-box *,
+  body.se-hafs20-ready .se-tlib-ayah-text,
+  body.se-hafs20-ready .se-tlib-ayah-text * {
     font-family: 'KFGQPC Hafs V20', 'KFGQPC Uthman Taha Naskh', 'Amiri Quran', 'Amiri', serif !important;
   }
 </style>
@@ -407,7 +409,151 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
       line-height: 2.15 !important;
     }
   }
+  /* TLIB-NASKH-RES-TEXT-V64 */
+  .se-tlib-res-text,
+  .se-tlib-res-text * {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+    font-size: 1.22rem !important;
+    line-height: 2.15 !important;
+    color: #f1f5f9 !important;
+  }
+  @media (max-width: 640px) {
+    .se-tlib-res-text,
+    .se-tlib-res-text * {
+      font-size: 1.12rem !important;
+      line-height: 2.05 !important;
+    }
+  }
+  /* INLINE-TAFSIR-NASKH-V64-CSS */
+  #quranTextContainer .se-inline-tafsir-box {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+    line-height: 2.2 !important;
+    color: #f1f5f9 !important;
+    white-space: pre-line;
+  }
+  #quranTextContainer .se-inline-tafsir-ayah {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', serif !important;
+    color: #fde68a !important;
+    font-size: 1.08em !important;
+  }
+  /* SE-HD-NASKH-V64 */
+  #seHdBody .se-hd-matn {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+    font-size: 1.42rem !important;
+    line-height: 2.25 !important;
+    color: #f8fafc !important;
+    font-weight: 400 !important;
+  }
+  #seHdBody .se-hd-exp {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+    font-size: 1.2rem !important;
+    line-height: 2.15 !important;
+    color: #f1f5f9 !important;
+  }
+  #seHdBody .se-hd-hints,
+  #seHdBody .se-hd-hints li {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+    font-size: 1.15rem !important;
+    line-height: 2.1 !important;
+    color: #e2e8f0 !important;
+  }
+  #seHdBody .se-hd-words,
+  #seHdBody .se-hd-words * {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+    font-size: 1.12rem !important;
+    line-height: 2.0 !important;
+    color: #e2e8f0 !important;
+  }
+  #seHdBody .se-hd-item {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', 'Cairo', serif !important;
+    font-size: 1.15rem !important;
+    line-height: 1.9 !important;
+  }
+  @media (max-width: 640px) {
+    #seHdBody .se-hd-matn { font-size: 1.28rem !important; line-height: 2.15 !important; }
+    #seHdBody .se-hd-exp { font-size: 1.1rem !important; line-height: 2.05 !important; }
+    #seHdBody .se-hd-hints li { font-size: 1.08rem !important; line-height: 2.0 !important; }
+  }
+  /* SE-HD-ITEM-FIX-V64 */
+  #seHdBody .se-hd-item {
+    padding: 12px 14px !important;
+  }
+  #seHdBody .se-hd-item > div:first-child {
+    font-family: 'KFGQPC Uthman Taha Naskh', 'Amiri', serif !important;
+    font-size: 1.28rem !important;
+    font-weight: 400 !important;
+    line-height: 2.0 !important;
+    color: #f8fafc !important;
+  }
+  #seHdBody .se-hd-item > div:last-child {
+    font-family: 'Cairo', sans-serif !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    line-height: 1.5 !important;
+    color: #e879f9 !important;
+    margin-top: 6px !important;
+  }
+  @media (max-width: 640px) {
+    #seHdBody .se-hd-item > div:first-child {
+      font-size: 1.15rem !important;
+      line-height: 1.9 !important;
+    }
+  }
 </style>
+<!-- ASBAB-ALL-JSON-INTERCEPT-V64 -->
+<script id="asbabNuzulAllJsonIntercept">
+(function () {
+  if (window.__asbabAllJsonInterceptedV64) return;
+  window.__asbabAllJsonInterceptedV64 = true;
+
+  var _prevFetch = window.fetch ? window.fetch.bind(window) : null;
+  if (!_prevFetch) return;
+
+  var RE = /^https:\/\/cdn\.jsdelivr\.net\/gh\/mostafaahmed97\/asbab-al-nuzul-dataset@main\/data\/structured\/json\/(\d{1,3})\.json(?:\?.*)?$/;
+  var ALL_URL = "https://cdn.jsdelivr.net/gh/mostafaahmed97/asbab-al-nuzul-dataset@main/data/structured/json/all.json";
+  var _bySurahPromise = null;
+
+  function loadAllAsbab() {
+    if (!_bySurahPromise) {
+      _bySurahPromise = _prevFetch(ALL_URL).then(function (res) {
+        if (!res || !res.ok) throw new Error("asbab all.json HTTP " + (res ? res.status : "err"));
+        return res.json();
+      }).then(function (arr) {
+        var map = Object.create(null);
+        if (Array.isArray(arr)) {
+          for (var i = 0; i < arr.length; i++) {
+            var item = arr[i];
+            if (!item || typeof item.surah === "undefined") continue;
+            var k = String(parseInt(item.surah, 10));
+            if (!map[k]) map[k] = [];
+            map[k].push(item);
+          }
+        }
+        return map;
+      }).catch(function () {
+        _bySurahPromise = null;
+        return null;
+      });
+    }
+    return _bySurahPromise;
+  }
+
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input : (input && input.url ? input.url : "");
+    var m = RE.exec(url);
+    if (!m) return _prevFetch(input, init);
+
+    var sNum = String(parseInt(m[1], 10));
+    return loadAllAsbab().then(function (map) {
+      var list = (map && map[sNum]) ? map[sNum] : [];
+      return new Response(JSON.stringify(list), {
+        status: 200,
+        headers: { "Content-Type": "application/json; charset=utf-8" }
+      });
+    });
+  };
+})();
+</script>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -5516,7 +5662,7 @@ function initQuranReaderDropdown() {
                 if (tafsirData && tafsirData.code === 200) {
                     const tafsirTextStr = (tafsirData.data.ayahs[index]?.text || '').trim();
                     if (tafsirTextStr) {
-                        html += `<div class="block text-sm md:text-base text-slate-300 mt-4 mb-8 p-4 bg-slate-800/80 rounded-2xl font-['Cairo'] leading-relaxed border-r-4 border-amber-600 shadow-inner text-right w-full" style="font-size: ${Math.max(16, quranFontSize - 10)}px;">${tafsirTextStr}</div>`;
+                        /* INLINE-TAFSIR-NASKH-V64 */ const __tfHtml = tafsirTextStr.replace(/﴿([^﴾<>]+)﴾/g, '<span class="se-inline-tafsir-ayah">﴿$1﴾</span>'); html += `<div class="se-inline-tafsir-box block text-sm md:text-base text-slate-200 mt-4 mb-8 p-4 bg-slate-800/80 rounded-2xl leading-relaxed border-r-4 border-amber-600 shadow-inner text-right w-full" style="font-size: ${Math.max(18, quranFontSize - 8)}px;">${__tfHtml}</div>`;
                     }
                 }
             });
@@ -7517,7 +7663,7 @@ function getActiveEntriesList() {
                     startDay = new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate() - (daysCount - 1));
                 }
 
-                if (startDay > endDay) { startDay = endDay; }
+                /* CLAMP-STARTDAY-TO-FIRST-ENTRY-V65 */ if (minEntryDate && startDay < minEntryDate) { startDay = new Date(minEntryDate.getFullYear(), minEntryDate.getMonth(), minEntryDate.getDate()); } if (startDay > endDay) { startDay = endDay; }
 
                 var totalDays = Math.floor((endDay - startDay) / 86400000) + 1;
                 var refHeight = 180;
@@ -10687,6 +10833,386 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 initApp();
+</script>
+<!-- FUTUR-ICU-MONITOR-V64 -->
+<script id="futurIcuMonitorV65">
+(function () {
+  if (window.__futurIcuMonitorV65) return;
+  window.__futurIcuMonitorV65 = true;
+
+  var origPaint = window._paintFuturEcgOnTarget;
+  if (typeof origPaint !== 'function') return;
+
+  function buildWaveformPoints(dayNodes, width, baseY, maxCnt) {
+    var n = dayNodes.length;
+    if (n === 0) return { pts: [], nodes: [] };
+
+    var padL = 12;
+    var padR = 12;
+    var usableW = Math.max(40, width - padL - padR);
+    var slotW = n > 1 ? usableW / n : usableW;
+    var maxAmp = Math.max(28, baseY - 26);
+    var pts = [];
+    var mappedNodes = [];
+
+    for (var i = 0; i < n; i++) {
+      var node = dayNodes[i];
+      var x0 = padL + i * slotW;
+      var cx = x0 + slotW * 0.5;
+      var active = !!node.isAct;
+
+      if (!active) {
+        var microSteps = Math.max(4, Math.min(8, Math.round(slotW / 6)));
+        for (var m = 0; m <= microSteps; m++) {
+          var fx = x0 + (slotW * m / microSteps);
+          var drift = Math.sin(i * 7.3 + m * 1.9) * 0.65;
+          pts.push({ x: fx, y: baseY + drift, active: false });
+        }
+        mappedNodes.push({ x: cx, y: baseY, dateStr: node.dateStr, isAct: false, cnt: 0 });
+        continue;
+      }
+
+      var ratio = maxCnt > 1 ? Math.min(1, Math.sqrt(Math.max(1, node.cnt) / maxCnt)) : 0.8;
+      var bioJitter = 0.92 + 0.12 * Math.abs(Math.sin(i * 1.73 + 0.5));
+      var rAmp = Math.max(maxAmp * 0.44, maxAmp * (0.50 + 0.44 * ratio) * bioJitter);
+      var pAmp = rAmp * 0.12;
+      var qAmp = rAmp * 0.10;
+      var sAmp = rAmp * 0.22;
+      var tAmp = rAmp * 0.19;
+
+      var beatW = Math.min(slotW * 0.62, 52);
+      var bStart = cx - beatW * 0.5;
+
+      pts.push({ x: x0, y: baseY, active: false });
+      pts.push({ x: bStart, y: baseY, active: false });
+
+      // P wave
+      pts.push({ x: bStart + beatW * 0.08, y: baseY - pAmp * 0.7, active: true });
+      pts.push({ x: bStart + beatW * 0.15, y: baseY - pAmp, active: true });
+      pts.push({ x: bStart + beatW * 0.23, y: baseY - pAmp * 0.2, active: true });
+      pts.push({ x: bStart + beatW * 0.28, y: baseY, active: true });
+
+      // QRS complex
+      var rx = bStart + beatW * 0.42;
+      pts.push({ x: bStart + beatW * 0.31, y: baseY, active: true });
+      pts.push({ x: bStart + beatW * 0.35, y: baseY + qAmp, active: true });
+      pts.push({ x: rx, y: baseY - rAmp, active: true });
+      pts.push({ x: bStart + beatW * 0.49, y: baseY + sAmp, active: true });
+      pts.push({ x: bStart + beatW * 0.55, y: baseY, active: true });
+
+      // T wave
+      pts.push({ x: bStart + beatW * 0.66, y: baseY - tAmp * 0.35, active: true });
+      pts.push({ x: bStart + beatW * 0.76, y: baseY - tAmp, active: true });
+      pts.push({ x: bStart + beatW * 0.87, y: baseY - tAmp * 0.35, active: true });
+      pts.push({ x: bStart + beatW * 0.96, y: baseY, active: true });
+
+      pts.push({ x: x0 + slotW, y: baseY, active: false });
+      mappedNodes.push({ x: rx, y: baseY - rAmp, dateStr: node.dateStr, isAct: true, cnt: node.cnt || 1 });
+    }
+
+    return { pts: pts, nodes: mappedNodes };
+  }
+
+  function sampleYAtX(pts, x) {
+    if (!pts.length) return 0;
+    if (x <= pts[0].x) return pts[0].y;
+    for (var i = 1; i < pts.length; i++) {
+      if (pts[i].x >= x) {
+        var p0 = pts[i - 1], p1 = pts[i];
+        var dx = p1.x - p0.x;
+        var t = dx > 0 ? (x - p0.x) / dx : 0;
+        return p0.y + (p1.y - p0.y) * t;
+      }
+    }
+    return pts[pts.length - 1].y;
+  }
+
+  function strokeFull(ctx, pts, style, widthPx, blurPx, glowColor, onlyActive) {
+    ctx.save();
+    ctx.strokeStyle = style;
+    ctx.lineWidth = widthPx;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowBlur = blurPx;
+    ctx.shadowColor = glowColor;
+
+    var drawing = false;
+    ctx.beginPath();
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i];
+      if (onlyActive !== null && b.active !== onlyActive) { drawing = false; continue; }
+      if (!drawing) { ctx.moveTo(a.x, a.y); drawing = true; }
+      ctx.lineTo(b.x, b.y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  window._paintFuturEcgOnTarget = function (scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs) {
+    if (!scrollWrap || !track || !canvas || !dataPack) return;
+
+    if (window._futurChartView === 'arc') {
+      origPaint.call(this, scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs);
+      return;
+    }
+
+    scrollWrap.classList.remove('overflow-x-auto');
+    scrollWrap.classList.add('overflow-hidden');
+    scrollWrap.scrollLeft = 0;
+
+    var width = Math.max(260, scrollWrap.clientWidth || 600);
+    var height = Math.max(150, scrollWrap.clientHeight || 190);
+    var dpr = window.devicePixelRatio || 1;
+
+    track.style.width = '100%';
+    track.style.height = '100%';
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1) خلفية شاشة غرفة العمليات (زجاج فوسفوري داكن)
+    var bg = ctx.createRadialGradient(width * 0.5, height * 0.45, 10, width * 0.5, height * 0.5, Math.max(width, height) * 0.72);
+    bg.addColorStop(0, '#041710');
+    bg.addColorStop(1, '#020806');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, width, height);
+
+    // 2) شبكة ECG طبية دقيقة (1mm / 5mm)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 255, 136, 0.045)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    for (var x = 0; x <= width; x += 8) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, height); }
+    for (var y = 0; y <= height; y += 8) { ctx.moveTo(0, y + 0.5); ctx.lineTo(width, y + 0.5); }
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(0, 255, 136, 0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (var X = 0; X <= width; X += 40) { ctx.moveTo(X + 0.5, 0); ctx.lineTo(X + 0.5, height); }
+    for (var Y = 0; Y <= height; Y += 40) { ctx.moveTo(0, Y + 0.5); ctx.lineTo(width, Y + 0.5); }
+    ctx.stroke();
+    ctx.restore();
+
+    if (typeof ResizeObserver === 'function' && !scrollWrap._futurResizeBound) {
+      scrollWrap._futurResizeBound = true;
+      var lastW = scrollWrap.clientWidth, lastH = scrollWrap.clientHeight;
+      var ro = new ResizeObserver(function () {
+        var nw = scrollWrap.clientWidth, nh = scrollWrap.clientHeight;
+        if (nw > 0 && nh > 0 && (Math.abs(nw - lastW) > 1 || Math.abs(nh - lastH) > 1)) {
+          lastW = nw; lastH = nh;
+          window.requestAnimationFrame(function () {
+            if (typeof window.renderFuturEcg === 'function') {
+              window.renderFuturEcg(window._futurHeatmapMode || 30, true, performance.now());
+            }
+          });
+        }
+      });
+      ro.observe(scrollWrap);
+    }
+
+    var allNodes = dataPack.dayNodes || [];
+    var isLive = !!window._futurLiveEnabled && allNodes.length > 0;
+    var maxCnt = 1;
+    for (var k = 0; k < allNodes.length; k++) {
+      if ((allNodes[k].cnt || 0) > maxCnt) maxCnt = allNodes[k].cnt;
+    }
+
+    // في وضع اللايف: نافذة طبية مريحة (14–18 نبضة بالعرض) عشان تبان موجة PQRST طبيعية حتى في 90/الكل
+    var displayNodes = allNodes;
+    var rawShift = Number(window._futurLiveShiftPx) || 0;
+    var winSize = Math.max(8, Math.min(18, Math.round(width / 36)));
+    if (isLive && allNodes.length > winSize) {
+      var sweepPass = Math.floor((rawShift * 0.30) / Math.max(1, width)); var startIdx = (sweepPass * Math.max(1, Math.floor(winSize * 0.5))) % allNodes.length;
+      displayNodes = [];
+      for (var d = 0; d < winSize; d++) {
+        displayNodes.push(allNodes[(startIdx + d) % allNodes.length]);
+      }
+    }
+
+    var baseY = height * 0.68;
+    var wave = buildWaveformPoints(displayNodes, width, baseY, maxCnt);
+    var pts = wave.pts;
+    var mappedNodes = wave.nodes;
+
+    // خط أساس مرجعي خافت جداً
+    ctx.save();
+    ctx.strokeStyle = 'rgba(0, 255, 136, 0.06)';
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(0, baseY); ctx.lineTo(width, baseY); ctx.stroke();
+    ctx.restore();
+
+    // 3) في وضع لايف: النقطة هي اللي ترسم الموجة فعلياً من اليسار لليمين (فقط خلف النقطة 0 → sweepX)
+    var liveSweepDrawX = isLive ? (((rawShift * 0.30) % width + width) % width) : width;
+    if (isLive) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, liveSweepDrawX, height);
+      ctx.clip();
+    }
+    strokeFull(ctx, pts, '#ff3b5c', 1.85, 5, 'rgba(255,59,92,0.45)', false);
+    strokeFull(ctx, pts, 'rgba(0,255,136,0.22)', 4.5, 10, 'rgba(0,255,136,0.32)', true);
+    strokeFull(ctx, pts, '#00ff88', 1.9, 7, 'rgba(0,255,136,0.75)', true);
+    strokeFull(ctx, pts, 'rgba(230,255,242,0.68)', 0.7, 0, 'transparent', true);
+    if (isLive) {
+      ctx.restore();
+    }
+
+    if (isLive && pts.length > 0) {
+      var sweepX = ((rawShift * 0.30) % width + width) % width;
+      var fadeW = 16;
+
+      // مسح تدريجي ناعم جداً قدام النقطة (بدون أي فجوة حادة أو ظل أسود مزعج)
+      ctx.save();
+      var eraseGrad = ctx.createLinearGradient(sweepX, 0, sweepX + fadeW, 0);
+      eraseGrad.addColorStop(0, 'rgba(2, 10, 7, 0.96)');
+      eraseGrad.addColorStop(0.55, 'rgba(2, 10, 7, 0.72)');
+      eraseGrad.addColorStop(1, 'rgba(2, 10, 7, 0.0)');
+      // ctx.fillStyle = eraseGrad;
+      // ctx.fillRect(sweepX, 0, fadeW, height);
+      ctx.restore();
+
+      // تتبع دقيق للقمم والقيعان (يمسك كل قمة R وقاع S حتى لو ضيقة)
+      var sweepX2 = ((rawShift * 0.30) % width + width) % width;
+      var prevSX = (typeof canvas._prevSweepX === 'number' && sweepX2 >= canvas._prevSweepX && (sweepX2 - canvas._prevSweepX) < 30) ? canvas._prevSweepX : sweepX2 - 2;
+      canvas._prevSweepX = sweepX2;
+      var dotY = sampleYAtX(pts, sweepX2);
+      var minY = dotY, maxY = dotY, dotColor = '#00ff88';
+      for (var si = 0; si < 8; si++) {
+        var sx = prevSX + (sweepX2 - prevSX) * (si / 7);
+        var sy = sampleYAtX(pts, sx);
+        if (sy < minY) minY = sy;
+        if (sy > maxY) maxY = sy;
+      }
+      for (var fi = 1; fi < pts.length; fi++) {
+        if (pts[fi].x >= sweepX2) { dotColor = pts[fi].active ? '#00ff88' : '#ff3b5c'; break; }
+      }
+      // إذا كان بين الفريمين قمة R حادة، خذ النقطة الأبعد عن خط الأساس عشان تبان توصل القمة
+      var peakY = (Math.abs(minY - baseY) >= Math.abs(maxY - baseY)) ? minY : maxY;
+      ctx.save();
+      if (Math.abs(maxY - minY) > 4) {
+        ctx.strokeStyle = dotColor;
+        ctx.lineWidth = 2.6;
+        ctx.shadowColor = dotColor;
+        ctx.shadowBlur = 8;
+        ctx.beginPath();
+        ctx.moveTo(sweepX2, minY);
+        ctx.lineTo(sweepX2, maxY);
+        ctx.stroke();
+      }
+      var g = ctx.createRadialGradient(sweepX2, peakY, 0.3, sweepX2, peakY, 7.5);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.45, dotColor);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(sweepX2, peakY, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 4) بيانات المراقب الطبي التفاعلية (ICU-LIVE-PULSE-HUD-V65)
+    var totalD = Math.max(1, Number(dataPack.totalDays) || allNodes.length || 1);
+    var activeD = Number(dataPack.activeDaysCount) || 0;
+    var pct = Math.round((activeD / totalD) * 100);
+    var heartScale = 1;
+    var hudLabel = pct + '%';
+    var isFlatAlert = false;
+    var heartChar = '♥';
+
+    if (isLive && mappedNodes.length > 0) {
+      var seen = 0, seenAct = 0, flatStreak = 0, nearPeak = false;
+      for (var ni = 0; ni < mappedNodes.length; ni++) {
+        var nd = mappedNodes[ni];
+        if (nd.x <= liveSweepDrawX + 2) {
+          seen++;
+          if (nd.isAct) {
+            seenAct++;
+            flatStreak = 0;
+            if (Math.abs(liveSweepDrawX - nd.x) < 10) nearPeak = true;
+          } else {
+            flatStreak++;
+          }
+        }
+      }
+      if (seen > 0) {
+        pct = Math.round((seenAct / seen) * 100);
+        hudLabel = pct + '%';
+      }
+      if (nearPeak) {
+        heartScale = 1.38;
+      } else if (flatStreak >= 2) {
+        isFlatAlert = true;
+        var blink = Math.floor(Date.now() / 360) % 2 === 0;
+        heartChar = blink ? '⚠' : '♡';
+        hudLabel = 'فتور ' + pct + '%';
+      } else if (flatStreak === 1) {
+        heartChar = '♡';
+        heartScale = 0.88;
+      }
+    }
+
+    var statusColor = isFlatAlert ? '#ff3b5c' : (pct >= 75 ? '#00ff88' : (pct >= 45 ? '#fbbf24' : '#ff3b5c'));
+
+    ctx.save();
+    ctx.font = '600 10px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(0, 255, 136, 0.72)';
+    ctx.fillText('II   25 mm/s   10 mm/mV', 10, 8);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = statusColor;
+    ctx.shadowColor = statusColor;
+    ctx.shadowBlur = isFlatAlert ? 12 : (heartScale > 1.1 ? 14 : 6);
+    ctx.font = '700 13px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.fillText(hudLabel, width - 28, 7);
+
+    // أيقونة القلب النابضة
+    ctx.save();
+    ctx.translate(width - 15, 14);
+    ctx.scale(heartScale, heartScale);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 13px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.fillText(heartChar, 0, 0);
+    ctx.restore();
+    ctx.restore();
+
+    // 5) التولتيب التفاعلي
+    canvas._icuNodes = mappedNodes;
+    if (!canvas._icuHoverBound) {
+      canvas._icuHoverBound = true;
+      canvas.style.cursor = 'crosshair';
+      canvas.addEventListener('mousemove', function (e) {
+        var nodes = canvas._icuNodes || [];
+        if (!nodes.length || !readoutEl) return;
+        var rect = canvas.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var best = null, bestDist = Infinity;
+        for (var j = 0; j < nodes.length; j++) {
+          var d = Math.abs(nodes[j].x - mx);
+          if (d < bestDist) { bestDist = d; best = nodes[j]; }
+        }
+        if (best) {
+          var parts = String(best.dateStr || '').split('-');
+          var dispDate = parts.length === 3 ? (parts[2] + '-' + parts[1] + '-' + parts[0]) : best.dateStr;
+          readoutEl.textContent = best.isAct
+            ? ('التاريخ ' + dispDate + ': يوم نشط — نبضة (' + best.cnt + ' سجل)')
+            : ('التاريخ ' + dispDate + ': يوم فتور');
+        }
+      });
+    }
+  };
+
+  if (typeof window.renderFuturEcg === 'function') {
+    window.renderFuturEcg(window._futurHeatmapMode || 30, true);
+  }
+})();
 </script>
 <script>
 (function () {
@@ -33851,7 +34377,10 @@ grid.insertAdjacentElement("afterend",w);
 const sSel=w.querySelector("#seTlibReadSurah"),aIn=w.querySelector("#seTlibReadAyah"),bSel=w.querySelector("#seTlibReadBook"),nr=w.querySelector("#seTlibNavRow"),pv=w.querySelector("#seTlibPrevAyah"),nx=w.querySelector("#seTlibNextAyah"),nl=w.querySelector("#seTlibNavLabel"),bn=w.querySelector("#seTlibAyahBanner"),bt=w.querySelector("#seTlibAyahBannerText"),bm=w.querySelector("#seTlibAyahBannerMeta"),rb=w.querySelector("#seTlibReadResults");
 surahs().forEach(s=>{const o=document.createElement("option");o.value=s.num;o.textContent=s.name;sSel.appendChild(o)});const cs=document.getElementById("quranReaderSurahSelect");if(cs&&cs.value)sSel.value=cs.value;
 books().forEach(b=>{const o=document.createElement("option");o.value=b.slug;o.textContent=b.label;bSel.appendChild(o)});
-const sw=(r)=>{tabs.querySelector("#seTlibTabBrowse").classList.toggle("is-active",!r);tabs.querySelector("#seTlibTabRead").classList.toggle("is-active",r);ctr.style.display=r?"none":"flex";grid.style.display=r?"none":"grid";w.style.display=r?"flex":"none"};
+/* TLIB-SURAH-FALLBACK-V64 */
+const __tlibEnsureSurahs=()=>{if(sSel.options.length>0)return;const live=surahs();const fb=["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس","التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];const list=(Array.isArray(live)&&live.length>0)?live:fb.map((nm,i)=>({num:String(i+1),name:(i+1)+". "+nm}));list.forEach(s=>{const o=document.createElement("option");o.value=s.num;o.textContent=s.name;sSel.appendChild(o)});const cs=document.getElementById("quranReaderSurahSelect");if(cs&&cs.value)sSel.value=cs.value;else if(sSel.options.length>0)sSel.value=sSel.options[0].value;};
+const sw=(r)=>{if(r)__tlibEnsureSurahs();tabs.querySelector("#seTlibTabBrowse").classList.toggle("is-active",!r);tabs.querySelector("#seTlibTabRead").classList.toggle("is-active",r);ctr.style.display=r?"none":"flex";grid.style.display=r?"none":"grid";w.style.display=r?"flex":"none"};
+__tlibEnsureSurahs();
 tabs.querySelector("#seTlibTabBrowse").onclick=()=>sw(false);tabs.querySelector("#seTlibTabRead").onclick=()=>sw(true);
 async function go(){const s=sSel.value||"1",mx=maxA(s);let a=parseInt(aIn.value||"1",10);if(isNaN(a)||a<1)a=1;if(a>mx)a=mx;aIn.value=String(a);aIn.max=String(mx);const sn=sSel.selectedOptions&&sSel.selectedOptions[0]?sSel.selectedOptions[0].textContent.trim():s;nr.style.display="flex";pv.disabled=a<=1;nx.disabled=a>=mx;nl.textContent=sn+" • آية "+a+" من "+mx;bn.style.display="block";bm.textContent=sn+" • الآية "+a;bt.textContent="جاري تحميل الآية...";rb.innerHTML="<div class=\"se-tlib-hint\">جاري تحميل التفسير...</div>";const at=await getAyah(s,a);bt.textContent=at?"﴿"+at+"﴾":"تعذّر تحميل نص الآية.";const ch=bSel.value;const tgs=ch==="__COMPARE__"?[{slug:"ar-tafsir-as-saadi",label:"تفسير السعدي"},{slug:"ar-tafsir-ibn-kathir",label:"تفسير ابن كثير"},{slug:"ar-tafseer-tahrir-al-tanwir",label:"التحرير والتنوير (ابن عاشور)"},{slug:"tadabbur-wa-amal",label:"القرآن تدبّر وعمل"}]:[{slug:ch,label:bSel.selectedOptions&&bSel.selectedOptions[0]?bSel.selectedOptions[0].textContent.trim():ch}];rb.innerHTML="";for(const tg of tgs){const tx=await getTaf(tg.slug,s,a);const c=document.createElement("div");c.className="se-tlib-res-card";const h=document.createElement("div");h.className="se-tlib-res-head";const sp=document.createElement("span");sp.textContent=tg.label+" • "+sn+" ("+a+")";h.appendChild(sp);if(tx){const cb=document.createElement("button");cb.type="button";cb.className="se-tlib-res-copy";cb.textContent="نسخ";cb.onclick=async()=>{const p=(at?"﴿"+at+"﴾\n\n":"")+tg.label+" — "+sn+" (آية "+a+"):\n"+tx+"\n\nمُتَنَافِسُونَ | https://114surah.com";if(await cp(p))toast("تم نسخ الآية والتفسير")};h.appendChild(cb)}const bd=document.createElement("div");bd.className="se-tlib-res-text";bd.textContent=tx===null?"تعذّر التحميل حالياً.":(!tx?"لا يوجد نص مخصص لهذه الآية في هذا الكتاب.":tx);c.appendChild(h);c.appendChild(bd);rb.appendChild(c)}}
 w.querySelector("#seTlibReadGoBtn").onclick=go;pv.onclick=()=>{aIn.value=String(Math.max(1,parseInt(aIn.value||"1",10)-1));go()};nx.onclick=()=>{aIn.value=String(Math.min(maxA(sSel.value||"1"),parseInt(aIn.value||"1",10)+1));go()};sSel.onchange=()=>{aIn.value="1"}}
@@ -34513,14 +35042,14 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
       h += "<button type=\"button\" class=\"se-hd-chip\" onclick=\"navigator.clipboard.writeText(window.__seHdLastCopy).then(()=>{this.textContent='تم النسخ ✓'})\">نسخ الحديث</button></div>";
       h += "<div style=\"background:#020617;border:1px solid rgba(217,70,239,.4);border-radius:12px;padding:14px;\">";
       h += "<div style=\"font-size:14px;font-weight:800;color:#f5d0fe;margin-bottom:8px;\">"+esc(d.title)+"</div>";
-      h += "<div style=\"font-size:16px;line-height:2;color:#f8fafc;font-weight:600;\">"+esc(d.hadeeth)+"</div>";
+      h += "<div style=\"font-size:16px;line-height:2;color:#f8fafc;font-weight:400;\" class=\"se-hd-matn\">"+esc(d.hadeeth)+"</div>";
       h += "<div style=\"display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;\">";
       if(d.attribution) h += "<span style=\"font-size:11px;background:#1e293b;color:#93c5fd;border:1px solid #334155;border-radius:8px;padding:2px 8px;\">"+esc(d.attribution)+"</span>";
       if(d.grade) h += "<span style=\"font-size:11px;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.4);border-radius:8px;padding:2px 8px;\">"+esc(d.grade)+"</span>";
       h += "</div></div>";
-      if(d.explanation){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#fcd34d;margin-bottom:4px;\">الشرح المبسط</div><div style=\"font-size:13px;line-height:1.9;color:#e2e8f0;\">"+esc(d.explanation)+"</div></div>"; }
-      if(Array.isArray(d.hints) && d.hints.length){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#6ee7b7;margin-bottom:4px;\">من فوائد الحديث</div><ul style=\"margin:0;padding-right:18px;font-size:12.5px;line-height:1.85;color:#cbd5e1;\">"+d.hints.map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("")+"</ul></div>"; }
-      if(Array.isArray(d.words_meanings) && d.words_meanings.length){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#f0abfc;margin-bottom:4px;\">معاني الكلمات</div><div style=\"display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;\">"+d.words_meanings.map(function(w){ return "<div><b style=\"color:#f8fafc;\">"+esc(w.word)+":</b> "+esc(w.meaning)+"</div>"; }).join("")+"</div></div>"; }
+      if(d.explanation){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#fcd34d;margin-bottom:4px;\">الشرح المبسط</div><div class=\"se-hd-exp\" style=\"font-size:13px;line-height:1.9;color:#e2e8f0;\">"+esc(d.explanation)+"</div></div>"; }
+      if(Array.isArray(d.hints) && d.hints.length){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#6ee7b7;margin-bottom:4px;\">من فوائد الحديث</div><ul class=\"se-hd-hints\" style=\"margin:0;padding-right:18px;font-size:12.5px;line-height:1.85;color:#cbd5e1;\">"+d.hints.map(function(x){ return "<li>"+esc(x)+"</li>"; }).join("")+"</ul></div>"; }
+      if(Array.isArray(d.words_meanings) && d.words_meanings.length){ h += "<div style=\"background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px;\"><div style=\"font-size:12px;font-weight:800;color:#f0abfc;margin-bottom:4px;\">معاني الكلمات</div><div class=\"se-hd-words\" style=\"display:flex;flex-direction:column;gap:4px;font-size:12px;color:#cbd5e1;\">"+d.words_meanings.map(function(w){ return "<div><b style=\"color:#f8fafc;\">"+esc(w.word)+":</b> "+esc(w.meaning)+"</div>"; }).join("")+"</div></div>"; }
       body.innerHTML = h;
     } catch(e) {
       if(body) body.innerHTML = "<div style=\"text-align:center;color:#f87171;padding:24px;font-size:12px;\">تعذر تحميل تفاصيل الحديث.</div>";
