@@ -37756,13 +37756,13 @@ window.__fmtTaskDateTime = function (ts) {
       osc.frequency.setValueAtTime(860, t0);
 
       gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.04, t0 + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.055);
+      gain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.085);
 
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t0);
-      osc.stop(t0 + 0.06);
+      osc.stop(t0 + 0.09);
     } catch (_) {}
   };
 
