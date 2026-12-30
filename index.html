@@ -1221,6 +1221,40 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
   };
 })();
 </script>
+<style id="stats-titles-cairo-v66">
+/* === STATS-TITLES-CAIRO-V66 === */
+#statsCardsGrid .stat-unified-title {
+  font-family: 'Cairo', 'Cairo Fallback', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.5 !important;
+}
+</style>
+<style id="hadith-bars-naskh-v66">
+/* === HADITH-BARS-NASKH-V66 === */
+.se-h-text, .salawat-hadith-naskh {
+  font-family: 'KFGQPC Uthman Taha Naskh', Amiri, Cairo, serif !important;
+  font-size: 16px !important;
+  font-weight: 400 !important;
+  line-height: 1.75 !important;
+}
+.prophetic-quote-naskh {
+  font-family: 'KFGQPC Uthman Taha Naskh', Amiri, Cairo, serif !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  color: #fde68a !important;
+  line-height: 1.75 !important;
+}</style>
+<style id="pq-naskh-force-v66">
+.prophetic-quote-naskh {
+  font-family: "KFGQPC Uthman Taha Naskh", Amiri, Cairo, serif !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  line-height: 1.75 !important;
+  color: #fde68a !important;
+  letter-spacing: 0 !important;
+}
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -4316,7 +4350,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     </div>
     <div class="overflow-hidden whitespace-nowrap w-full relative flex items-center py-1">
         <div class="animate-marquee inline-flex items-center gap-2 text-xs text-emerald-300 font-semibold cursor-default leading-[1.75]">
-            <span>قلت: يا رسول الله إني أكثر الصلاة عليك، فكم أجعل لك من صلاتي؟ فقال: «ما شئت»، قلت: الربع؟ قال: «ما شئت، فإن زدت فهو خير لك»، قلت: النصف؟ قال: «ما شئت، فإن زدت فهو خير لك»، قلت: فالثلثين؟ قال: «ما شئت، فإن زدت فهو خير لك»، قلت: أجعل لك صلاتي كلها؟ قال: <span class="text-white font-bold">«إِذاً تُكْفَى هَمَّكَ، وَيُغْفَرُ لَكَ ذَنْبُكَ»</span></span>
+            <span>قلت: يا رسول الله إني أكثر الصلاة عليك، فكم أجعل لك من صلاتي؟ فقال: «مَا شِئْتَ»، قلت: الربع؟ قال: «مَا شِئْتَ، فَإِنْ زِدْتَ فَهُوَ خَيْرٌ لَكَ»، قلت: النصف؟ قال: «مَا شِئْتَ، فَإِنْ زِدْتَ فَهُوَ خَيْرٌ لَكَ»، قلت: فالثلثين؟ قال: «مَا شِئْتَ، فَإِنْ زِدْتَ فَهُوَ خَيْرٌ لَكَ»، قلت: أجعل لك صلاتي كلها؟ قال: <span class="text-white font-bold">«إِذاً تُكْفَى هَمَّكَ، وَيُغْفَرُ لَكَ ذَنْبُكَ»</span></span>
             <span class="hadith-narrator text-[11px] font-normal shrink-0">عن أُبَيِّ بن كعب رضي الله عنه — رواه الترمذي</span>
         </div>
     </div>
@@ -11836,10 +11870,11 @@ initApp();
         pct = Math.round((seenAct / seen) * 100);
         hudLabel = pct + '%';
       }
+      if (!nearPeak && flatStreak >= 1 && typeof window.__ecgPlayPeakBeep === 'function') window.__ecgPlayPeakBeep(seen, false, 0, flatStreak);
       if (nearPeak) {
         heartScale = 1.38;
-        if (typeof window.__ecgPlayPeakBeep === 'function') window.__ecgPlayPeakBeep(seen);
-      } else if (flatStreak >= 2) {
+        if (typeof window.__ecgPlayPeakBeep === 'function') window.__ecgPlayPeakBeep(seen, true, (mappedNodes[Math.max(0, seen - 1)] || {}).cnt || 1, 0);
+      } else if (flatStreak >= 1) {
         isFlatAlert = true;
         var blink = Math.floor(Date.now() / 360) % 2 === 0;
         heartChar = blink ? '⚠' : '♡';
@@ -31613,7 +31648,7 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     padding-left: 64px;
     gap: 6px;
   }
-  #seFridayHomeBanner .se-h-text {
+  #seFridayHomeBanner .se-h-text, .salawat-hadith-naskh {
     color: #fef3c7;
     font-weight: 700;
   }
@@ -37735,12 +37770,89 @@ window.__fmtTaskDateTime = function (ts) {
     }
   };
 
-  window.__ecgPlayPeakBeep = function (peakIdx) {
-    if (!isEnabled()) return;
-    if ((window._futurChartView || 'ecg') !== 'ecg') return;
+  var _flatOsc = null;
+  var _flatGain = null;
+  var _lastFlatPing = 0;
+
+  function stopFlatline() {
+    if (!_flatOsc) return;
+    try {
+      var o = _flatOsc, g = _flatGain;
+      _flatOsc = null;
+      _flatGain = null;
+      if (_ctx && g) {
+        var nowT = _ctx.currentTime;
+        g.gain.cancelScheduledValues(nowT);
+        g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), nowT);
+        g.gain.exponentialRampToValueAtTime(0.0001, nowT + 0.035);
+        setTimeout(function () { try { o.stop(); o.disconnect(); } catch (_) {} }, 55);
+      } else {
+        try { o.stop(); } catch (_) {}
+      }
+    } catch (_) {
+      _flatOsc = null;
+      _flatGain = null;
+    }
+  }
+
+  function startFlatline(flatStreak) {
+    _lastFlatPing = Date.now();
+    if (!isEnabled() || (window._futurChartView || 'ecg') !== 'ecg') {
+      stopFlatline();
+      return;
+    }
+    var ctx = ensureAudio();
+    if (!ctx || ctx.state !== 'running') return;
+
+    var targetFreq = (flatStreak >= 2) ? 330 : 410;
+    if (_flatOsc) {
+      try { _flatOsc.frequency.setTargetAtTime(targetFreq, ctx.currentTime, 0.04); } catch (_) {}
+      return;
+    }
+    try {
+      var t0 = ctx.currentTime;
+      var o = ctx.createOscillator();
+      var g = ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(targetFreq, t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.075, t0 + 0.04);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(t0);
+      _flatOsc = o;
+      _flatGain = g;
+    } catch (_) {}
+  }
+
+  // حارس أمان: يوقف النغمة المتواصلة تلقائياً إذا توقف النبض أو كُتم الصوت أو تغيّر النمط
+  setInterval(function () {
+    if (!_flatOsc) return;
+    if (!isEnabled() || (window._futurChartView || 'ecg') !== 'ecg' || (Date.now() - _lastFlatPing > 420)) {
+      stopFlatline();
+    }
+  }, 180);
+
+  window.__ecgStopFlatline = stopFlatline;
+
+  window.__ecgPlayPeakBeep = function (peakIdx, isAct, cnt, flatStreak) {
+    /* ECG-CONTINUOUS-FLATLINE-V66 */
+    if (!isEnabled() || (window._futurChartView || 'ecg') !== 'ecg') {
+      stopFlatline();
+      return;
+    }
+
+    if (isAct === false) {
+      startFlatline(flatStreak || 1);
+      return;
+    }
+
+    // لحظة عودة أول نبضة نشطة: اقطع الصوت المتواصل فوراً وأطلق نبضة الحياة!
+    stopFlatline();
+
     var now = Date.now();
     if (peakIdx === _lastSeen && peakIdx >= 0) return;
-    if (now - _lastBeepAt < 220) return;
+    if (now - _lastBeepAt < 200) return;
 
     var ctx = ensureAudio();
     if (!ctx || ctx.state !== 'running') return;
@@ -37750,22 +37862,22 @@ window.__fmtTaskDateTime = function (ts) {
 
     try {
       var t0 = ctx.currentTime;
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(860, t0);
-
-      gain.gain.setValueAtTime(0.0001, t0);
-      gain.gain.exponentialRampToValueAtTime(0.12, t0 + 0.008);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.085);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(t0);
-      osc.stop(t0 + 0.09);
+      var c = Math.max(1, Number(cnt) || 1);
+      var o2 = ctx.createOscillator();
+      var g2 = ctx.createGain();
+      o2.type = 'sine';
+      var freq = c >= 3 ? Math.min(1060, 900 + Math.min(c, 10) * 16) : (760 + c * 30);
+      var vol = c >= 3 ? Math.min(0.14, 0.11 + Math.min(c, 10) * 0.003) : 0.095;
+      o2.frequency.setValueAtTime(freq, t0);
+      g2.gain.setValueAtTime(0.0001, t0);
+      g2.gain.exponentialRampToValueAtTime(vol, t0 + 0.007);
+      g2.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.075);
+      o2.connect(g2);
+      g2.connect(ctx.destination);
+      o2.start(t0);
+      o2.stop(t0 + 0.085);
     } catch (_) {}
   };
-
   function injectBtnAfter(labelId, btnId) {
     if (document.getElementById(btnId)) return;
     var lbl = document.getElementById(labelId);
@@ -37795,6 +37907,74 @@ window.__fmtTaskDateTime = function (ts) {
 
   mount();
   setInterval(mount, 1500);
+})();
+</script>
+<script id="salawat-bar-naskh-tagger-v66">
+/* === PROPHETIC-QUOTE-NASKH-V66 === */
+(function () {
+  var MARK = 'data-pq-done';
+  function isHadithBar(text) {
+    return !!text && (text.indexOf('تُكْفَى هَمَّكَ') >= 0 || text.indexOf('أكثر الصلاة عليك') >= 0 || text.indexOf('ما شئت') >= 0);
+  }
+  function wrapQuotesInTextNodes(root) {
+    if (!root || root.nodeType !== 1) return;
+    if (root.classList && root.classList.contains('prophetic-quote-naskh')) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || n.nodeValue.indexOf('«') < 0 || n.nodeValue.indexOf('»') < 0) continue;
+      var p = n.parentElement;
+      if (!p || p.closest('.prophetic-quote-naskh')) continue;
+      if (isHadithBar(p.textContent)) nodes.push(n);
+    }
+    nodes.forEach(function (tn) {
+      var val = tn.nodeValue;
+      var re = /«([^»]+)»/g;
+      var frag = document.createDocumentFragment();
+      var last = 0;
+      var m;
+      while ((m = re.exec(val)) !== null) {
+        if (m.index > last) frag.appendChild(document.createTextNode(val.slice(last, m.index)));
+        var sp = document.createElement('span');
+        sp.className = 'prophetic-quote-naskh';
+        sp.setAttribute(MARK, '1');
+        sp.textContent = m[0];
+        frag.appendChild(sp);
+        last = re.lastIndex;
+      }
+      if (last === 0) return;
+      if (last < val.length) frag.appendChild(document.createTextNode(val.slice(last)));
+      if (tn.parentNode) tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+
+  var busy = false;
+  function run() {
+    if (busy || !document.body) return;
+    busy = true;
+    try {
+      wrapQuotesInTextNodes(document.body);
+    } finally {
+      busy = false;
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', run);
+  } else {
+    run();
+  }
+  setTimeout(run, 400);
+  setTimeout(run, 1200);
+  if (window.MutationObserver) {
+    var timer = null;
+    new MutationObserver(function () {
+      if (busy) return;
+      clearTimeout(timer);
+      timer = setTimeout(run, 150);
+    }).observe(document.documentElement, { childList: true, subtree: true });
+  }
 })();
 </script>
 </body>
