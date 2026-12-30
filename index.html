@@ -16559,18 +16559,25 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
             const pct = Math.min(100, Math.round((hifzReviewSet.size / totalVerses) * 100));
             const hifzPct = Math.min(100, Math.round((hifzSet.size / totalVerses) * 100));
-            const isCompleted = (hifzPct >= 100 || pct >= 100);
+                        const isCompleted = (hifzPct >= 100 || pct >= 100);
+            const hasActiveHifz = hifzSet.size > 0;
+            const maxHifzVerse = hasActiveHifz ? Math.max.apply(null, Array.from(hifzSet)) : 0;
 
-            if (isCompleted) {
+            /* TIWAL-INCLUDE-IN-PROGRESS-HIFZ-V66 */
+            if (isCompleted || hasActiveHifz) {
+                const effectiveTotal = isCompleted ? totalVerses : maxHifzVerse;
                 const sortedReviewDates = Array.from(reviewDates).sort();
                 const previousReviewDate = sortedReviewDates.filter((d) => d < today).pop() || '';
-                const maxReviewedVerse = Math.max(todayMaxReviewedVerse, latestDayMaxReviewedVerse);
+                const maxReviewedVerse = Math.min(effectiveTotal, Math.max(todayMaxReviewedVerse, latestDayMaxReviewedVerse));
 
                 result.push({
                     id: `surah_${surahNum}`,
                     num: surahNum,
                     name: s.name,
-                    total: totalVerses,
+                    total: effectiveTotal,
+                    originalTotal: totalVerses,
+                    isInProgressHifz: !isCompleted,
+                    hifzPct: hifzPct,
                     repeatCount: repeatStats.repeatBySurahNum[surahNum] || 0,
                     lastEntryDate: lastReviewDate || lastEntryDate,
                     previousReviewDate,
@@ -16861,10 +16868,22 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
             const nextAllDone = nextQueue.length > 0 && nextQueue.every((c) => c.done);
             if (Boolean(prevInfo.allChunksDone) !== nextAllDone) chunkUpdated = true;
 
+                        /* TIWAL-KEEP-ROUND-DONE-TODAY-V66 */
             if (nextAllDone) {
-                prevInfo.chunkQueue = buildShuffledTiwalChunks(totalVerses, thresholdDays);
-                prevInfo.allChunksDone = false;
-                prevInfo.anchorVerse = 0;
+                const isNewDayAfterDone = Boolean(prevInfo.allChunksDone && prevInfo.completedRoundDate && prevInfo.completedRoundDate < localDate);
+                if (isNewDayAfterDone) {
+                    prevInfo.chunkQueue = buildShuffledTiwalChunks(totalVerses, thresholdDays);
+                    prevInfo.allChunksDone = false;
+                    prevInfo.completedRoundDate = '';
+                    prevInfo.anchorVerse = 0;
+                } else {
+                    prevInfo.chunkQueue = nextQueue;
+                    prevInfo.allChunksDone = true;
+                    if (!prevInfo.completedRoundDate) {
+                        prevInfo.completedRoundDate = localDate;
+                        prevInfo.completedRounds = (Number(prevInfo.completedRounds) || 0) + 1;
+                    }
+                }
             } else if (getTiwalOrderMode() === 'random') {
                 const remaining = shuffleArrayInPlace(nextQueue.filter(c => !c.done));
                 const doneOnes = nextQueue.filter(c => c.done);
