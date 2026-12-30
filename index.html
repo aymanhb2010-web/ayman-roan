@@ -1434,6 +1434,7 @@ footer p {
   #smartSecVerseErrors {
     padding: 14px !important;
   }
+  /* شريط الفلاتر العلوي */
   #smartSecVerseErrors > div:first-child > div:last-child {
     display: grid !important;
     grid-template-columns: 1fr 1fr !important;
@@ -1459,6 +1460,94 @@ footer p {
   #smartSecVerseErrors #verseErrorThresholdInput {
     width: 48px !important;
     text-align: center !important;
+  }
+
+  /* ملخص العدّادات: جنب بعض */
+  #smartSecVerseErrors > div.grid {
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  #smartSecVerseErrors > div.grid > div {
+    padding: 8px 10px !important;
+    text-align: center !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+  }
+
+  /* تحويل جدول الأخطاء إلى بطاقات أنيقة على الجوال */
+  #smartSecVerseErrors table,
+  #smartSecVerseErrors tbody {
+    display: block !important;
+    width: 100% !important;
+  }
+  #smartSecVerseErrors thead {
+    display: none !important;
+  }
+  #smartSecVerseErrors tbody tr {
+    display: grid !important;
+    grid-template-columns: 1fr auto !important;
+    gap: 8px 10px !important;
+    align-items: center !important;
+    padding: 12px !important;
+    margin-bottom: 10px !important;
+    border: 1px solid rgba(71, 85, 105, 0.55) !important;
+    border-radius: 14px !important;
+    background: rgba(2, 6, 23, 0.7) !important;
+  }
+  #smartSecVerseErrors tbody td {
+    display: flex !important;
+    align-items: center !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+    text-align: right !important;
+  }
+  /* السورة */
+  #smartSecVerseErrors tbody td:nth-child(1) {
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    color: #f8fafc !important;
+  }
+  /* الآية */
+  #smartSecVerseErrors tbody td:nth-child(2) {
+    justify-content: flex-end !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: #67e8f9 !important;
+  }
+  /* عدد الأخطاء */
+  #smartSecVerseErrors tbody td:nth-child(3)::before {
+    content: "الأخطاء: ";
+    font-size: 12px;
+    color: #94a3b8;
+    margin-left: 5px;
+    font-weight: 600;
+  }
+  /* آخر خطأ */
+  #smartSecVerseErrors tbody td:nth-child(4) {
+    justify-content: flex-end !important;
+    font-size: 12px !important;
+    color: #cbd5e1 !important;
+    direction: ltr !important;
+  }
+  /* أزرار الإجراء: صف أفقي كامل */
+  #smartSecVerseErrors tbody td:nth-child(5) {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(51, 65, 85, 0.5) !important;
+  }
+  #smartSecVerseErrors tbody td:nth-child(5) button,
+  #smartSecVerseErrors tbody td:nth-child(5) > div > button {
+    width: 100% !important;
+    min-height: 36px !important;
+    justify-content: center !important;
+    margin: 0 !important;
+  }
+  #smartSecVerseErrors tbody td:nth-child(5) > div {
+    display: contents !important;
   }
 }
 </style>
