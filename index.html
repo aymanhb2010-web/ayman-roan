@@ -554,6 +554,428 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
   };
 })();
 </script>
+<!-- ENDORSE-ACTIVE-STUDENT-ONLY-V66 -->
+<script id="seEndorseActiveGuardV66">
+(function () {
+  window.__seIsActiveMahdharaStudent = function () {
+    try {
+      // 1) استثناء المشرف تماماً
+      if (window.isSupervisorSession || window.isMahdharaSupervisor) return false;
+      if (localStorage.getItem('mutqinan_supervisor_local_session_v1')) return false;
+      var supBanner = document.getElementById('supervisorActiveBanner');
+      if (supBanner && !supBanner.classList.contains('hidden')) return false;
+
+      // 2) يجب وجود ربط طالب فعلي
+      var linked = JSON.parse(localStorage.getItem('mutqinan_student_linked_v1') || 'null');
+      if (!linked || (!linked.studentId && !linked.inviteCode && !linked.phone)) return false;
+
+      // 3) يجب أن يكون الطالب موجوداً ومقبولاً ونشطاً في قائمة طلاب المحضرة
+      var students = JSON.parse(localStorage.getItem('mutqinan_mahdhara_students_v1') || '[]');
+      if (!Array.isArray(students) || students.length === 0) return false;
+
+      var normPhone = function (p) { return String(p || '').replace(/\D+/g, ''); };
+      var st = students.find(function (s) {
+        if (!s) return false;
+        return (linked.studentId && s.id === linked.studentId) ||
+          (linked.inviteCode && String(s.inviteCode || '').toUpperCase() === String(linked.inviteCode).toUpperCase()) ||
+          (linked.phone && normPhone(s.phone) && normPhone(s.phone) === normPhone(linked.phone));
+      });
+      if (!st) return false;
+
+      if (st.codeStatus && String(st.codeStatus).trim().toLowerCase() !== 'active') return false; var status = String(st.status || st.state || 'active').trim().toLowerCase();
+      if (status === 'suspended' || status === 'inactive' || status === 'rejected' || status === 'pending' || status === 'deleted' || st.suspended === true || st.isSuspended === true || st.active === false) {
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+})();
+</script>
+<!-- MAHDHARA-RESET-LOCK-ARCHIVE-V66 -->
+<script id="seMahdharaResetLockV66">
+(function () {
+  if (window.__seMahdharaResetLockV66) return;
+  window.__seMahdharaResetLockV66 = true;
+
+  var LOCK_KEY = 'mutqinan_mahdhara_reset_locked_v1';
+  var ARCHIVE_KEY = 'mutqinan_mahdhara_archived_students_v1';
+  var STUDENTS_KEY = 'mutqinan_mahdhara_students_v1';
+  var LINK_KEY = 'mutqinan_student_linked_v1';
+
+  function isSupervisorNow() {
+    try {
+      if (window.isSupervisorSession || window.isMahdharaSupervisor) return true;
+      if (localStorage.getItem('mutqinan_supervisor_local_session_v1')) return true;
+      var supBanner = document.getElementById('supervisorActiveBanner');
+      if (supBanner && !supBanner.classList.contains('hidden')) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function isStudentActive() {
+    return typeof window.__seIsActiveMahdharaStudent === 'function' && window.__seIsActiveMahdharaStudent();
+  }
+
+  function syncLockFlag() {
+    try {
+      if (isStudentActive()) {
+        localStorage.setItem(LOCK_KEY, '1');
+      }
+    } catch (_) {}
+  }
+
+  function isResetBlockedForUser() {
+    if (isSupervisorNow()) return false;
+    syncLockFlag();
+    try {
+      if (isStudentActive()) return true;
+      if (localStorage.getItem(LOCK_KEY) === '1') return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function notifyBlocked() {
+    var msg = '🔒 إعادة الضبط مقفلة لطلاب المحضرة لحماية السجلات — من صلاحيات المشرف فقط.';
+    if (typeof window.showToast === 'function') {
+      try { window.showToast(msg); return; } catch (_) {}
+    }
+    alert(msg);
+  }
+
+  function updateResetBtnUi() {
+    var btn = document.getElementById('btnReset');
+    if (!btn) return;
+    var blocked = isResetBlockedForUser();
+    if (blocked) {
+      btn.setAttribute('data-se-reset-locked', '1');
+      btn.title = '🔒 إعادة الضبط من صلاحيات المشرف فقط';
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'not-allowed';
+    } else {
+      btn.removeAttribute('data-se-reset-locked');
+      btn.title = 'إعادة ضبط البيانات المحلية';
+      btn.style.opacity = '';
+      btn.style.cursor = '';
+    }
+  }
+
+  // اعتراض النقر على #btnReset في مرحلة capture لمنع أي تنفيذ بالخطأ
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#btnReset') && isResetBlockedForUser()) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      notifyBlocked();
+    }
+  }, true);
+
+  // منع حذف مفتاح القفل برمجياً (مثلاً أثناء استيراد أو مزامنة بكود 6 أرقام) ما دام الطالب نشطاً أو لم يؤرشفه المشرف
+  var _origRemoveItem = localStorage.removeItem.bind(localStorage);
+  localStorage.removeItem = function (k) {
+    if (k === LOCK_KEY && !isSupervisorNow() && isStudentActive()) {
+      return;
+    }
+    return _origRemoveItem(k);
+  };
+
+  function installWrappers() {
+    // 1) حماية دالة resetDataDrawer نفسها لو استُدعيت من أي مكان
+    if (typeof window.resetDataDrawer === 'function' && !window.resetDataDrawer.__seLocked) {
+      var origReset = window.resetDataDrawer;
+      var wrappedReset = function () {
+        if (isResetBlockedForUser()) { notifyBlocked(); return; }
+        return origReset.apply(this, arguments);
+      };
+      wrappedReset.__seLocked = true;
+      window.resetDataDrawer = wrappedReset;
+    }
+
+    // 2) أرشفة الطالب تلقائياً عند حذفه من قبل المشرف + فك القفل عن جهازه إن طابق الربط
+    if (typeof window.deleteMahdharaStudent === 'function' && !window.deleteMahdharaStudent.__seArchived) {
+      var origDel = window.deleteMahdharaStudent;
+      var wrappedDel = function (studentId) {
+        try {
+          var students = JSON.parse(localStorage.getItem(STUDENTS_KEY) || '[]');
+          var target = Array.isArray(students) ? students.find(function (s) { return s && s.id === studentId; }) : null;
+          if (target) {
+            var arch = JSON.parse(localStorage.getItem(ARCHIVE_KEY) || '[]');
+            if (!Array.isArray(arch)) arch = [];
+            var snap = Object.assign({}, target, {
+              status: 'archived',
+              archivedAt: new Date().toISOString()
+            });
+            arch.unshift(snap); if (window.__seStudentCloud && typeof window.__seStudentCloud.archive === 'function') { window.__seStudentCloud.archive(target); }
+            localStorage.setItem(ARCHIVE_KEY, JSON.stringify(arch));
+
+            // إذا كان الطالب المؤرشف مربوطاً على نفس الجهاز، نفك عنه قفل إعادة الضبط
+            var linked = JSON.parse(localStorage.getItem(LINK_KEY) || 'null');
+            if (linked && ((linked.studentId && linked.studentId === target.id) ||
+                (linked.inviteCode && target.inviteCode && String(linked.inviteCode).toUpperCase() === String(target.inviteCode).toUpperCase()))) {
+              _origRemoveItem(LOCK_KEY);
+            }
+          }
+        } catch (_) {}
+        var res = origDel.apply(this, arguments);
+        setTimeout(updateResetBtnUi, 150);
+        return res;
+      };
+      wrappedDel.__seArchived = true;
+      window.deleteMahdharaStudent = wrappedDel;
+    }
+
+    updateResetBtnUi();
+  }
+
+  window.__seSyncResetLockUi = updateResetBtnUi;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      syncLockFlag();
+      setTimeout(installWrappers, 300);
+      setTimeout(installWrappers, 1500);
+    });
+  } else {
+    syncLockFlag();
+    setTimeout(installWrappers, 300);
+    setTimeout(installWrappers, 1500);
+  }
+})();
+</script>
+<!-- STUDENT-LOGOUT-CODESTATUS-V66 -->
+<script id="seStudentLogoutBtnV66">
+(function () {
+  if (window.__seStudentLogoutBtnV66) return;
+  window.__seStudentLogoutBtnV66 = true;
+
+  var LINK_KEY = 'mutqinan_student_linked_v1';
+
+  window.logoutMahdharaStudent = function () {
+    if (!confirm('هل تريد تسجيل خروج الطالب من هذا الجهاز والعودة للوضع الطبيعي؟')) return;
+    try {
+      if (window.__seStudentCloud && typeof window.__seStudentCloud.beforeLogout === 'function') { window.__seStudentCloud.beforeLogout(); } localStorage.removeItem(LINK_KEY);
+    } catch (_) {}
+
+    if (typeof window.__seSyncResetLockUi === 'function') {
+      try { window.__seSyncResetLockUi(); } catch (_) {}
+    }
+
+    // إعادة تحديث اللوحة والجدول والواجهة بشكل نظيف
+    try {
+      if (typeof window.showToast === 'function') window.showToast('تم تسجيل خروج الطالب بنجاح');
+    } catch (_) {}
+    window.location.reload();
+  };
+
+  function syncLogoutBtn() {
+    var statusEl = document.getElementById('studentLinkedStatus');
+    if (!statusEl || !statusEl.parentElement) return;
+
+    var linked = null;
+    try { linked = JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (_) {}
+
+    var btn = document.getElementById('seStudentLogoutBtn');
+    if (!linked || (!linked.studentId && !linked.inviteCode && !linked.phone)) {
+      if (btn) btn.remove();
+      return;
+    }
+
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'seStudentLogoutBtn';
+      btn.textContent = 'تسجيل خروج';
+      btn.onclick = window.logoutMahdharaStudent;
+      btn.style.cssText = 'margin-right:8px;padding:3px 10px;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid rgba(244,63,94,.55);background:rgba(136,19,55,.38);color:#fda4af;white-space:nowrap;transition:.15s;';
+      btn.onmouseenter = function () { btn.style.background = 'rgba(190,18,60,.55)'; };
+      btn.onmouseleave = function () { btn.style.background = 'rgba(136,19,55,.38)'; };
+      statusEl.insertAdjacentElement('afterend', btn);
+    }
+  }
+
+  function boot() {
+    syncLogoutBtn();
+    var statusEl = document.getElementById('studentLinkedStatus');
+    if (statusEl && typeof MutationObserver === 'function') {
+      var mo = new MutationObserver(function () {
+        syncLogoutBtn();
+        if (typeof window.__seSyncResetLockUi === 'function') window.__seSyncResetLockUi();
+      });
+      mo.observe(statusEl, { childList: true, characterData: true, subtree: true, attributes: true });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 250); });
+  } else {
+    setTimeout(boot, 250);
+  }
+})();
+</script>
+<!-- MAHDHARA-STUDENT-CLOUD-V66 -->
+<script id="seMahdharaStudentCloudV66">
+(function () {
+  if (window.__seStudentCloud) return;
+
+  var LINK_KEY = 'mutqinan_student_linked_v1';
+  var ENTRIES_KEY = 'quran_entries';
+  var SUBS_KEY = 'mutqinan_mahdhara_submissions_v1';
+  var BACKUP_KEY = 'mutqinan_device_entries_backup_v1';
+  var BASE_PATH = 'mahdhara_students_cloud';
+  var _lastPushedJson = '';
+  var _pushTimer = null;
+
+  function normCode(c) {
+    return String(c || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+  }
+
+  function getLinked() {
+    try { return JSON.parse(localStorage.getItem(LINK_KEY) || 'null'); } catch (_) { return null; }
+  }
+
+  function getRtdb(cb, tries) {
+    tries = tries || 0;
+    if (window.__seRtdb && window.__seRtdb.db && window.__seRtdb.ref) {
+      cb(window.__seRtdb);
+      return;
+    }
+    if (tries < 40) setTimeout(function () { getRtdb(cb, tries + 1); }, 300);
+  }
+
+  function backupDeviceEntriesIfNeeded() {
+    try {
+      if (localStorage.getItem(BACKUP_KEY) === null) {
+        localStorage.setItem(BACKUP_KEY, localStorage.getItem(ENTRIES_KEY) || '[]');
+      }
+    } catch (_) {}
+  }
+
+  function restoreDeviceEntries() {
+    try {
+      var bk = localStorage.getItem(BACKUP_KEY);
+      if (bk !== null) {
+        localStorage.setItem(ENTRIES_KEY, bk);
+        localStorage.removeItem(BACKUP_KEY);
+      }
+    } catch (_) {}
+  }
+
+  function pullStudent(linked) {
+    if (!linked || !linked.inviteCode) return;
+    var code = normCode(linked.inviteCode);
+    if (!code) return;
+
+    backupDeviceEntriesIfNeeded();
+    window.__mahdharaActiveMirrorStudentId = linked.studentId || code;
+
+    getRtdb(function (rtdb) {
+      rtdb.get(rtdb.ref(rtdb.db, BASE_PATH + '/' + code)).then(function (snap) {
+        if (!snap.exists()) {
+          // طالب جديد على السحابة: ننشئ ملفه بدون خلط سجلات صاحب الجهاز
+          return rtdb.set(rtdb.ref(rtdb.db, BASE_PATH + '/' + code + '/profile'), {
+            id: linked.studentId || code,
+            inviteCode: code,
+            codeStatus: 'active',
+            updatedAt: Date.now()
+          });
+        }
+        var data = snap.val() || {};
+        var prof = data.profile || {};
+        if (prof.codeStatus === 'archived') {
+          // إذا أرشفه المشرف رسمياً: نفك الربط ونعيد سجلات الجهاز
+          restoreDeviceEntries();
+          window.__mahdharaActiveMirrorStudentId = null;
+          localStorage.removeItem(LINK_KEY);
+          if (typeof window.showToast === 'function') window.showToast('تم فك ارتباطك لأن حساب الطالب مؤرشف لدى المشرف.');
+          return;
+        }
+        if (Array.isArray(data.entries)) {
+          var incoming = JSON.stringify(data.entries);
+          _lastPushedJson = incoming;
+          localStorage.setItem(ENTRIES_KEY, incoming);
+        }
+        if (Array.isArray(data.submissions)) {
+          localStorage.setItem(SUBS_KEY, JSON.stringify(data.submissions));
+        }
+      }).catch(function () {});
+    });
+  }
+
+  function schedulePush() {
+    var linked = getLinked();
+    if (!linked || !linked.inviteCode) return;
+    var code = normCode(linked.inviteCode);
+    if (!code) return;
+
+    clearTimeout(_pushTimer);
+    _pushTimer = setTimeout(function () {
+      var curEntriesRaw = localStorage.getItem(ENTRIES_KEY) || '[]';
+      if (curEntriesRaw === _lastPushedJson) return;
+      _lastPushedJson = curEntriesRaw;
+
+      var parsedEntries = [];
+      var parsedSubs = [];
+      try { parsedEntries = JSON.parse(curEntriesRaw); } catch (_) { parsedEntries = []; }
+      try { parsedSubs = JSON.parse(localStorage.getItem(SUBS_KEY) || '[]'); } catch (_) { parsedSubs = []; }
+
+      getRtdb(function (rtdb) {
+        rtdb.set(rtdb.ref(rtdb.db, BASE_PATH + '/' + code + '/entries'), parsedEntries).catch(function () {});
+        rtdb.set(rtdb.ref(rtdb.db, BASE_PATH + '/' + code + '/submissions'), parsedSubs).catch(function () {});
+        rtdb.set(rtdb.ref(rtdb.db, BASE_PATH + '/' + code + '/updatedAt'), Date.now()).catch(function () {});
+      });
+    }, 800);
+  }
+
+  // مراقبة تغيرات سجلات الطالب لرفعها تلقائياً للسحابة
+  var _origSetItem = localStorage.setItem.bind(localStorage);
+  localStorage.setItem = function (k, v) {
+    var res = _origSetItem(k, v);
+    if (k === LINK_KEY) {
+      try {
+        var newL = JSON.parse(v || 'null');
+        if (newL && newL.inviteCode) pullStudent(newL);
+      } catch (_) {}
+    } else if (k === ENTRIES_KEY || k === SUBS_KEY) {
+      if (window.__mahdharaActiveMirrorStudentId) schedulePush();
+    }
+    return res;
+  };
+
+  window.__seStudentCloud = {
+    pull: function () { pullStudent(getLinked()); },
+    push: schedulePush,
+    beforeLogout: function () {
+      restoreDeviceEntries();
+      window.__mahdharaActiveMirrorStudentId = null;
+      _lastPushedJson = '';
+    },
+    archive: function (student) {
+      if (!student || !student.inviteCode) return;
+      var code = normCode(student.inviteCode);
+      if (!code) return;
+      getRtdb(function (rtdb) {
+        rtdb.set(rtdb.ref(rtdb.db, BASE_PATH + '/' + code + '/profile'), {
+          id: student.id || code,
+          name: student.name || '',
+          inviteCode: code,
+          codeStatus: 'archived',
+          archivedAt: new Date().toISOString(),
+          updatedAt: Date.now()
+        }).catch(function () {});
+      });
+    }
+  };
+
+  // تشغيل تلقائي عند فتح الصفحة إذا كان هناك طالب مربوط فعلياً
+  var initLinked = getLinked();
+  if (initLinked && initLinked.inviteCode) {
+    pullStudent(initLinked);
+  }
+})();
+</script>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -10472,7 +10894,7 @@ function renderTable() {
                 isMatched = false;
             }
 
-            if (isStudentSuspended) return '';
+            if (isStudentSuspended || (typeof window.__seIsActiveMahdharaStudent === 'function' && !window.__seIsActiveMahdharaStudent())) return '';
 
             if (!isMatched) {
                 if (typeof window.submitEntryForEndorsement === 'function' && safeIdx >= 0) {
@@ -10649,7 +11071,7 @@ window.reendorseReturnedEntry = async function reendorseReturnedEntry(entryKeyOr
     if (typeof window.__refreshMahdharaApprovals === 'function') window.__refreshMahdharaApprovals();
 };
 
-window.renderEntryActionCell = function renderEntryActionCell(row, idx) {
+window.renderEntryActionCell = function renderEntryActionCell(row, idx) { if (typeof window.__seIsActiveMahdharaStudent === 'function' && !window.__seIsActiveMahdharaStudent()) return '';
     const readJson = (key, fallback) => {
         try {
             const raw = localStorage.getItem(key);
@@ -13892,7 +14314,7 @@ https://114surah.com`;
         else if (msg.includes('خطأ') || msg.includes('تعذر')) { st.textContent = '!'; st.style.color = '#f87171'; }
         else { st.textContent = '✓'; st.style.color = '#34d399'; }
     }
-    async function pullAndMergePrivateState(pushIfLocalHasExtra = true) {
+    try { window.__seRtdb = { db: db, ref: ref, get: get, set: set }; } catch (_) {} async function pullAndMergePrivateState(pushIfLocalHasExtra = true) {
         if (!privateSyncUid || isApplyingPrivateRemote || window.__mahdharaActiveMirrorStudentId) return;
         updateSyncChipStatus('جاري المزامنة...');
         try {
