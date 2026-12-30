@@ -14918,6 +14918,7 @@ https://114surah.com`;
                 anchorDate: (rem.anchorDate && loc.anchorDate)
                     ? (rem.anchorDate > loc.anchorDate ? rem.anchorDate : loc.anchorDate)
                     : (loc.anchorDate || rem.anchorDate || ''),
+                note: (loc.note && String(loc.note).trim()) ? loc.note : (rem.note || ''),
                 anchorVerse: Math.max(Number(rem.anchorVerse) || 0, Number(loc.anchorVerse) || 0),
                 completedRoundDate: (rem.completedRoundDate && loc.completedRoundDate)
                     ? (rem.completedRoundDate > loc.completedRoundDate ? rem.completedRoundDate : loc.completedRoundDate)
