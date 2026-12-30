@@ -15006,6 +15006,7 @@ https://114surah.com`;
                 deleted_entry_keys: Array.from(deletedSet),
                 mutqinan_tiwal_planner_v1: currentPlanner,
                 mutqinan_tiwal_days_v1: localStorage.getItem('mutqinan_tiwal_days_v1') || '',
+                mutqinan_tiwal_days_mode_v1: localStorage.getItem('mutqinan_tiwal_days_mode_v1') || '',
                 mutqinan_tiwal_order_mode_v1: localStorage.getItem('mutqinan_tiwal_order_mode_v1') || '',
                 rev: revToPush,
                 updatedAt: Date.now()
@@ -15074,6 +15075,7 @@ https://114surah.com`;
             origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
             /* TIWAL-SYNC-SETTINGS-V66 */
             if (remote.mutqinan_tiwal_days_v1) origSetItem('mutqinan_tiwal_days_v1', String(remote.mutqinan_tiwal_days_v1));
+            if (remote.mutqinan_tiwal_days_mode_v1) origSetItem('mutqinan_tiwal_days_mode_v1', String(remote.mutqinan_tiwal_days_mode_v1));
             if (remote.mutqinan_tiwal_order_mode_v1) origSetItem('mutqinan_tiwal_order_mode_v1', String(remote.mutqinan_tiwal_order_mode_v1));
             if (Array.isArray(window.entries)) {
                 window.entries.length = 0;
