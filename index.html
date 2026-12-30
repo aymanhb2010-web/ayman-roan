@@ -9917,6 +9917,22 @@ Object.keys(murajaahMetaObj).forEach(surahName => {
     meta.remainingVerses = isCompleted ? 0 : Math.max(0, totalV - coveredCount);
     meta.hasIncomplete = !isCompleted && totalV > 0 && meta.remainingVerses > 0;
 
+    /* MURAJAAH-CHART-COMPLETED-HIFZ-ONLY-V66 */
+    const __hifzSetForChart = new Set();
+    if (Array.isArray(entries)) {
+        for (let __i = 0; __i < entries.length; __i++) {
+            const __e = entries[__i];
+            if (!__e || __e.type !== 'حفظ' || !__e.surah) continue;
+            if (String(__e.surah).trim() !== String(surahName).trim()) continue;
+            const __f = Math.max(1, Number(__e.from) || 1);
+            const __t = Math.max(__f, Number(__e.to) || __f);
+            for (let __v = __f; __v <= __t; __v++) __hifzSetForChart.add(__v);
+        }
+    }
+    if (totalV > 0 && __hifzSetForChart.size < totalV) {
+        delete murajaahDataObj[surahName];
+        return;
+    }
     if (meta.repeats > 0 && !meta.hasIncomplete) {
         murajaahDataObj[surahName] = meta.repeats;
     } else if (meta.hasIncomplete) {
