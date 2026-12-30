@@ -8457,7 +8457,7 @@ function getActiveEntriesList() {
                 window.syncFuturRangeButtons(mode);
                 window.updateFuturLiveUi();
             };
-            window.renderFuturEcg(30);
+            window.renderFuturEcg(window._futurHeatmapMode || 30, true); /* FIX-HARDCODED-FUTUR-30-V66 */
 /* FUTUR_CHART_JS_END */
 
             const badges = [
