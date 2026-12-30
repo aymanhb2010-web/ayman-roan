@@ -14907,14 +14907,21 @@ https://114surah.com`;
             }
             const mergedQueue = Array.isArray(rem.chunkQueue) && Array.isArray(loc.chunkQueue)
                 ? loc.chunkQueue.map((c) => {
-                    const r = remByRange[c.from + '-' + c.to];
-                    return r ? { ...c, done: Boolean(c.done || r.done) } : c;
+                    const rExact = remByRange[c.from + '-' + c.to];
+                    const rCover = rExact || (Array.isArray(rem.chunkQueue) ? rem.chunkQueue.find((rc) => rc && rc.done && rc.from <= c.from && rc.to >= c.to) : null);
+                    return rCover ? { ...c, done: Boolean(c.done || rCover.done) } : c;
                 })
                 : (loc.chunkQueue || rem.chunkQueue);
 
             out[surahId] = {
                 ...rem,
                 ...loc,
+                baselineDate: (rem.baselineDate && loc.baselineDate)
+                    ? (rem.baselineDate > loc.baselineDate ? rem.baselineDate : loc.baselineDate)
+                    : (loc.baselineDate || rem.baselineDate || ''),
+                previousBaselineDate: (rem.previousBaselineDate && loc.previousBaselineDate)
+                    ? (rem.previousBaselineDate > loc.previousBaselineDate ? rem.previousBaselineDate : loc.previousBaselineDate)
+                    : (loc.previousBaselineDate || rem.previousBaselineDate || ''),
                 anchorDate: (rem.anchorDate && loc.anchorDate)
                     ? (rem.anchorDate > loc.anchorDate ? rem.anchorDate : loc.anchorDate)
                     : (loc.anchorDate || rem.anchorDate || ''),
@@ -15828,8 +15835,14 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                 done: false
             });
         }
+        /* TIWAL-DETERMINISTIC-SHUFFLE-V66 */
+        let __seed = (totalVerses * 2654435761 + thresholdDays * 97) >>> 0;
+        const __seededRand = () => {
+            __seed = (__seed * 1664525 + 1013904223) >>> 0;
+            return __seed / 4294967296;
+        };
         for (let i = chunks.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(__seededRand() * (i + 1));
             [chunks[i], chunks[j]] = [chunks[j], chunks[i]];
         }
         return chunks;
@@ -17232,16 +17245,28 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
                     today
                 });
 
-                const syncedQueue = wasRecycled
-                    ? queue.map((c) => ({ ...c, done: false }))
-                    : queue.map((c) => {
-                        const coveredInChunk = surah.reviewedTodayInEntries
-                            && computeCoveredVersesInRange(surah.todayReviewSet, c.from, c.to) >= (c.to - c.from + 1);
-                        return {
-                            ...c,
-                            /* TIWAL-SYNC-LAST-ENTRY-V64 */ done: Boolean(c.done) || coveredInChunk
-                        };
-                    });
+                /* TIWAL-ENTRIES-SINGLE-TRUTH-V66 */
+                const __winEntries = (typeof getEntriesRef === 'function') ? getEntriesRef() : [];
+                const __winStartObj = new Date();
+                __winStartObj.setDate(__winStartObj.getDate() - Math.max(0, Number(thresholdDays) - 1));
+                const __winStartStr = __winStartObj.getFullYear() + '-' + String(__winStartObj.getMonth() + 1).padStart(2, '0') + '-' + String(__winStartObj.getDate()).padStart(2, '0');
+                const __recentReviewSet = new Set();
+                for (let __ei = 0; __ei < __winEntries.length; __ei++) {
+                    const __e = __winEntries[__ei];
+                    if (!__e || __e.surah !== surah.name || __e.type !== 'مراجعة') continue;
+                    if (!__e.date || __e.date < __winStartStr) continue;
+                    const __f = Math.max(1, parseInt(__e.from || __e.startVerse || 1, 10) || 1);
+                    const __t = Math.min(surah.total, parseInt(__e.to || __e.endVerse || surah.total, 10) || surah.total);
+                    for (let __vi = __f; __vi <= __t; __vi++) __recentReviewSet.add(__vi);
+                }
+
+                const syncedQueue = queue.map((c) => {
+                    const __coveredFromEntries = computeCoveredVersesInRange(__recentReviewSet, c.from, c.to) >= (c.to - c.from + 1);
+                    return {
+                        ...c,
+                        done: __coveredFromEntries
+                    };
+                });
 
                 const prevQueueJson = JSON.stringify(info.chunkQueue || null);
                 const nextQueueJson = JSON.stringify(syncedQueue);
