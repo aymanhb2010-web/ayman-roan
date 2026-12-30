@@ -14898,11 +14898,17 @@ https://114surah.com`;
             const rem = out[surahId];
             if (!rem) { out[surahId] = loc; return; }
 
+            /* TIWAL-MERGE-BY-RANGE-V66 */
+            const remByRange = {};
+            if (Array.isArray(rem.chunkQueue)) {
+                rem.chunkQueue.forEach((rc) => {
+                    if (rc) remByRange[rc.from + '-' + rc.to] = rc;
+                });
+            }
             const mergedQueue = Array.isArray(rem.chunkQueue) && Array.isArray(loc.chunkQueue)
-                ? loc.chunkQueue.map((c, idx) => {
-                    const r = rem.chunkQueue[idx];
-                    if (!r || r.from !== c.from || r.to !== c.to) return c;
-                    return { ...c, done: Boolean(c.done || r.done) };
+                ? loc.chunkQueue.map((c) => {
+                    const r = remByRange[c.from + '-' + c.to];
+                    return r ? { ...c, done: Boolean(c.done || r.done) } : c;
                 })
                 : (loc.chunkQueue || rem.chunkQueue);
 
@@ -14913,6 +14919,10 @@ https://114surah.com`;
                     ? (rem.anchorDate > loc.anchorDate ? rem.anchorDate : loc.anchorDate)
                     : (loc.anchorDate || rem.anchorDate || ''),
                 anchorVerse: Math.max(Number(rem.anchorVerse) || 0, Number(loc.anchorVerse) || 0),
+                completedRoundDate: (rem.completedRoundDate && loc.completedRoundDate)
+                    ? (rem.completedRoundDate > loc.completedRoundDate ? rem.completedRoundDate : loc.completedRoundDate)
+                    : (loc.completedRoundDate || rem.completedRoundDate || ''),
+                completedRounds: Math.max(Number(rem.completedRounds) || 0, Number(loc.completedRounds) || 0),
                 chunkQueue: mergedQueue,
                 allChunksDone: Array.isArray(mergedQueue) && mergedQueue.length
                     ? mergedQueue.every(c => c.done)
@@ -14995,6 +15005,8 @@ https://114surah.com`;
                 quran_entries: currentEntries,
                 deleted_entry_keys: Array.from(deletedSet),
                 mutqinan_tiwal_planner_v1: currentPlanner,
+                mutqinan_tiwal_days_v1: localStorage.getItem('mutqinan_tiwal_days_v1') || '',
+                mutqinan_tiwal_order_mode_v1: localStorage.getItem('mutqinan_tiwal_order_mode_v1') || '',
                 rev: revToPush,
                 updatedAt: Date.now()
             });
@@ -15060,6 +15072,9 @@ https://114surah.com`;
             remoteRev = Math.max(remoteRev, incomingRev);
             origSetItem('quran_entries', JSON.stringify(mergedEntries));
             origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
+            /* TIWAL-SYNC-SETTINGS-V66 */
+            if (remote.mutqinan_tiwal_days_v1) origSetItem('mutqinan_tiwal_days_v1', String(remote.mutqinan_tiwal_days_v1));
+            if (remote.mutqinan_tiwal_order_mode_v1) origSetItem('mutqinan_tiwal_order_mode_v1', String(remote.mutqinan_tiwal_order_mode_v1));
             if (Array.isArray(window.entries)) {
                 window.entries.length = 0;
                 mergedEntries.forEach(item => window.entries.push(item));
