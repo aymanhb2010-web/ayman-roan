@@ -1429,6 +1429,39 @@ footer p {
   font-family: inherit;
 }
 </style>
+<style id="verse-errors-mobile-v66">
+@media (max-width: 640px) {
+  #smartSecVerseErrors {
+    padding: 14px !important;
+  }
+  #smartSecVerseErrors > div:first-child > div:last-child {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  #smartSecVerseErrors #verseErrorsSurahFilter {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    min-height: 40px !important;
+  }
+  #smartSecVerseErrors > div:first-child > div:last-child > button,
+  #smartSecVerseErrors > div:first-child > div:last-child > label {
+    width: 100% !important;
+    min-height: 40px !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    white-space: nowrap !important;
+  }
+  #smartSecVerseErrors > div:first-child > div:last-child > button.hidden {
+    display: none !important;
+  }
+  #smartSecVerseErrors #verseErrorThresholdInput {
+    width: 48px !important;
+    text-align: center !important;
+  }
+}
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
