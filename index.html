@@ -4067,7 +4067,9 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
         <div class="flex flex-wrap items-center gap-2">
             <div class="inline-flex items-center gap-0.5 bg-slate-950/95 p-0.5 rounded-lg border border-slate-800">
                 <button type="button" data-futur-view="ecg" onclick="window.setFuturChartView && window.setFuturChartView('ecg')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">موجة ECG</button>
-                <button type="button" data-futur-view="arc" onclick="window.setFuturChartView && window.setFuturChartView('arc')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">مؤشر قوسي</button>
+                <button type="button" data-futur-view="spectrum" onclick="window.setFuturChartView && window.setFuturChartView('spectrum')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">طيف الزخم</button>
+                <button type="button" data-futur-view="heatmap" onclick="window.setFuturChartView && window.setFuturChartView('heatmap')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">مصفوفة الحرارة</button>
+                <button type="button" data-futur-view="rings" onclick="window.setFuturChartView && window.setFuturChartView('rings')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">حلقات القياس</button>
             </div>
 
             <div class="inline-flex items-center gap-0.5 bg-slate-950/95 p-0.5 rounded-lg border border-slate-800">
@@ -6918,7 +6920,7 @@ function getActiveEntriesList() {
             };
 
             window.setFuturChartView = function setFuturChartView(viewMode) {
-                window._futurChartView = (viewMode === 'arc') ? 'arc' : 'ecg';
+                window._futurChartView = (['ecg','spectrum','heatmap','rings'].indexOf(viewMode) >= 0) ? viewMode : (viewMode === 'arc' ? 'rings' : 'ecg');
                 window.syncFuturViewButtons(window._futurChartView);
                 if (typeof window.renderFuturEcg === 'function') {
                     window.renderFuturEcg(window._futurHeatmapMode || 30, true);
@@ -7117,7 +7119,7 @@ function getActiveEntriesList() {
                 '<div class="flex items-center gap-2 flex-wrap">' +
                     '<div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">' +
                         '<button type="button" data-futur-view="ecg" onclick="window.setFuturChartView && window.setFuturChartView(\'ecg\')" class="futur-view-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">موجة ECG</button>' +
-                        '<button type="button" data-futur-view="arc" onclick="window.setFuturChartView && window.setFuturChartView(\'arc\')" class="futur-view-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">مؤشر قوسي</button>' +
+                        '<button type="button" data-futur-view="spectrum" onclick="window.setFuturChartView && window.setFuturChartView(\'spectrum\')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">طيف الزخم</button> <button type="button" data-futur-view="heatmap" onclick="window.setFuturChartView && window.setFuturChartView(\'heatmap\')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">مصفوفة الحرارة</button> <button type="button" data-futur-view="rings" onclick="window.setFuturChartView && window.setFuturChartView(\'rings\')" class="futur-view-btn px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer">حلقات القياس</button>' +
                     '</div>' +
                     '<div class="flex items-center gap-1 bg-slate-900 p-1 rounded-xl border border-slate-800">' +
                         '<button type="button" data-futur-range="30" onclick="window.renderFuturEcg && window.renderFuturEcg(30)" class="futur-range-btn px-2.5 py-1 rounded-lg text-xs font-bold transition cursor-pointer">30 يوم</button>' +
@@ -11207,6 +11209,382 @@ initApp();
         }
       });
     }
+  };
+
+  if (typeof window.renderFuturEcg === 'function') {
+    window.renderFuturEcg(window._futurHeatmapMode || 30, true);
+  }
+})();
+</script>
+<!-- FUTUR-FOUR-VIEWS-V66 -->
+<script id="futurFourViewsV66">
+(function () {
+  if (window.__futurFourViewsV66) return;
+  window.__futurFourViewsV66 = true;
+
+  var ecgPaint = window._paintFuturEcgOnTarget;
+  if (typeof ecgPaint !== 'function') return;
+
+  function rr(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
+  }
+
+  function drawRing(ctx, cx, cy, radius, lw, ratio, color, track) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = track; ctx.lineWidth = lw; ctx.stroke();
+    var c = Math.max(0, Math.min(1, ratio));
+    if (c > 0.005) {
+      ctx.beginPath(); ctx.arc(cx, cy, radius, -Math.PI / 2, -Math.PI / 2 + c * Math.PI * 2);
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.lineCap = 'round';
+      ctx.shadowColor = color; ctx.shadowBlur = 11; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function fmtDate(iso) {
+    var p = String(iso || '').split('-');
+    return p.length === 3 ? (p[2] + '-' + p[1] + '-' + p[0]) : iso;
+  }
+
+  function bindHover(canvas, readoutEl, viewKey) {
+    if (canvas._fourHoverBound) return;
+    canvas._fourHoverBound = true;
+    canvas.addEventListener('mousemove', function (e) {
+      var v = window._futurChartView || 'ecg';
+      if (v === 'ecg') return;
+      var hits = canvas._fourHits || [];
+      if (!hits.length || !readoutEl) return;
+      var rect = canvas.getBoundingClientRect();
+      var mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      for (var i = hits.length - 1; i >= 0; i--) {
+        var h = hits[i];
+        if (mx >= h.x1 && mx <= h.x2 && my >= h.y1 && my <= h.y2) {
+          var nd = h.node;
+          readoutEl.textContent = nd.isAct
+            ? ('التاريخ ' + fmtDate(nd.dateStr) + ': يوم نشط — ' + (nd.cnt || 1) + ' سجل')
+            : ('التاريخ ' + fmtDate(nd.dateStr) + ': يوم فتور');
+          return;
+        }
+      }
+    });
+  }
+
+  function computeStats(nodes, dataPack) {
+    var totalD = Math.max(1, Number(dataPack.totalDays) || nodes.length || 1);
+    var activeD = Number(dataPack.activeDaysCount) || 0;
+    var pct = Math.round((activeD / totalD) * 100);
+    var maxCnt = 0, bestStreak = 0, run = 0, curStreak = 0, sumCnt = 0;
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].isAct) {
+        var c = nodes[i].cnt || 1;
+        sumCnt += c;
+        if (c > maxCnt) maxCnt = c;
+        run++;
+        if (run > bestStreak) bestStreak = run;
+      } else run = 0;
+    }
+    for (var j = nodes.length - 1; j >= 0; j--) {
+      if (nodes[j].isAct) curStreak++; else break;
+    }
+    return { totalD: totalD, activeD: activeD, gapD: Math.max(0, totalD - activeD), pct: pct, maxCnt: Math.max(1, maxCnt), bestStreak: bestStreak, curStreak: curStreak, sumCnt: sumCnt };
+  }
+
+  function setupCanvas(scrollWrap, track, canvas) {
+    scrollWrap.classList.remove('overflow-x-auto');
+    scrollWrap.classList.add('overflow-hidden');
+    scrollWrap.scrollLeft = 0;
+    var width = Math.max(260, scrollWrap.clientWidth || 600);
+    var height = Math.max(165, scrollWrap.clientHeight || 195);
+    var dpr = window.devicePixelRatio || 1;
+    track.style.width = '100%'; track.style.height = '100%';
+    canvas.style.width = width + 'px'; canvas.style.height = height + 'px';
+    canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx: ctx, width: width, height: height };
+  }
+
+  function paintBg(ctx, w, h, glowX, glowY, glowColor) {
+    var bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#040a14'); bg.addColorStop(0.55, '#071220'); bg.addColorStop(1, '#02070d');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    var g = ctx.createRadialGradient(glowX, glowY, 8, glowX, glowY, Math.max(w, h) * 0.55);
+    g.addColorStop(0, glowColor); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  }
+
+  function renderSpectrum(scrollWrap, track, canvas, readoutEl, dataPack) {
+    var env = setupCanvas(scrollWrap, track, canvas);
+    var ctx = env.ctx, w = env.width, h = env.height;
+    paintBg(ctx, w, h, w * 0.5, h * 0.85, 'rgba(0,255,136,0.10)');
+
+    var nodes = dataPack.dayNodes || [];
+    var st = computeStats(nodes, dataPack);
+    var isLive = !!window._futurLiveEnabled;
+    var tPhase = isLive ? ((Number(window._futurLiveShiftPx) || 0) * 0.05) : 0;
+
+    // شريط عنوان علوي
+    ctx.save();
+    ctx.textBaseline = 'top';
+    ctx.textAlign = 'right';
+    ctx.font = '700 11px Cairo, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('طيف الزخم اليومي • ' + st.totalD + ' يوم', w - 14, 10);
+    ctx.textAlign = 'left';
+    ctx.font = '700 12px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.fillStyle = st.pct >= 75 ? '#00ff88' : (st.pct >= 45 ? '#fbbf24' : '#ff3b5c');
+    ctx.fillText(st.pct + '%  (' + st.sumCnt + ' سجل)', 14, 9);
+    ctx.restore();
+
+    var padL = 14, padR = 14, topY = 34, botY = h - 20;
+    var usableW = Math.max(60, w - padL - padR);
+    var usableH = Math.max(40, botY - topY);
+
+    // خطوط أفقية مرجعية خافتة
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,0.09)';
+    ctx.lineWidth = 1;
+    for (var l = 0; l <= 3; l++) {
+      var ly = topY + usableH * (l / 3);
+      ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(w - padR, ly); ctx.stroke();
+    }
+    ctx.restore();
+
+    var n = nodes.length;
+    var slot = n > 0 ? usableW / n : usableW;
+    var barW = Math.max(2, Math.min(12, slot * 0.68));
+    var hits = [];
+
+    for (var i = 0; i < n; i++) {
+      var nd = nodes[i];
+      var bx = padL + i * slot + (slot - barW) * 0.5;
+      var boost = isLive ? (0.88 + 0.16 * Math.sin(tPhase - i * 0.28)) : 1;
+
+      if (!nd.isAct) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,59,92,0.75)';
+        ctx.shadowColor = 'rgba(255,59,92,0.5)';
+        ctx.shadowBlur = 4;
+        ctx.beginPath();
+        ctx.arc(bx + barW * 0.5, botY - 2.5, Math.min(3, Math.max(1.5, barW * 0.36)), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else {
+        var r = st.maxCnt > 1 ? Math.min(1, Math.sqrt((nd.cnt || 1) / st.maxCnt)) : 0.8;
+        var bh = Math.max(10, (usableH - 6) * (0.24 + 0.76 * r) * boost);
+        var by = botY - bh;
+        var grad = ctx.createLinearGradient(0, by, 0, botY);
+        grad.addColorStop(0, '#38bdf8');
+        grad.addColorStop(0.4, '#00ff88');
+        grad.addColorStop(1, 'rgba(16,185,129,0.28)');
+        ctx.save();
+        ctx.fillStyle = grad;
+        ctx.shadowColor = 'rgba(0,255,136,0.45)';
+        ctx.shadowBlur = isLive ? 9 : 6;
+        rr(ctx, bx, by, barW, bh, Math.min(4, barW * 0.5));
+        ctx.fill();
+        ctx.restore();
+      }
+      hits.push({ x1: padL + i * slot, x2: padL + (i + 1) * slot, y1: topY, y2: botY + 6, node: nd });
+    }
+
+    canvas._fourHits = hits;
+    canvas.style.cursor = 'crosshair';
+    bindHover(canvas, readoutEl, 'spectrum');
+  }
+
+  function renderHeatmap(scrollWrap, track, canvas, readoutEl, dataPack) {
+    var env = setupCanvas(scrollWrap, track, canvas);
+    var ctx = env.ctx, w = env.width, h = env.height;
+    paintBg(ctx, w, h, w * 0.82, h * 0.25, 'rgba(16,185,129,0.10)');
+
+    var nodes = dataPack.dayNodes || [];
+    var st = computeStats(nodes, dataPack);
+
+    /* HEATMAP-LIVE-SHIMMER-V66 */ var hmLive = !!window._futurLiveEnabled; var hmPhase = hmLive ? ((Number(window._futurLiveShiftPx) || 0) * 0.045) : 0;
+    // رأس ودليل ألوان مصغّر
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'right';
+    ctx.font = '700 11px Cairo, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('مصفوفة الحرارة • ' + st.activeD + ' نشط من ' + st.totalD, w - 14, 16);
+
+    var legend = ['rgba(255,59,92,0.35)', '#047857', '#10b981', '#00ff88'];
+    ctx.textAlign = 'left';
+    ctx.font = '600 9.5px Cairo, sans-serif';
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('فتور', 14, 16);
+    var lx = 40;
+    for (var lg = 0; lg < legend.length; lg++) {
+      ctx.fillStyle = legend[lg];
+      rr(ctx, lx + lg * 13, 11, 10, 10, 2.5);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#94a3b8';
+    ctx.fillText('كثيف', lx + legend.length * 13 + 3, 16);
+    ctx.restore();
+
+    var n = nodes.length;
+    var hits = [];
+    if (n > 0) {
+      var padX = 16, topY = 34, botPad = 14;
+      var rw = Math.max(80, w - padX * 2);
+      var rh = Math.max(60, h - topY - botPad);
+
+      var rows = n <= 35 ? 3 : (n <= 95 ? 5 : 7);
+      var cols = Math.ceil(n / rows);
+      var gap = n > 120 ? 3 : 4;
+      var cw = Math.max(4, Math.min(28, (rw - gap * (cols - 1)) / cols));
+      var ch = Math.max(4, Math.min(24, (rh - gap * (rows - 1)) / rows));
+      var size = Math.min(cw, ch);
+      var gridW = cols * size + (cols - 1) * gap;
+      var gridH = rows * size + (rows - 1) * gap;
+      var gx0 = padX + (rw - gridW) * 0.5;
+      var gy0 = topY + (rh - gridH) * 0.5;
+
+      for (var i = 0; i < n; i++) {
+        var col = Math.floor(i / rows);
+        var row = i % rows;
+        var cx = gx0 + col * (size + gap);
+        var cy = gy0 + row * (size + gap);
+        var nd = nodes[i];
+        var cnt = nd.isAct ? (nd.cnt || 1) : 0;
+
+        var fill;
+        if (cnt === 0) fill = 'rgba(255,59,92,0.22)';
+        else if (cnt <= 2) fill = '#047857';
+        else if (cnt <= 5) fill = '#10b981';
+        else fill = '#00ff88';
+
+        ctx.save();
+        ctx.fillStyle = fill;
+var hmShimmer = (hmLive && cnt > 0) ? Math.pow(Math.max(0, Math.sin(hmPhase - (col * 0.45 + row * 0.28))), 2.2) : 0;
+        if (cnt >= 6 || hmShimmer > 0.15) {
+          ctx.shadowColor = cnt >= 6 ? 'rgba(0,255,136,0.75)' : 'rgba(16,185,129,0.65)';
+          ctx.shadowBlur = Math.max(cnt >= 6 ? 7 : 0, 4 + hmShimmer * 11);
+        }
+        rr(ctx, cx, cy, size, size, Math.min(5, size * 0.28));
+        ctx.fill();
+if (cnt === 0) {
+          ctx.strokeStyle = 'rgba(255,59,92,0.4)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        } else if (hmShimmer > 0.28) {
+          ctx.strokeStyle = 'rgba(220,255,238,' + (hmShimmer * 0.72).toFixed(2) + ')';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+        ctx.restore();
+        hits.push({ x1: cx, x2: cx + size + 2, y1: cy, y2: cy + size + 2, node: nd });
+      }
+    }
+
+    canvas._fourHits = hits;
+    canvas.style.cursor = 'pointer';
+    bindHover(canvas, readoutEl, 'heatmap');
+  }
+
+  function renderRings(scrollWrap, track, canvas, readoutEl, dataPack) {
+    var env = setupCanvas(scrollWrap, track, canvas);
+    var ctx = env.ctx, w = env.width, h = env.height;
+    var nodes = dataPack.dayNodes || [];
+    var st = computeStats(nodes, dataPack);
+    var isLive = !!window._futurLiveEnabled;
+    var pulse = isLive ? (1 + 0.04 * Math.sin((Number(window._futurLiveShiftPx) || 0) * 0.08)) : 1;
+
+    paintBg(ctx, w, h, w * 0.28, h * 0.5, 'rgba(56,189,248,0.10)');
+
+    var cx = Math.min(w * 0.30, 150);
+    var cy = h * 0.52;
+    var outerR = Math.min(h * 0.37, cx * 0.68, 66) * pulse;
+    var lw = Math.max(7, outerR * 0.145);
+    var gapR = lw + 5;
+
+    var commitR = st.activeD / st.totalD;
+    var bestR = Math.min(1, st.bestStreak / Math.max(7, Math.min(st.totalD, 30)));
+    var curR = Math.min(1, st.curStreak / Math.max(3, st.bestStreak || 7));
+    var statusColor = st.pct >= 75 ? '#00ff88' : (st.pct >= 45 ? '#fbbf24' : '#ff3b5c');
+    var statusWord = st.pct >= 75 ? 'التزام ممتاز' : (st.pct >= 45 ? 'تذبذب خفيف' : 'إنذار فتور');
+
+    drawRing(ctx, cx, cy, outerR, lw, commitR, '#00ff88', 'rgba(0,255,136,0.12)');
+    drawRing(ctx, cx, cy, outerR - gapR, lw, bestR, '#38bdf8', 'rgba(56,189,248,0.12)');
+    drawRing(ctx, cx, cy, outerR - gapR * 2, lw, curR, st.curStreak > 0 ? '#fbbf24' : '#ff3b5c', 'rgba(251,191,36,0.12)');
+
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = statusColor; ctx.shadowColor = statusColor; ctx.shadowBlur = 12;
+    ctx.font = '800 ' + Math.round(Math.max(17, outerR * 0.36)) + 'px ui-monospace, SFMono-Regular, Consolas, monospace';
+    ctx.fillText(st.pct + '%', cx, cy - 5);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#94a3b8'; ctx.font = '700 10px Cairo, sans-serif';
+    ctx.fillText(statusWord, cx, cy + 14);
+    ctx.restore();
+
+    // بطاقات KPI عصرية على اليمين
+    var kx = cx + outerR + 28;
+    var kw = Math.max(110, w - kx - 16);
+    var cards = [
+      { label: 'نسبة الالتزام', val: st.pct + '%', sub: st.activeD + ' / ' + st.totalD + ' يوم', color: '#00ff88' },
+      { label: 'أطول سلسلة متصلة', val: st.bestStreak + ' يوم', sub: 'أفضل استمرارية', color: '#38bdf8' },
+      { label: 'السلسلة الحالية', val: st.curStreak + ' يوم', sub: st.curStreak > 0 ? 'مستمر الآن' : 'توقف حالياً', color: st.curStreak > 0 ? '#fbbf24' : '#ff3b5c' },
+      { label: 'أعلى يوم كثافة', val: st.maxCnt + ' سجل', sub: 'إجمالي ' + st.sumCnt + ' سجل', color: '#c084fc' }
+    ];
+
+    var cols = kw > 210 ? 2 : 1;
+    var rows = Math.ceil(cards.length / cols);
+    var cgap = 8;
+    var cardW = (kw - cgap * (cols - 1)) / cols;
+    var cardH = Math.min(60, (h - 28 - cgap * (rows - 1)) / rows);
+    var startY = (h - (rows * cardH + (rows - 1) * cgap)) * 0.5;
+
+    for (var m = 0; m < cards.length; m++) {
+      var col = m % cols, row = Math.floor(m / cols);
+      var x = kx + col * (cardW + cgap);
+      var y = startY + row * (cardH + cgap);
+      var cd = cards[m];
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
+      rr(ctx, x, y, cardW, cardH, 10);
+      ctx.fill(); ctx.stroke();
+
+      // شريط لوني جانبي صغير
+      ctx.fillStyle = cd.color;
+      rr(ctx, x + cardW - 5, y + 8, 3, cardH - 16, 2);
+      ctx.fill();
+
+      ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+      ctx.fillStyle = '#94a3b8'; ctx.font = '600 10px Cairo, sans-serif';
+      ctx.fillText(cd.label, x + cardW - 12, y + 8);
+      ctx.fillStyle = cd.color; ctx.font = '800 14px ui-monospace, SFMono-Regular, Consolas, monospace';
+      ctx.fillText(cd.val, x + cardW - 12, y + 23);
+      if (cardH >= 52) {
+        ctx.fillStyle = 'rgba(148,163,184,0.75)'; ctx.font = '600 9px Cairo, sans-serif';
+        ctx.fillText(cd.sub, x + cardW - 12, y + 41);
+      }
+      ctx.restore();
+    }
+
+    canvas._fourHits = [];
+    canvas.style.cursor = 'default';
+  }
+
+  window._paintFuturEcgOnTarget = function (scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs) {
+    var view = window._futurChartView || 'ecg';
+    if (view === 'spectrum') { renderSpectrum(scrollWrap, track, canvas, readoutEl, dataPack); return; }
+    if (view === 'heatmap')  { renderHeatmap(scrollWrap, track, canvas, readoutEl, dataPack);  return; }
+    if (view === 'rings' || view === 'arc') { renderRings(scrollWrap, track, canvas, readoutEl, dataPack); return; }
+    ecgPaint.call(this, scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs);
   };
 
   if (typeof window.renderFuturEcg === 'function') {
