@@ -9336,7 +9336,8 @@ window.setSalawatChartRange = function setSalawatChartRange(range) {
     localStorage.setItem('muntanafisun_salawat_range', window.salawatChartRange);
     window.syncSalawatRangeButtons();
     if (typeof renderCharts === 'function') {
-        renderCharts();
+        window.__seAnimOnlyChartId = 'salawatChart';
+        try { renderCharts(); } finally { window.__seAnimOnlyChartId = ''; }
     }
 };
 
@@ -37612,6 +37613,31 @@ window.__fmtTaskDateTime = function (ts) {
     }
     return res;
   };
+})();
+</script>
+<script id="charts-only-anim-target-v66">
+/* === CHARTS-ONLY-ANIM-TARGET-V66 === */
+(function () {
+  function installChartGuard() {
+    if (typeof window.Chart !== 'function' || window.Chart.__seAnimGuarded) return;
+    var OrigChart = window.Chart;
+    function WrappedChart(ctx, cfg) {
+      try {
+        var onlyId = window.__seAnimOnlyChartId;
+        var cid = ctx && ctx.canvas ? ctx.canvas.id : (ctx && ctx.id ? ctx.id : '');
+        if (onlyId && cid && cid !== onlyId && cfg && typeof cfg === 'object') {
+          cfg = Object.assign({}, cfg, { options: Object.assign({}, cfg.options, { animation: false }) });
+        }
+      } catch (_) {}
+      return new OrigChart(ctx, cfg);
+    }
+    Object.keys(OrigChart).forEach(function (k) { WrappedChart[k] = OrigChart[k]; });
+    WrappedChart.prototype = OrigChart.prototype;
+    WrappedChart.__seAnimGuarded = true;
+    window.Chart = WrappedChart;
+  }
+  installChartGuard();
+  window.addEventListener('load', installChartGuard);
 })();
 </script>
 </body>
