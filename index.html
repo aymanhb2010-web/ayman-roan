@@ -7805,7 +7805,7 @@ function getActiveEntriesList() {
     modal = document.createElement('div');
     modal.id = 'futurExpandedModal';
     modal.dir = 'rtl';
-    modal.className = 'fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6';
+    modal.className = 'fixed inset-0 z-[100050] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6'; modal.style.zIndex = '100050';
     modal.onclick = function(ev) {
         if (ev.target === modal) window.toggleFuturExpandedModal();
     };
@@ -15113,7 +15113,42 @@ https://114surah.com`;
             <div class="max-w-6xl mx-auto space-y-6 pb-10">
 
                 <!-- 1. خريطة الختمة البصرية (114 سورة) -->
-                <section id="smartSecMap" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                <!-- SMART-ADDONS-PULSE-V66 -->
+<section id="smartSecPulse" class="bg-slate-900 border border-emerald-500/30 rounded-2xl p-4 shadow-xl space-y-3 mb-4">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+      <h4 class="text-sm font-black text-emerald-300 whitespace-nowrap">⚡ نبض الالتزام</h4>
+      <span id="smartFuturReadout" class="text-[11px] font-bold text-slate-300 truncate"></span>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-1.5">
+      <div class="inline-flex items-center gap-0.5 bg-slate-950/95 p-0.5 rounded-lg border border-slate-800">
+        <button type="button" data-smart-range="30" onclick="window.__smartSetFuturRange && window.__smartSetFuturRange(30)" class="smart-futur-range-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer text-slate-300">30 يوم</button>
+        <button type="button" data-smart-range="90" onclick="window.__smartSetFuturRange && window.__smartSetFuturRange(90)" class="smart-futur-range-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer text-slate-300">90 يوم</button>
+        <button type="button" data-smart-range="year" onclick="window.__smartSetFuturRange && window.__smartSetFuturRange('year')" class="smart-futur-range-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer text-slate-300">السنة</button>
+        <button type="button" data-smart-range="all" onclick="window.__smartSetFuturRange && window.__smartSetFuturRange('all')" class="smart-futur-range-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer text-slate-300">الكل</button>
+      </div>
+
+      <button type="button" id="smartFuturLiveBtn" onclick="window.__smartToggleLive && window.__smartToggleLive()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 transition cursor-pointer shrink-0">
+        <span id="smartFuturLiveIcon">▶</span>
+        <span id="smartFuturLiveLabel">نبض لايف</span>
+      </button>
+
+      <button type="button" id="smartFuturSoundBtn" onclick="window.__smartToggleSound && window.__smartToggleSound()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer shrink-0">
+        <span id="smartFuturSoundIcon">🔊</span>
+        <span id="smartFuturSoundLabel">صوت</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="smartFuturScrollWrap" class="w-full overflow-x-auto overflow-y-hidden rounded-xl bg-slate-950/90 border border-slate-800/90" style="height:112px;">
+    <div id="smartFuturTrack" style="position:relative;width:100%;height:100%;">
+      <canvas id="smartFuturEcgCanvas" style="display:block;width:100%;height:100%;"></canvas>
+    </div>
+  </div>
+</section>
+<section id="smartSecMap" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-slate-800 pb-3">
                         <div>
                             <div class="smart-title-glow-emerald inline-block mb-1">
@@ -37824,7 +37859,7 @@ window.__fmtTaskDateTime = function (ts) {
 
   function startFlatline(flatStreak) {
     _lastFlatPing = Date.now();
-    if (!isEnabled() || (window._futurChartView || 'ecg') !== 'ecg') {
+    var _smOpen2 = !!(document.getElementById('smartAddonsModal') && !document.getElementById('smartAddonsModal').classList.contains('hidden')); if (!isEnabled() || !window._futurLiveEnabled || document.hidden || (!_smOpen2 && (window._futurChartView || 'ecg') !== 'ecg')) {
       stopFlatline();
       return;
     }
@@ -37855,7 +37890,7 @@ window.__fmtTaskDateTime = function (ts) {
   // حارس أمان: يوقف النغمة المتواصلة تلقائياً إذا توقف النبض أو كُتم الصوت أو تغيّر النمط
   setInterval(function () {
     if (!_flatOsc) return;
-    if (!isEnabled() || (window._futurChartView || 'ecg') !== 'ecg' || (Date.now() - _lastFlatPing > 420)) {
+    var _smOpen = !!(document.getElementById('smartAddonsModal') && !document.getElementById('smartAddonsModal').classList.contains('hidden')); if (!isEnabled() || !window._futurLiveEnabled || document.hidden || (!_smOpen && (window._futurChartView || 'ecg') !== 'ecg') || (Date.now() - _lastFlatPing > 700)) {
       stopFlatline();
     }
   }, 180);
@@ -37864,13 +37899,17 @@ window.__fmtTaskDateTime = function (ts) {
 
   window.__ecgPlayPeakBeep = function (peakIdx, isAct, cnt, flatStreak) {
     /* ECG-CONTINUOUS-FLATLINE-V66 */
-    if (!isEnabled() || (window._futurChartView || 'ecg') !== 'ecg') {
+    var _smOpen2 = !!(document.getElementById('smartAddonsModal') && !document.getElementById('smartAddonsModal').classList.contains('hidden')); if (!isEnabled() || !window._futurLiveEnabled || document.hidden || (!_smOpen2 && (window._futurChartView || 'ecg') !== 'ecg')) {
       stopFlatline();
       return;
     }
 
     if (isAct === false) {
-      startFlatline(flatStreak || 1);
+      if ((Number(flatStreak) || 0) <= 0) {
+        stopFlatline();
+        return;
+      }
+      startFlatline(flatStreak);
       return;
     }
 
@@ -38002,6 +38041,324 @@ window.__fmtTaskDateTime = function (ts) {
       timer = setTimeout(run, 150);
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
+})();
+</script>
+<script id="smartAddonsPulseV66">
+(function () {
+  if (window.__smartAddonsPulseV66v4) return;
+  window.__smartAddonsPulseV66v4 = true;
+
+  var SOUND_KEY = 'mutqinan_ecg_sound_v1';
+  var rafId = null;
+  var smartInView = false;
+  var mainInView = false;
+  var lastPeakAt = 0;
+
+  // لا يشتغل أي صوت من تلقاء نفسه عند فتح الصفحة — فقط بعد ضغط زر التشغيل
+  window.__ecgUserStarted = false;
+
+  function isModalOpen() {
+    var m = document.getElementById('smartAddonsModal');
+    return !!(m && !m.classList.contains('hidden'));
+  }
+
+  function isExpandedOpen() {
+    var m = document.getElementById('futurExpandedModal');
+    return !!(m && !m.classList.contains('hidden'));
+  }
+
+  function isSoundOn() {
+    try {
+      var v = localStorage.getItem(SOUND_KEY);
+      return v !== '0' && v !== 'off' && v !== 'false';
+    } catch (e) { return true; }
+  }
+
+  function isCanvasCovered(canvas, track, scrollWrap) {
+    if (!canvas || typeof document.elementFromPoint !== 'function') return false;
+    var r = canvas.getBoundingClientRect();
+    if (r.width <= 10 || r.height <= 10) return true;
+    var cx = r.left + r.width * 0.5;
+    var cy = r.top + r.height * 0.5;
+    if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return true;
+    var topEl = document.elementFromPoint(cx, cy);
+    if (!topEl) return false;
+    return (
+      topEl !== canvas &&
+      !canvas.contains(topEl) &&
+      (!track || !track.contains(topEl)) &&
+      (!scrollWrap || !scrollWrap.contains(topEl))
+    );
+  }
+
+  function stopFlatlineRaw() {
+    if (typeof window.__ecgStopFlatline === 'function') {
+      try { window.__ecgStopFlatline(); } catch (e) {}
+    }
+  }
+
+  function hookBeep() {
+    var cur = window.__ecgPlayPeakBeep;
+    if (typeof cur !== 'function' || cur.__ecgGuardedV4) return;
+    window.__ecgPlayPeakBeepRaw = cur;
+    var guarded = function (idx, isAct, cnt, flatStreak) {
+      // إيقاف فوري للخط المسطّح إذا لم يبدأ المستخدم التشغيل أو الصفحة مخفية
+      if (!window._futurLiveEnabled || document.hidden || !isSoundOn()) {
+        if (typeof window.__ecgStopFlatline === 'function') { try { window.__ecgStopFlatline(); } catch (e) {} }
+        return;
+      }
+      // منع تكرار الصوت (حاجز 180ms بين أي نبضتين نشطتين)
+      if (isAct) {
+        var now = Date.now();
+        if (now - lastPeakAt < 180) return;
+        lastPeakAt = now;
+      }
+      // السماح بالصوت فقط لو هناك شارت واحد ظاهر فعلاً
+      var _sc = document.getElementById('smartFuturEcgCanvas'); var _scVis = false; if (_sc) { var _sr = _sc.getBoundingClientRect(); _scVis = _sr.height > 20 && _sr.bottom > 0 && _sr.top < window.innerHeight; } var allowed = isExpandedOpen() || (isModalOpen() && (smartInView || _scVis)) || (!isModalOpen() && mainInView);
+      if (!allowed) {
+        try { cur(0, false, 0, 0); } catch (e) {}
+        return;
+      }
+      return cur(idx, isAct, cnt, flatStreak);
+    };
+    guarded.__ecgGuardedV4 = true;
+    window.__ecgPlayPeakBeep = guarded;
+  }
+
+  function hookToggleLive() {
+    var orig = window.toggleFuturLivePulse;
+    if (typeof orig !== 'function' || orig.__smartToggleV4) return;
+    var wrapped = function () {
+      var res = orig.apply(this, arguments);
+      window.__ecgUserStarted = !!window._futurLiveEnabled;
+      if (!window._futurLiveEnabled) stopFlatlineRaw();
+      setTimeout(syncControlsUi, 30);
+      return res;
+    };
+    wrapped.__smartToggleV4 = true;
+    window.toggleFuturLivePulse = wrapped;
+  }
+
+  function syncRangeButtons() {
+    var cur = String(window._futurHeatmapMode || 30);
+    document.querySelectorAll('.smart-futur-range-btn').forEach(function (btn) {
+      var active = String(btn.getAttribute('data-smart-range')) === cur;
+      btn.className = active
+        ? 'smart-futur-range-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+        : 'smart-futur-range-btn px-2 py-1 rounded-md text-[11px] font-bold transition cursor-pointer text-slate-400 hover:text-slate-200 border border-transparent';
+    });
+  }
+
+  function syncControlsUi() {
+    var liveOn = !!window._futurLiveEnabled;
+    var liveBtn = document.getElementById('smartFuturLiveBtn');
+    var liveIcon = document.getElementById('smartFuturLiveIcon');
+    var liveLabel = document.getElementById('smartFuturLiveLabel');
+    if (liveBtn) {
+      liveBtn.className = liveOn
+        ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/40 transition cursor-pointer shrink-0'
+        : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 transition cursor-pointer shrink-0';
+    }
+    if (liveIcon) liveIcon.textContent = liveOn ? '■' : '▶';
+    if (liveLabel) liveLabel.textContent = liveOn ? 'إيقاف' : 'نبض لايف';
+
+    var soundOn = isSoundOn();
+    var sIcon = document.getElementById('smartFuturSoundIcon');
+    var sLabel = document.getElementById('smartFuturSoundLabel');
+    var sBtn = document.getElementById('smartFuturSoundBtn');
+    if (sIcon) sIcon.textContent = soundOn ? '🔊' : '🔇';
+    if (sLabel) sLabel.textContent = soundOn ? 'صوت' : 'كتم';
+    if (sBtn) {
+      sBtn.className = soundOn
+        ? 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 transition cursor-pointer shrink-0'
+        : 'inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 transition cursor-pointer shrink-0';
+    }
+    syncRangeButtons();
+  }
+
+  function hookPaint() {
+    var orig = window._paintFuturEcgOnTarget;
+    if (typeof orig !== 'function' || orig.__smartWrappedV4) return;
+    var baseOrig = orig.__orig || orig;
+    var wrapped = function (scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs) {
+      if (dataPack) window.__lastFuturDataPack = dataPack;
+      var isSmartCanvas = !!(canvas && canvas.id === 'smartFuturEcgCanvas');
+      var isMainCanvas = !!(canvas && canvas.id === 'futurEcgCanvas');
+
+      if (document.hidden) {
+        stopFlatlineRaw();
+        return;
+      }
+
+      if (isMainCanvas) {
+        if (isModalOpen() || isExpandedOpen()) return;
+        if (!mainInView || isCanvasCovered(canvas, track, scrollWrap)) {
+          return;
+        }
+      }
+
+      if (isSmartCanvas) {
+        if (!isModalOpen() || !smartInView || isCanvasCovered(canvas, track, scrollWrap)) {
+          stopFlatlineRaw();
+          return;
+        }
+      }
+
+      return baseOrig.call(this, scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs);
+    };
+    wrapped.__smartWrappedV4 = true;
+    wrapped.__orig = baseOrig;
+    window._paintFuturEcgOnTarget = wrapped;
+  }
+
+  function paintSmartOnce(animTs) {
+    if (document.hidden || !isModalOpen() || !smartInView) return;
+    hookPaint();
+    hookBeep();
+    var dp = window.__lastFuturDataPack;
+    var wrap = document.getElementById('smartFuturScrollWrap');
+    var track = document.getElementById('smartFuturTrack');
+    var canvas = document.getElementById('smartFuturEcgCanvas');
+    var readout = document.getElementById('smartFuturReadout');
+    if (!dp || !wrap || !track || !canvas || typeof window._paintFuturEcgOnTarget !== 'function') return;
+
+    var prevView = window._futurChartView;
+    try {
+      window._futurChartView = 'ecg';
+      window._paintFuturEcgOnTarget(wrap, track, canvas, readout, dp, true, animTs || performance.now());
+    } finally {
+      window._futurChartView = prevView;
+    }
+  }
+
+  function stopSmartLoop() {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    stopFlatlineRaw();
+  }
+
+  function loop(ts) {
+    if (document.hidden || !isModalOpen() || !smartInView) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; } if (document.hidden || !isModalOpen()) stopFlatlineRaw();
+      return;
+    }
+    paintSmartOnce(ts);
+    if (window._futurLiveEnabled) {
+      rafId = requestAnimationFrame(loop);
+    } else {
+      rafId = null;
+    }
+  }
+
+  function ensureRunning() {
+    if (document.hidden || !isModalOpen() || !smartInView) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; } if (document.hidden || !isModalOpen()) stopFlatlineRaw();
+      return;
+    }
+    hookPaint();
+    hookBeep();
+    hookToggleLive();
+    if (!window.__lastFuturDataPack && typeof window.renderFuturEcg === 'function') {
+      try { window.renderFuturEcg(window._futurHeatmapMode || 30, true); } catch (e) {}
+    }
+    syncControlsUi();
+    paintSmartOnce(performance.now());
+    if (window._futurLiveEnabled && !rafId) {
+      rafId = requestAnimationFrame(loop);
+    }
+  }
+
+  window.__smartSetFuturRange = function (range) {
+    if (typeof window.renderFuturEcg === 'function') {
+      window.renderFuturEcg(range, true);
+    }
+    setTimeout(ensureRunning, 60);
+  };
+
+  window.__smartToggleLive = function () {
+    hookToggleLive();
+    hookBeep();
+    if (typeof window.toggleFuturLivePulse === 'function') {
+      window.toggleFuturLivePulse();
+    }
+    window.__ecgUserStarted = !!window._futurLiveEnabled;
+    if (!window._futurLiveEnabled) stopFlatlineRaw();
+    setTimeout(ensureRunning, 40);
+  };
+
+  window.__smartToggleSound = function () {
+    var mainBtn = document.getElementById('futurEcgSoundBtn');
+    if (mainBtn) {
+      mainBtn.click();
+    } else {
+      try { localStorage.setItem(SOUND_KEY, isSoundOn() ? '0' : '1'); } catch (e) {}
+    }
+    if (!isSoundOn()) stopFlatlineRaw();
+    setTimeout(syncControlsUi, 40);
+  };
+
+  function setupAll() {
+    hookPaint();
+    hookBeep();
+    hookToggleLive();
+
+    // ضمان إغلاق التشغيل التلقائي عند تحميل الصفحة لأول مرة
+    if (typeof window.stopFuturLivePulse === 'function' && !window.__ecgUserStarted) {
+      try { window.stopFuturLivePulse(false); } catch (e) {}
+    }
+    stopFlatlineRaw();
+
+    var modal = document.getElementById('smartAddonsModal');
+    if (modal && window.MutationObserver) {
+      new MutationObserver(function () {
+        if (isModalOpen()) {
+          setTimeout(ensureRunning, 80);
+        } else {
+          stopSmartLoop();
+        }
+      }).observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+
+    if (window.IntersectionObserver) {
+      var smartSec = document.getElementById('smartSecPulse');
+      var scrollRoot = document.getElementById('smartAddonsScrollBody');
+      if (smartSec) {
+        new IntersectionObserver(function (entries) {
+          smartInView = !!(entries[0] && entries[0].isIntersecting);
+          if (smartInView && isModalOpen()) {
+            ensureRunning();
+          } else {
+            stopSmartLoop();
+          }
+        }, { root: scrollRoot || null, threshold: 0.08 }).observe(smartSec);
+      }
+
+      var mainCanvas = document.getElementById('futurEcgCanvas');
+      if (mainCanvas) {
+        new IntersectionObserver(function (entries) {
+          mainInView = !!(entries[0] && entries[0].isIntersecting);
+          if (!mainInView && !isModalOpen() && !isExpandedOpen()) stopFlatlineRaw();
+        }, { threshold: 0.08 }).observe(mainCanvas);
+      }
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        stopSmartLoop();
+      } else if (isModalOpen() && smartInView) {
+        ensureRunning();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', setupAll);
+  } else {
+    setupAll();
+  }
+  setTimeout(function () { hookBeep(); hookToggleLive(); }, 600);
 })();
 </script>
 </body>
