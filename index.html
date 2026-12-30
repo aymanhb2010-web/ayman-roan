@@ -8034,7 +8034,7 @@ function getActiveEntriesList() {
                 };
             };
 
-            window._paintFuturEcgOnTarget = function _paintFuturEcgOnTarget(scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs) {
+            if (!window._paintFuturEcgOnTarget) window._paintFuturEcgOnTarget = function _paintFuturEcgOnTarget(scrollWrap, track, canvas, readoutEl, dataPack, skipScrollReset, animTs) { /* PROTECT-NEW-FUTUR-PAINT-V66 */
     if (!scrollWrap || !track || !canvas || !dataPack) return;
 
     if (window._futurChartView === 'arc') {
