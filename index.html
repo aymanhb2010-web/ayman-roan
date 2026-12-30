@@ -16218,7 +16218,7 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
 
     function saveTiwalState(state) {
         try {
-            localStorage.setItem(TIWAL_STORAGE_KEY, JSON.stringify(state));
+            const __nextTiwal = JSON.stringify(state); /* SKIP-UNCHANGED-TIWAL-V66 */ if (localStorage.getItem(TIWAL_STORAGE_KEY) === __nextTiwal) return; localStorage.setItem(TIWAL_STORAGE_KEY, __nextTiwal);
         } catch (e) {}
     }
 
