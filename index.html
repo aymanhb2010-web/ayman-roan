@@ -11599,9 +11599,8 @@ initApp();
         continue;
       }
 
-      var ratio = maxCnt > 1 ? Math.min(1, Math.sqrt(Math.max(1, node.cnt) / maxCnt)) : 0.8;
-      var bioJitter = 0.92 + 0.12 * Math.abs(Math.sin(i * 1.73 + 0.5));
-      var rAmp = Math.max(maxAmp * 0.44, maxAmp * (0.50 + 0.44 * ratio) * bioJitter);
+      var ratio = maxCnt > 0 ? Math.min(1, Math.max(0, (Number(node.cnt) || 0) / maxCnt)) : 0.8;
+      var rAmp = Math.max(maxAmp * 0.18, maxAmp * (0.16 + 0.82 * ratio));
       var pAmp = rAmp * 0.12;
       var qAmp = rAmp * 0.10;
       var sAmp = rAmp * 0.22;
@@ -11843,22 +11842,27 @@ initApp();
     }
 
     // 4) بيانات المراقب الطبي التفاعلية (ICU-LIVE-PULSE-HUD-V65)
-    var totalD = Math.max(1, Number(dataPack.totalDays) || allNodes.length || 1);
-    var activeD = Number(dataPack.activeDaysCount) || 0;
-    var pct = Math.round((activeD / totalD) * 100);
+    var peakCnt = 0;
+    for (var pi = 0; pi < mappedNodes.length; pi++) {
+      var pc = Number(mappedNodes[pi].cnt) || 0;
+      if (pc > peakCnt) peakCnt = pc;
+    }
+    var safePeak = Math.max(1, peakCnt);
+    var lastNode = mappedNodes.length > 0 ? mappedNodes[mappedNodes.length - 1] : null;
+    var lastCnt = lastNode ? (Number(lastNode.cnt) || 0) : 0;
+    var pct = peakCnt > 0 ? Math.round((lastCnt / safePeak) * 100) : 0;
     var heartScale = 1;
     var hudLabel = pct + '%';
     var isFlatAlert = false;
     var heartChar = '♥';
 
     if (isLive && mappedNodes.length > 0) {
-      var seen = 0, seenAct = 0, flatStreak = 0, nearPeak = false;
+      var seen = 0, flatStreak = 0, nearPeak = false;
       for (var ni = 0; ni < mappedNodes.length; ni++) {
         var nd = mappedNodes[ni];
         if (nd.x <= liveSweepDrawX + 2) {
           seen++;
           if (nd.isAct) {
-            seenAct++;
             flatStreak = 0;
             if (Math.abs(liveSweepDrawX - nd.x) < 10) nearPeak = true;
           } else {
@@ -11866,14 +11870,19 @@ initApp();
           }
         }
       }
-      if (seen > 0) {
-        pct = Math.round((seenAct / seen) * 100);
-        hudLabel = pct + '%';
+      var curNode = seen > 0 ? mappedNodes[seen - 1] : null;
+      var curCnt = curNode ? (Number(curNode.cnt) || 0) : 0;
+      pct = peakCnt > 0 ? Math.round((curCnt / safePeak) * 100) : 0;
+      hudLabel = pct + '%';
+
+      if (!nearPeak && flatStreak >= 1 && typeof window.__ecgPlayPeakBeep === 'function') {
+        window.__ecgPlayPeakBeep(seen, false, 0, flatStreak);
       }
-      if (!nearPeak && flatStreak >= 1 && typeof window.__ecgPlayPeakBeep === 'function') window.__ecgPlayPeakBeep(seen, false, 0, flatStreak);
       if (nearPeak) {
-        heartScale = 1.38;
-        if (typeof window.__ecgPlayPeakBeep === 'function') window.__ecgPlayPeakBeep(seen, true, (mappedNodes[Math.max(0, seen - 1)] || {}).cnt || 1, 0);
+        heartScale = 1.15 + (pct / 100) * 0.35;
+        if (typeof window.__ecgPlayPeakBeep === 'function') {
+          window.__ecgPlayPeakBeep(seen, true, curCnt || 1, 0);
+        }
       } else if (flatStreak >= 1) {
         isFlatAlert = true;
         var blink = Math.floor(Date.now() / 360) % 2 === 0;
@@ -11885,6 +11894,7 @@ initApp();
       }
     }
 
+    /* === ECG-DYNAMIC-PEAK-PCT-V66 === */
     var statusColor = isFlatAlert ? '#ff3b5c' : (pct >= 75 ? '#00ff88' : (pct >= 45 ? '#fbbf24' : '#ff3b5c'));
 
     ctx.save();
