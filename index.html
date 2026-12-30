@@ -14920,6 +14920,17 @@ https://114surah.com`;
                     : (loc.anchorDate || rem.anchorDate || ''),
                 note: (loc.note && String(loc.note).trim()) ? loc.note : (rem.note || ''),
                 anchorVerse: Math.max(Number(rem.anchorVerse) || 0, Number(loc.anchorVerse) || 0),
+                /* TIWAL-MERGE-COMPLETION-FIELDS-V66 */
+                weekDone: Boolean(loc.weekDone || rem.weekDone),
+                reachedVerse: Math.max(Number(rem.reachedVerse) || 0, Number(loc.reachedVerse) || 0),
+                lastCompletedAt: (rem.lastCompletedAt && loc.lastCompletedAt)
+                    ? (rem.lastCompletedAt > loc.lastCompletedAt ? rem.lastCompletedAt : loc.lastCompletedAt)
+                    : (loc.lastCompletedAt || rem.lastCompletedAt || ''),
+                lastCompletedFrom: ((rem.lastCompletedAt || '') > (loc.lastCompletedAt || '')) ? rem.lastCompletedFrom : (loc.lastCompletedFrom || rem.lastCompletedFrom || 0),
+                lastCompletedTo: ((rem.lastCompletedAt || '') > (loc.lastCompletedAt || '')) ? rem.lastCompletedTo : (loc.lastCompletedTo || rem.lastCompletedTo || 0),
+                lastReviewed: (rem.lastReviewed && loc.lastReviewed)
+                    ? (rem.lastReviewed > loc.lastReviewed ? rem.lastReviewed : loc.lastReviewed)
+                    : (loc.lastReviewed || rem.lastReviewed || ''),
                 completedRoundDate: (rem.completedRoundDate && loc.completedRoundDate)
                     ? (rem.completedRoundDate > loc.completedRoundDate ? rem.completedRoundDate : loc.completedRoundDate)
                     : (loc.completedRoundDate || rem.completedRoundDate || ''),
