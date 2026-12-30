@@ -37640,5 +37640,72 @@ window.__fmtTaskDateTime = function (ts) {
   window.addEventListener('load', installChartGuard);
 })();
 </script>
+<script id="charts-smooth-all-v66">
+/* === CHARTS-SMOOTH-ALL-V66 === */
+(function () {
+  var MAP = [
+    ['setSalawatChartRange', 'salawatChart'],
+    ['setHifzChartRange', 'hifzChart'],
+    ['setMurajaahChartRange', 'murajaahChart'],
+    ['setQiraahChartRange', 'qiraahChart']
+  ];
+
+  function wrapSetters() {
+    MAP.forEach(function (pair) {
+      var fnName = pair[0], chartId = pair[1];
+      var orig = window[fnName];
+      if (typeof orig !== 'function' || orig.__seSmoothWrapped) return;
+      var wrapped = function () {
+        window.__seAnimOnlyChartId = chartId;
+        window.__seSuppressAllChartAnimUntil = Date.now() + 1500;
+        try {
+          return orig.apply(this, arguments);
+        } finally {
+          window.__seAnimOnlyChartId = '';
+        }
+      };
+      wrapped.__seSmoothWrapped = true;
+      window[fnName] = wrapped;
+    });
+  }
+
+  function upgradeChartGuard() {
+    if (typeof window.Chart !== 'function' || window.Chart.__seSmoothV66) return;
+    var OrigChart = window.Chart;
+    function SmoothChart(ctx, cfg) {
+      try {
+        var cid = ctx && ctx.canvas ? ctx.canvas.id : (ctx && ctx.id ? ctx.id : '');
+        var onlyId = window.__seAnimOnlyChartId;
+        var suppressUntil = window.__seSuppressAllChartAnimUntil || 0;
+        var isMain = (cid === 'salawatChart' || cid === 'hifzChart' || cid === 'murajaahChart' || cid === 'qiraahChart');
+
+        if (isMain && cfg && typeof cfg === 'object') {
+          var noAnim = false;
+          if (onlyId) {
+            noAnim = (cid !== onlyId);
+          } else if (Date.now() < suppressUntil) {
+            // إعادة رسم الخلفية من renderAll() بعد تغيير الفلتر — بدون أنيميشن أو تقطيع!
+            noAnim = true;
+          }
+          if (noAnim) {
+            cfg = Object.assign({}, cfg, {
+              options: Object.assign({}, cfg.options, { animation: false })
+            });
+          }
+        }
+      } catch (_) {}
+      return new OrigChart(ctx, cfg);
+    }
+    Object.keys(OrigChart).forEach(function (k) { SmoothChart[k] = OrigChart[k]; });
+    SmoothChart.prototype = OrigChart.prototype;
+    SmoothChart.__seSmoothV66 = true;
+    window.Chart = SmoothChart;
+  }
+
+  wrapSetters();
+  upgradeChartGuard();
+  window.addEventListener('load', function () { wrapSetters(); upgradeChartGuard(); });
+})();
+</script>
 </body>
 </html>
