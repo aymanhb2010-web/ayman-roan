@@ -8365,6 +8365,9 @@ function getActiveEntriesList() {
                     var daysCount = Math.max(1, Number(mode) || 30);
                     startDay = new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate() - (daysCount - 1));
                 }
+                if (minEntryDate && startDay < minEntryDate) {
+                    startDay = new Date(minEntryDate.getFullYear(), minEntryDate.getMonth(), minEntryDate.getDate());
+                }
 
                 /* CLAMP-STARTDAY-TO-FIRST-ENTRY-V65 */ if (minEntryDate && startDay < minEntryDate) { startDay = new Date(minEntryDate.getFullYear(), minEntryDate.getMonth(), minEntryDate.getDate()); } if (startDay > endDay) { startDay = endDay; }
 
@@ -11874,6 +11877,12 @@ initApp();
       var curCnt = curNode ? (Number(curNode.cnt) || 0) : 0;
       pct = peakCnt > 0 ? Math.round((curCnt / safePeak) * 100) : 0;
       hudLabel = pct + '%';
+      if (readoutEl && curNode && curNode.dateStr) {
+        var _liveTxt = curNode.isAct
+          ? ('التاريخ ' + curNode.dateStr + ': يوم نشط — نبضة (' + curCnt + ' سجل)')
+          : ('التاريخ ' + curNode.dateStr + ': يوم فتور');
+        if (readoutEl.textContent !== _liveTxt) readoutEl.textContent = _liveTxt;
+      }
 
       if (!nearPeak && flatStreak >= 1 && typeof window.__ecgPlayPeakBeep === 'function') {
         window.__ecgPlayPeakBeep(seen, false, 0, flatStreak);
