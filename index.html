@@ -15265,6 +15265,7 @@ https://114surah.com`;
         clearTimeout(privatePushTimer);
         privatePushTimer = setTimeout(pushPrivateStateNow, 120);
     }
+    window.__schedulePrivatePush = schedulePrivatePush;
 
     function applyPrivateRemoteState(remote, autoPushExtra = true) {
         if (!remote || typeof remote !== 'object') return null;
@@ -15295,6 +15296,7 @@ https://114surah.com`;
             if (remote.quran_multi_bookmarks_v66 && String(remote.quran_multi_bookmarks_v66).length > 2) origSetItem('quran_multi_bookmarks_v66', String(remote.quran_multi_bookmarks_v66));
             if (remote.quran_bookmark_surah) origSetItem('quran_bookmark_surah', String(remote.quran_bookmark_surah));
             if (remote.quran_bookmark_ayah) origSetItem('quran_bookmark_ayah', String(remote.quran_bookmark_ayah));
+            if (typeof window.refreshMultiBookmarksUI === 'function') window.refreshMultiBookmarksUI();
             if (remote.mutqinan_tiwal_goal_unit_v1) origSetItem('mutqinan_tiwal_goal_unit_v1', String(remote.mutqinan_tiwal_goal_unit_v1));
             if (remote.mutqinan_tiwal_goal_value_v1) origSetItem('mutqinan_tiwal_goal_value_v1', String(remote.mutqinan_tiwal_goal_value_v1));
             if (remote.mutqinan_verse_errors_v1 && String(remote.mutqinan_verse_errors_v1).length > 2) origSetItem('mutqinan_verse_errors_v1', String(remote.mutqinan_verse_errors_v1));
@@ -40075,7 +40077,9 @@ window.__fmtTaskDateTime = function (ts) {
     }
     updateHeaderBtn();
     paintAyahMarkers();
+    if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
   }
+  window.refreshMultiBookmarksUI = function(){ updateHeaderBtn(); paintAyahMarkers(); };
 
   function getSurahSelect(){
     return document.getElementById('quranReaderSurahSelect');
