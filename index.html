@@ -42691,6 +42691,7 @@ window.__fmtTaskDateTime = function (ts) {
 /* MAHDHARA-LOCK-MASTERED-BTN-V66 */
 (function(){
   const ERR_KEY = 'mutqinan_verse_errors_v1';
+  const NOTE_TEXT = '🕌 الآيات المميّزة بشارة (الشيخ) لا يمكن حذفها أو تصفيرها من الطالب — اعتماد إتقانها بيد الشيخ فقط.';
 
   function _loadErrMap(){
     try {
@@ -42724,8 +42725,8 @@ window.__fmtTaskDateTime = function (ts) {
 
   function _applySheikhMarks(){
     const tbody = document.getElementById('verseErrorsTableBody');
-    const summary = document.getElementById('verseErrorsSummaryBar');
     if (!tbody) return;
+    const summary = document.getElementById('verseErrorsSummaryBar');
 
     const map = _loadErrMap();
     let sheikhCount = 0;
@@ -42739,8 +42740,10 @@ window.__fmtTaskDateTime = function (ts) {
       const surahTd = tds[0];
 
       if (isSheikh) {
-        tr.style.background = 'rgba(180, 83, 9, 0.12)';
-        tr.setAttribute('data-mhd-sheikh-row', '1');
+        if (tr.getAttribute('data-mhd-sheikh-row') !== '1') {
+          tr.style.background = 'rgba(180, 83, 9, 0.12)';
+          tr.setAttribute('data-mhd-sheikh-row', '1');
+        }
         if (surahTd && !surahTd.querySelector('[data-mhd-sheikh-badge="1"]')) {
           const badge = document.createElement('span');
           badge.setAttribute('data-mhd-sheikh-badge', '1');
@@ -42750,9 +42753,11 @@ window.__fmtTaskDateTime = function (ts) {
         }
         tr.querySelectorAll('button').forEach(btn => {
           if (!_isMasteredBtnText(btn.textContent)) return;
-          btn.style.display = 'none';
-          btn.disabled = true;
-          btn.setAttribute('data-mhd-locked', '1');
+          if (btn.getAttribute('data-mhd-locked') !== '1') {
+            btn.style.display = 'none';
+            btn.disabled = true;
+            btn.setAttribute('data-mhd-locked', '1');
+          }
         });
       } else {
         if (tr.getAttribute('data-mhd-sheikh-row') === '1') {
@@ -42776,16 +42781,17 @@ window.__fmtTaskDateTime = function (ts) {
           note = document.createElement('div');
           note.id = 'mhdErrLockNoteV66';
           note.style.cssText = 'margin:6px 0 8px;padding:7px 12px;border-radius:10px;background:rgba(180,83,9,.18);border:1px solid rgba(245,158,11,.4);color:#fde68a;font-size:.74rem;font-weight:700;text-align:center;';
+          note.textContent = NOTE_TEXT;
           summary.parentElement.insertBefore(note, summary);
+        } else if (note.textContent !== NOTE_TEXT) {
+          note.textContent = NOTE_TEXT;
         }
-        note.textContent = '🕌 الآيات المميّزة بشارة (الشيخ) لا يمكن حذفها أو تصفيرها من الطالب — اعتماد إتقانها بيد الشيخ فقط.';
       } else if (note) {
         note.remove();
       }
     }
   }
 
-  // منع النقر على زر أُتقنت للصفوف المرسلة من الشيخ + حماية تصفير السجل
   document.addEventListener('click', function(ev){
     const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
     if (!btn) return;
@@ -42827,14 +42833,59 @@ window.__fmtTaskDateTime = function (ts) {
       if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection();
       if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
       if (typeof window.showToast === 'function') window.showToast('✅ تم تصفير الأخطاء الشخصية والاحتفاظ بأخطاء الشيخ.');
-      setTimeout(_applySheikhMarks, 50);
+      setTimeout(_applySheikhMarks, 80);
     }
   }, true);
 
-  const obs = new MutationObserver(_applySheikhMarks);
-  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  setInterval(_applySheikhMarks, 1200);
+  setInterval(_applySheikhMarks, 900);
   setTimeout(_applySheikhMarks, 400);
+})();
+</script>
+<script id="supervisorPinCloudBridgeV66">
+/* SUPERVISOR-PIN-CLOUD-BRIDGE-V66 */
+(function(){
+  const HASH_KEY = 'mahdhara_supervisor_pass_hash';
+  let _done = false;
+
+  async function _syncPin(){
+    if (_done) return;
+    const rt = window.__seRtdb;
+    if (!rt || !rt.db) return;
+
+    const dir = (location.pathname.split('/').filter(Boolean)[0] || 'root').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const pinRef = rt.ref(rt.db, 'mahdhara_live_history_cloud/' + dir + '_pin');
+    const localHash = (localStorage.getItem(HASH_KEY) || '').trim();
+
+    try {
+      if (localHash && localHash.length >= 16) {
+        const snap = await rt.get(pinRef);
+        const remoteHash = snap && snap.exists() ? String(snap.val() || '').trim() : '';
+        if (remoteHash !== localHash) {
+          await rt.set(pinRef, localHash);
+        }
+        _done = true;
+      } else {
+        const snap = await rt.get(pinRef);
+        const remoteHash = snap && snap.exists() ? String(snap.val() || '').trim() : '';
+        if (remoteHash && remoteHash.length >= 16) {
+          localStorage.setItem(HASH_KEY, remoteHash);
+          if (typeof window.syncSupervisorLoginModalMode === 'function') {
+            window.syncSupervisorLoginModalMode();
+          }
+          _done = true;
+        }
+      }
+    } catch(e){}
+  }
+
+  setTimeout(_syncPin, 2000);
+  setInterval(_syncPin, 8000);
+  document.addEventListener('click', function(ev){
+    const txt = (ev.target && ev.target.textContent) || '';
+    if (txt.includes('المشرف') || txt.includes('المحضرة')) {
+      setTimeout(_syncPin, 150);
+    }
+  }, true);
 })();
 </script>
 </body>
