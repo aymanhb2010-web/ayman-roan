@@ -20620,6 +20620,7 @@ function renderVisualKhatmahMap() {
             <button type="button" data-tour-target="tourSec4" onclick="scrollToTourSec('tourSec4')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">رابعاً: المصحف والفهارس والإضافات</button>
             <button type="button" data-tour-target="tourSec5" onclick="scrollToTourSec('tourSec5')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">خامساً: المحضرة والإشراف</button>
             <button type="button" data-tour-target="tourSec6" onclick="scrollToTourSec('tourSec6')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">سادساً: المزامنة والنسخ</button>
+            <button type="button" data-tour-target="tourSec7" onclick="scrollToTourSec('tourSec7')" class="tour-nav-btn whitespace-nowrap bg-slate-900 hover:bg-emerald-950/60 text-emerald-400 border border-emerald-500/40 px-3 py-1 rounded-lg transition cursor-pointer">سابعاً: أحدث المزايا</button>
         </div>
 
         <!-- محتوى الجولة التعريفية القابل للتمرير -->
@@ -20781,17 +20782,50 @@ function renderVisualKhatmahMap() {
                 </p>
             </div>
 
-        </div>
+            <!-- سابعاً: أحدث المزايا والتحديثات -->
+<section id="tourSec7" class="space-y-3 scroll-mt-4">
+    <h3 class="text-base sm:text-lg font-black text-emerald-300 flex items-center gap-2 border-b border-slate-800 pb-2">
+        <span>✨</span>
+        <span>سابعاً أحدث المزايا والتحديثات</span>
+    </h3>
+    <ul class="space-y-2.5 text-slate-200 leading-relaxed">
+        <li class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <strong class="text-amber-300">الدخول بحساب Google والمزامنة التلقائية:</strong>
+            متاح الآن للجميع على <bdi>114surah.com</bdi> ومواقعه الفرعية بمساحة خاصة معزولة لكل مستخدم، دون فصل الجلسة عند التحديث، وبمزامنة فورية للسجلات وخطة وإعدادات السور الطوال.
+        </li>
+        <li class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <strong class="text-emerald-400">توحيد مراجعة السور الطوال:</strong>
+            تُحسب حالة كل مقطع مباشرة من السجلات فقط بترتيب عشوائي موحّد على الجوال واللابتوب، وتشمل السور قيد الحفظ حتى آخر آية محفوظة، مع إبقاء الجولة المكتملة مُنجزة حتى اليوم التالي.
+        </li>
+        <li class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <strong class="text-cyan-300">نبض الالتزام (ECG):</strong>
+            متاح في الصفحة الرئيسية وداخل الإضافات الذكية بمقياس ديناميكي يوضّح نسبة الإنجاز اليومي مقارنة بأعلى يوم، مع النبض المباشر والتنبيه الصوتي وبداية عادلة للمستخدم الجديد.
+        </li>
+        <li class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <strong class="text-fuchsia-300">شارت المراجعة ولوحة الشرف:</strong>
+            شارت «المراجعة (تكرار السور)» يخص السور المكتملة حفظاً فقط بمقياس واضح مع بقاء آيات مراجعة السور قيد الحفظ محسوبة في الإحصائيات؛ وتصفّي لوحة الشرف الأسماء غير المسجّلة تلقائياً مع اختصار الأرقام الكبيرة (<bdi>K/M</bdi>).
+        </li>
+        <li class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <strong class="text-indigo-300">المحضرة وحماية البيانات:</strong>
+            المعاينة الحية لأداء الطالب تعمل بعزل مؤقت في الذاكرة فقط فلا تؤثر على حساب المشرف في Google أو سجلاته المحلية، مع استمرار حماية إعادة الضبط والاستيراد للطلاب النشطين.
+        </li>
+        <li class="bg-slate-900/70 border border-slate-800 rounded-xl p-3.5">
+            <strong class="text-sky-300">ثبات المكان عند التحديث وتجربة الجوال:</strong>
+            يحفظ التطبيق تلقائياً النافذة المفتوحة وموقع السطر عند أي تحديث (يدوي أو تلقائي) دون ومضة من الرئيسية، مع تحسين تنسيق البطاقات والأوسمة وملخص الإحصائيات ولوحة الشرف وسجل الأخطاء على الجوال.
+        </li>
+    </ul>
+</section>
 
-        <!-- تذييل النافذة الثابت -->
-        <div class="px-5 py-3.5 border-t border-slate-800 bg-slate-950/95 shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <div class="text-[11px] sm:text-xs text-slate-300 leading-6">
-                <span class="text-emerald-400 font-bold">بداية مريحة:</span>
-                افتح <span class="text-amber-400 font-bold">المصحف</span> للتلاوة وتسجيل الأخطاء (<span class="text-rose-400 font-bold">⚠️</span>)، ثم <span class="text-amber-400 font-bold">الإضافات الذكية</span> لمتابعة المتفلت والسور الطوال — بياناتك تبقى على جهازك ولا إعلانات.
+            <!-- GUIDED-TOUR-FOOTER-SCROLLABLE-V66 -->
+            <div class="mt-4 px-5 py-4 rounded-2xl border border-slate-800 bg-slate-950/95 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div class="text-[11px] sm:text-xs text-slate-300 leading-6">
+                    <span class="text-emerald-400 font-bold">بداية مريحة:</span>
+                    افتح <span class="text-amber-400 font-bold">المصحف</span> للتلاوة وتسجيل الأخطاء (<span class="text-rose-400 font-bold">⚠️</span>)، ثم <span class="text-amber-400 font-bold">الإضافات الذكية</span> لمتابعة المتفلت والسور الطوال — بياناتك محفوظة على جهازك (أو مزامَنة بحساب Google اختيارياً) ولا إعلانات.
+                </div>
+                <button type="button" onclick="closeTourAndReturnHome(event)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm px-6 py-2 rounded-xl shadow-lg shadow-emerald-500/20 transition cursor-pointer whitespace-nowrap shrink-0">
+                    ابدأ التنافس الآن ✨
+                </button>
             </div>
-            <button type="button" onclick="closeTourAndReturnHome(event)" class="bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm px-6 py-2 rounded-xl shadow-lg shadow-emerald-500/20 transition cursor-pointer whitespace-nowrap shrink-0">
-                ابدأ التنافس الآن ✨
-            </button>
         </div>
 
     </div>
@@ -20948,7 +20982,7 @@ function scrollToTourSec(secId) {
 
     const isPerfLite = document.documentElement.classList.contains('perf-lite');
     bodyEl.scrollTo({
-        top: Math.max(0, target.offsetTop - 8),
+        top: Math.max(0, bodyEl.scrollTop + (target.getBoundingClientRect().top - bodyEl.getBoundingClientRect().top) - 12), /* TOUR-EXACT-SCROLL-V66 */
         behavior: isPerfLite ? 'auto' : 'smooth'
     });
     setActiveTourTab(secId);
