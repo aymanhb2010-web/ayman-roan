@@ -1738,6 +1738,47 @@ html.restoring-smart-v66 body > *:not(#smartAddonsModal) { visibility: hidden !i
   } catch (_) {}
 })();
 </script>
+<style id="seDarkDateIconV66">
+  input[type="date"],
+  input[type="time"],
+  input[type="datetime-local"],
+  input[type="search"],
+  input[type="number"],
+  input[type="checkbox"]{
+    color-scheme: dark;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator{
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cdefs%3E%3ClinearGradient id='hd' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%2334d399'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3ClinearGradient id='bd' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f8fafc'/%3E%3Cstop offset='100%25' stop-color='%23cbd5e1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='2.5' y='4' width='19' height='18' rx='4' fill='%230f172a' opacity='0.45'/%3E%3Crect x='2' y='3.5' width='19' height='17' rx='3.8' fill='url(%23bd)' stroke='%2394a3b8' stroke-width='0.6'/%3E%3Cpath d='M2 7.3A3.8 3.8 0 0 1 5.8 3.5h11.4A3.8 3.8 0 0 1 21 7.3v2.2H2z' fill='url(%23hd)'/%3E%3Crect x='6.2' y='1.6' width='2.2' height='4' rx='1.1' fill='%23e2e8f0' stroke='%23475569' stroke-width='0.4'/%3E%3Crect x='14.6' y='1.6' width='2.2' height='4' rx='1.1' fill='%23e2e8f0' stroke='%23475569' stroke-width='0.4'/%3E%3Ccircle cx='7.5' cy='13' r='1.35' fill='%23059669'/%3E%3Ccircle cx='11.5' cy='13' r='1.35' fill='%23475569'/%3E%3Ccircle cx='15.5' cy='13' r='1.35' fill='%23475569'/%3E%3Ccircle cx='7.5' cy='17' r='1.35' fill='%23475569'/%3E%3Ccircle cx='11.5' cy='17' r='1.35' fill='%23f59e0b'/%3E%3Ccircle cx='15.5' cy='17' r='1.35' fill='%23475569'/%3E%3C/svg%3E") center/20px 20px no-repeat !important;
+    width: 22px;
+    height: 22px;
+    color: transparent;
+    opacity: .95;
+    cursor: pointer;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,.45)) !important;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator:hover{
+    transform: translateY(-1px) scale(1.1);
+    filter: drop-shadow(0 4px 8px rgba(16,185,129,.45)) !important;
+  }
+  input[type="search"]::-webkit-search-cancel-button{
+    filter: sepia(0.2) brightness(1.2);
+    opacity: .85;
+    cursor: pointer;
+  }
+  input[type="checkbox"]{
+    accent-color: #10b981;
+  }
+</style>
+<style id="seDevCancelHoverV66">
+  #seDevCancel:hover{
+    background:#e11d48 !important;
+    border-color:#fda4af !important;
+    color:#ffffff !important;
+    box-shadow:0 0 12px rgba(244,63,94,.65) !important;
+    transform:scale(1.1);
+  }
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -5383,7 +5424,7 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 title="عرض سجل التغييرات والإصدارات"
             >
                 <span>الإصدار</span>
-                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v6.3</span>
+                <span id="footerAppVersion" dir="ltr" class="font-bold text-amber-400">v6.4</span>
                 <span class="text-slate-500">• سجل التغييرات</span>
             </button>
         </div>
@@ -15426,6 +15467,42 @@ https://114surah.com`;
     }
 
     async function signInPrivateGoogle() {
+        /* SE-DEVICE-MODE-CHOICE-V66 */
+        const _deviceChoice = await new Promise((resolve) => {
+            let bd = document.getElementById('seDeviceChoiceBd');
+            if (bd) bd.remove();
+            bd = document.createElement('div');
+            bd.id = 'seDeviceChoiceBd';
+            bd.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(2,6,23,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;';
+            bd.innerHTML =
+                '<div style="width:100%;max-width:340px;background:#0f172a;border:1px solid #334155;border-radius:18px;padding:18px 16px;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,.6);text-align:center;font-family:inherit;position:relative">' +
+                  '<div style="font-size:1rem;font-weight:900;color:#ecfdf5;margin-bottom:4px">هل هذا جهازك الشخصي؟</div>' +
+                  '<div style="font-size:.78rem;color:#94a3b8;margin-bottom:14px">للحفاظ على خصوصية بياناتك وسجلاتك</div>' +
+                  '<div style="display:flex;flex-direction:column;gap:9px">' +
+                    '<button type="button" id="seDevPersonal" style="width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #10b981;background:linear-gradient(135deg,#065f46,#047857);color:#ecfdf5;font-size:.86rem;font-weight:800;cursor:pointer">' +
+                      '🏠 نعم، جهازي الشخصي<div style="font-size:.7rem;font-weight:600;color:#a7f3d0;margin-top:2px">تحفظ البيانات ويعمل حتى بدون نت</div>' +
+                    '</button>' +
+                    '<button type="button" id="seDevTemp" style="width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #f59e0b;background:rgba(120,53,15,.45);color:#fef3c7;font-size:.86rem;font-weight:800;cursor:pointer">' +
+                      '🌐 لا، جهاز مؤقت<div style="font-size:.7rem;font-weight:600;color:#fde68a;margin-top:2px">تمسح البيانات عند إغلاق الصفحة أو تسجيل الخروج</div>' +
+                    '</button>' +
+                  '</div>' +
+                  '<button type="button" id="seDevCancel" title="إغلاق" style="position:absolute;top:10px;left:10px;width:26px;height:26px;border-radius:999px;border:1px solid rgba(244,63,94,.55);background:rgba(136,19,55,.35);color:#fb7185;font-size:1rem;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s ease">×</button>' +
+                '</div>';
+            document.body.appendChild(bd);
+            const done = (val) => { bd.remove(); resolve(val); };
+            bd.querySelector('#seDevPersonal').onclick = () => done('personal');
+            bd.querySelector('#seDevTemp').onclick = () => done('temp');
+            bd.querySelector('#seDevCancel').onclick = () => done(null);
+            bd.addEventListener('click', (e) => { if (e.target === bd) done(null); });
+        });
+        if (!_deviceChoice) return;
+        try {
+            if (_deviceChoice === 'temp') {
+                localStorage.setItem('se_temp_device_v66', '1');
+            } else {
+                localStorage.removeItem('se_temp_device_v66');
+            }
+        } catch (_) {}
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
         const btn = document.getElementById('privateGoogleLoginBtn');
@@ -15468,9 +15545,47 @@ https://114surah.com`;
         const isSignedIn = Boolean(user && !user.isAnonymous);
         window.__privateSyncUser = isSignedIn ? (user.email || OWNER_EMAIL) : null;
         window.privateSyncLogin = signInPrivateGoogle;
-        window.privateSyncLogout = () => {
-            origSetItem(PRIVATE_AUTH_FLAG_KEY, '');
-            return signOut(privateAuth).catch(() => {});
+        window.privateSyncLogout = async () => {
+            /* SAFE-CLOUD-LOGOUT-WIPE-V66 */
+            if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+                (window.showToast || alert)('لا يوجد اتصال بالإنترنت — أُلغي تسجيل الخروج لحماية آخر تعديلاتك.');
+                return;
+            }
+            try {
+                if (typeof pushPrivateStateNow === 'function') {
+                    await pushPrivateStateNow(true);
+                }
+            } catch (_e) {
+                const _ok = window.confirm('تعذّر التأكد من رفع آخر التعديلات للسحابة. هل تريد المتابعة وتسجيل الخروج؟');
+                if (!_ok) return;
+            }
+            try { origSetItem(PRIVATE_AUTH_FLAG_KEY, ''); } catch (_) {}
+            try { await signOut(privateAuth); } catch (_) {}
+            const _wipeKeys = [
+                'quran_entries',
+                'mutqinan_tiwal_planner_v1',
+                'mutqinan_tiwal_days_v1',
+                'mutqinan_tiwal_goal_unit_v1',
+                'mutqinan_tiwal_goal_value_v1',
+                'mutqinan_verse_errors_v1',
+                'mutqinan_verse_error_threshold_v1',
+                'mutqinan_error_review_v1',
+                'quran_multi_bookmarks_v66',
+                'quran_bookmark_surah',
+                'quran_bookmark_ayah',
+                'quran_username',
+                'mutanafisun_own_names',
+                'mutanafisun_mutafallit_days',
+                'mahdhara_live_history_v66',
+                'mahdhara_live_active_v66',
+                'mahdhara_supervisor_pass_hash',
+                'mahdhara_supervisor_name_v1',
+                'se_temp_device_v66'
+            ];
+            _wipeKeys.forEach(k => {
+                try { localStorage.removeItem(k); } catch (_) {}
+            });
+            location.reload();
         };
 
         const ownerParam = new URLSearchParams(location.search).get('owner');
@@ -15485,16 +15600,17 @@ https://114surah.com`;
         chip.id = 'privateOwnerSyncChip';
         if (isSignedIn) {
             chip.title = 'متصل بحساب ' + (user.email || OWNER_EMAIL) + ' — اضغط للمزامنة الفورية';
-            chip.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:2147483000;background:#020617;border:1.5px solid #10b981;border-radius:999px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 8px rgba(16,185,129,.35);padding:0;';
+            chip.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:2147483000;background:#020617;border:1.5px solid ' + (localStorage.getItem('se_temp_device_v66') === '1' ? '#f59e0b' : '#10b981') + ';border-radius:999px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 8px rgba(16,185,129,.35);padding:0;';
             chip.innerHTML = '<span id="privateSyncStatusTxt" style="color:#34d399;font-size:13px;font-weight:900;line-height:1;">✓</span>';
             if (!existing) document.body.appendChild(chip);
             let _logoutArmed = false;
             let _logoutTimer = null;
+            const _isTempDev = localStorage.getItem('se_temp_device_v66') === '1';
             const _setReadyUI = () => {
                 _logoutArmed = false;
-                chip.style.border = '1.5px solid #10b981';
-                chip.style.boxShadow = '0 0 8px rgba(16,185,129,.35)';
-                chip.title = 'متصل بحساب ' + (user.email || OWNER_EMAIL) + ' — اضغط لإظهار خيار تسجيل الخروج';
+                chip.style.border = _isTempDev ? '1.5px solid #f59e0b' : '1.5px solid #10b981';
+                chip.style.boxShadow = _isTempDev ? '0 0 9px rgba(245,158,11,.5)' : '0 0 8px rgba(16,185,129,.35)';
+                chip.title = 'متصل بحساب ' + (user.email || OWNER_EMAIL) + (_isTempDev ? ' (جهاز مؤقت)' : ' (جهازك الشخصي)') + ' — اضغط لإظهار خيار تسجيل الخروج';
                 chip.innerHTML = '<span id="privateSyncStatusTxt" style="color:#34d399;font-size:13px;font-weight:900;line-height:1;">✓</span>';
             };
             const _setConfirmUI = () => {
@@ -21343,7 +21459,7 @@ document.addEventListener('click', (e) => {
     }
 })();
 (() => {
-    const APP_VERSION = "v6.3";
+    const APP_VERSION = "v6.4";
     const STORAGE_KEY = "app_perf_mode";
     const VALID_MODES = ["auto", "full", "lite"];
 
@@ -21494,27 +21610,32 @@ document.addEventListener('click', (e) => {
 <script>
 (() => {
     const SEEN_VERSION_KEY = "app_last_seen_version";
-    const CURRENT_VERSION = window.APP_VERSION || "v6.3";
+    const CURRENT_VERSION = window.APP_VERSION || "v6.4";
 
     // سجل الإصدارات (أضف الإصدار الأحدث دائماً في الأعلى)
     const RELEASE_NOTES = [
         {
-            version: "v6.3",
+            version: "v6.4",
             date: "2026-12-31",
-            title: "المكتبة العلمية (50 مرجعاً)، الفواصل الملوّنة المتعددة، مؤقّت النوم بالتلاشي التدريجي، والمشغّل المصغّر العائم",
-            summary: "إصدار شامل يضيف المكتبة العلمية الموثّقة بـ 50 مرجعاً مع مشغّل مدمج ومفضلة ومؤقّت نوم متدرّج، ونظام الفواصل المرجعية الملوّنة المتعددة داخل المصحف، والمشغّل المصغّر العائم للدروس الصوتية وإذاعات القرآن مع تحكم بالصوت وإخفاء تلقائي ذكي، وتضمين بث المسجد الحرام المباشر.",
+            title: "جلسات التسميع اللايف وأرشيفها السحابي، تطوير التحضير والغياب، وخروج Google الآمن باختيار نوع الجهاز",
+            summary: "تحديث متكامل يضيف نظام جلسات التسميع المباشرة (فردي وجماعي) مع سجل أرشيف سحابي وربط مباشر بالتحضير اليومي، وترقيات عملية لتبويب التحضير والغياب بألوان واضحة وتقارير واتساب ومنتقي تاريخ بأيقونة 3D، بالإضافة إلى نظام حماية الحساب باختيار نوع الجهاز وتأكيد تسجيل الخروج الآمن.",
             changes: [
-                "إطلاق «📚 المكتبة العلمية» بـ 50 مرجعاً موثّقاً عبر 9 أقسام علمية مع بحث فوري وعدادات ديناميكية وتذييل للمصادر الرسمية (المكتبة الشاملة، الوقفية، موقع ابن باز، ويوتيوب).",
-                "دمج مشغّل مرئي وصوتي داخل نافذة المكتبة العلمية، وإضافة مفضلة الكتب (⭐) المحفوظة محلياً، ومؤقّت نوم (15 / 30 / 60 دقيقة) مع خفض صوت تدريجي خلال آخر 10 ثوانٍ.",
-                "تفعيل تضمين بث المسجد الحرام المباشر (قناة القرآن الكريم) داخل نافذة «🕌 الحرمين مباشر» بجانب المسجد النبوي، وإضافة مؤقّت النوم بالتلاشي التدريجي للصوت.",
-                "ترقية الفواصل المرجعية داخل المصحف إلى «🔖 فواصلي الملوّنة» بـ 4 تصنيفات (تلاوة يومية، حفظ، مراجعة، تدبر) تدعم حفظ أكثر من سورة وآية تحت كل لون بدون مسح.",
-                "إضافة فقاعة اختيار سريعة تظهر فوق الآية مباشرة عند الضغط على رقمها، وتلوين أرقام الآيات المحفوظة داخل النص، ونافذة مراجعة وانتقال مزوّدة بفلتر علوي حيّ للعدد والتمرير الناعم.",
-                "إضافة المشغّل المصغّر العائم لـ «🎙️ الدروس الصوتية» و«📻 إذاعات القرآن» ليبقى متاحاً بعد إغلاق النافذة مع أزرار (إيقاف مؤقت/تشغيل، رجوع، إغلاق تام)، ومؤشر للتحكم بمستوى الصوت وحفظه، وإخفاء تلقائي لطيف بعد 4 ثوانٍ من السكون يعود فور تحريك الماوس أو اللمس.",
-                "تحسين التعبئة التلقائية من بطاقة الطوال إلى نموذج التسجيل السريع (الرئيسي وداخل المصحف)، ونقل بيانات أسباب النزول إلى ملف محلي سريع مع بديل احتياطي، وتعزيز استقرار تحديثات Service Worker محلياً."
+                "تطوير نظام «🎥 جلسة لايف» ليدعم الحلقة الجماعية والتسميع الفردي بالدور عبر meet.ffmuc.net (مجاني بدون حساب وبدون حد زمني ويعمل مباشرة من المتصفح) مع خانة للروابط المخصصة مثل Google Meet أو Zoom أو Daily.co.",
+                "تحديث اسم رابط الغرفة ليبدأ بـ 114surah- متبوعاً باسم المحضرة تلقائياً، واعتماد اسم المشرف الرسمي (mahdhara_supervisor_name_v1) في عنوان الجلسة الظاهر للطلاب.",
+                "ترقية بطاقة الدعوة داخل نافذة الطالب «📌 مهام وتوجيهات الشيخ» لعرض شارة «🎥 جلسة لايف» وإضافة زر «🚀 انضم للجلسة الآن» مع تسجيل الحضور تلقائياً عند الشيخ.",
+                "إضافة أزرار إعادة التنبيه الفردي والجماعي («🔔 نبه» و«🔔 نبه المنتظرين») في كشف حضور اللايف، وزر إخفاء مؤقت على الشريط العائم يعود للظهور فور إعادة التنبيه.",
+                "إضافة تبويب «🗂 السجل» لأرشفة آخر 50 جلسة لايف تلقائياً عند إنهائها مع حالة كل طالب (حضر مع الوقت، اطّلع ولم يدخل، لم يتفاعل) ومزامنتها سحابياً عبر Firebase مع بقاء النسخة المحلية كبديل تلقائي عند انقطاع الشبكة.",
+                "إضافة زر «📥 اعتماد في التحضير اليومي» لترحيل الحاضرين في جلسة اللايف مباشرة إلى سجل التحضير الأساسي للمحضرة وتحديث النسب والسحابة فوراً.",
+                "ترقية تبويب «التحضير والغياب» بألوان مميزة لكل حالة (حاضر أخضر، متأخر كهرماني، مستأذن أزرق، غائب أحمر)، ومنتقي تاريخ سابق مع زر «↩ اليوم» وأيقونة تقويم ثلاثية الأبعاد (3D) متناسقة مع الثيم الداكن.",
+                "إضافة زر «💬 واتساب» سريع بجانب الطالب الغائب أو المتأخر برسالة لطيفة جاهزة، وزر «📋 نسخ التقرير» لنسخ ملخص الحضور اليومي ونسبته جاهزاً للمشاركة.",
+                "إضافة نافذة اختيار نوع الجهاز قبل دخول Google («🏠 جهازي الشخصي» بإطار أخضر أو «🌐 جهاز مؤقت» بإطار أصفر) مع زر إغلاق أحمر وتلوين إطار دائرة الحساب تلقائياً حسب الاختيار.",
+                "تفعيل تأكيد تسجيل الخروج الذكي عبر الضغط المزدوج على الدائرة (✓ ← ✕ خلال 4 ثوانٍ) بحيث يرفع آخر التعديلات للسحابة أولاً، ثم يسجّل الخروج ويمسح البيانات الشخصية المحلية (مع حماية من المسح عند انقطاع النت)، والمسح التلقائي عند إغلاق الصفحة في وضع الجهاز المؤقت.",
+                "مزامنة تشفير رمز دخول المشرف (hash) سحابياً بعد دخول Google ليظهر خيار «تسجيل دخول» مباشرة على الأجهزة الجديدة بدل «إنشاء رمز جديد».",
+                "تحسينات بصرية خفيفة تشمل اختصار شارة البطاقة الذهبية إلى «👑 البقرة» وعرض رمز «ﷺ» بشكل أنيق ومفرد."
             ]
         },
         {
-            version: "v6.2",
+            version: "v6.3",
             date: "2026-12-30",
             title: "مهام الشيخ المباشرة، مؤشر النبض الرباعي بالصوت الحي، تراجع الاعتماد، وتحسينات الخطوط والأداء",
             summary: "تحديث شامل ليومي 29 و30 ديسمبر يضيف نظام مهام الشيخ اللحظي للطلاب، ومؤشر نبض والتزام حديث بـ 4 أوضاع عرض مع صوت ICU واقعي، وزر التراجع عن الاعتماد مع إصلاحات دقيقة لإعادة الإرسال والشهادات، وترقيات بصرية للخطوط النبوية والأحاديث وسلاسة الرسوم البيانية.",
@@ -25574,7 +25695,7 @@ if (typeof clearGiftAndReload === "undefined") {
             }
         }
         const nextHash = await window.hashSupervisorSecret(nextClean);
-        localStorage.setItem(PASS_HASH_KEY, nextHash);
+        localStorage.setItem(PASS_HASH_KEY, nextHash); try { if (window.__seRtdb && window.__seRtdb.db) { const _d = (location.pathname.split('/').filter(Boolean)[0] || 'main').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'main'; window.__seRtdb.set(window.__seRtdb.ref(window.__seRtdb.db, 'mahdhara_live_history_cloud/' + _d + '_pin'), nextHash).catch(()=>{}); } } catch(_e){}
         localStorage.setItem(PASS_UPDATED_KEY, new Date().toISOString());
         return { ok: true, message: 'تم حفظ رمز المشرف بنجاح.' };
     };
@@ -26786,7 +26907,7 @@ window.toggleStudentResetLock = function (studentId) {
     window.markRemainingAttendance = function (period) {
         if (typeof markStudentAttendance !== 'function') return;
         const students = typeof loadStudents === 'function' ? loadStudents() : [];
-        const date = getMahdharaTodayKey();
+        const date = window.__mahdharaAttDate || getMahdharaTodayKey();
         const att = loadAttendanceSafe();
         const dayMap = (att[date] && att[date][period]) || {};
         const scoped = students.filter((s) => (s.period || s.attendancePeriod || 'morning') === period);
@@ -26800,7 +26921,7 @@ window.toggleStudentResetLock = function (studentId) {
     function renderAttendanceTab(students) {
         const box = document.getElementById('mahdharaTabContent');
         if (!box) return;
-        const date = getMahdharaTodayKey();
+        const date = window.__mahdharaAttDate || getMahdharaTodayKey();
         const att = loadAttendanceSafe();
         const dayMap = (att[date] && att[date][activeMahdharaPeriod]) || {};
         const nowClock = new Date().toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn', { hour: '2-digit', minute: '2-digit' });
@@ -26858,7 +26979,15 @@ window.toggleStudentResetLock = function (studentId) {
                     }).join('')}
                     <button type="button" onclick="window.__mahdharaShowAllAttendanceStudents = !window.__mahdharaShowAllAttendanceStudents; (window.renderAttendanceTab || renderAttendanceTab)(typeof loadStudents === 'function' ? loadStudents() : []);" class="px-2.5 py-1 rounded-lg border cursor-pointer ${showAll ? 'bg-amber-500/20 border-amber-400 text-amber-200 font-bold' : 'bg-slate-900 border-slate-700 text-slate-300'}">${showAll ? 'عرض طلاب الفترة فقط' : 'إظهار الكل للتصنيف'}</button>
                 </div>
-                <span class="text-slate-400">التاريخ: <strong class="text-slate-200" dir="ltr">${date}</strong> · الساعة: <strong class="text-cyan-300" dir="ltr">${nowClock}</strong> · المكتمل: <strong class="text-emerald-300">${recordedInPeriod}/${totalInPeriod}</strong></span>
+                <div class="flex flex-wrap items-center gap-2 text-xs">
+                    <label class="flex items-center gap-1.5 text-slate-400">
+                        <span>التاريخ:</span>
+                        <input type="date" value="${date}" onchange="window.__mahdharaAttDate=this.value||null;renderMahdharaDashboard();" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 text-xs cursor-pointer" dir="ltr" />
+                    </label>
+                    ${date !== getMahdharaTodayKey() ? '<button type="button" onclick="window.__mahdharaAttDate=null;renderMahdharaDashboard();" class="px-2 py-1 rounded-lg bg-amber-950/70 border border-amber-500/50 text-amber-200 font-bold cursor-pointer">↩ اليوم</button>' : ''}
+                    <button type="button" onclick="window.__copyMahdharaAttReport(this)" class="px-2.5 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-200 font-bold cursor-pointer">📋 نسخ التقرير</button>
+                    <span class="text-slate-400">المكتمل: <strong class="text-emerald-300">${recordedInPeriod}/${totalInPeriod}</strong></span>
+                </div>
             </div>
             ${alertBanner}
             <div class="space-y-2">
@@ -26876,13 +27005,52 @@ window.toggleStudentResetLock = function (studentId) {
                             ${isMissing ? '<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40 text-[10px]">لم يُحضّر</span>' : ''}
                         </div>
                         <div class="flex items-center gap-1.5">
-                            ${[['present', 'حاضر'], ['late', 'متأخر'], ['excused', 'مستأذن'], ['absent', 'غائب']].map(([st, lbl]) => `<button type="button" onclick="markStudentAttendance('${s.id}', '${st}')" class="px-2.5 py-1 rounded-lg border cursor-pointer ${cur === st ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold' : 'bg-slate-900 border-slate-700 text-slate-300'}">${lbl}</button>`).join('')}
+                            ${[['present', 'حاضر', 'background:#059669;border-color:#34d399;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(16,185,129,.4);'], ['late', 'متأخر', 'background:#f59e0b;border-color:#fcd34d;color:#020617;font-weight:800;box-shadow:0 0 10px rgba(245,158,11,.35);'], ['excused', 'مستأذن', 'background:#0284c7;border-color:#38bdf8;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(14,165,233,.35);'], ['absent', 'غائب', 'background:#e11d48;border-color:#fb7185;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(244,63,94,.4);']].map(([st, lbl, activeStyle]) => `<button type="button" onclick="markStudentAttendance('${s.id}', '${st}')" style="${cur === st ? activeStyle : ''}" class="px-2.5 py-1 rounded-lg border cursor-pointer transition ${cur === st ? '' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}">${lbl}</button>`).join('')}
                         </div>
                     </div>`;
                 }).join('') : '<div class="text-center text-slate-400 py-5">لا يوجد طلاب في هذه الفترة. اضغط «إظهار الكل للتصنيف» لتعيين فتراتهم.</div>'}
             </div>
         `;
     }
+    window.__copyMahdharaAttReport = function (btnEl) {
+        const date = window.__mahdharaAttDate || getMahdharaTodayKey();
+        const att = loadAttendanceSafe();
+        const dayMap = (att[date] && att[date][activeMahdharaPeriod]) || {};
+        const pLabels = { morning: 'صباحي (حفظ)', mid: 'وسط (مراجعة)', evening: 'مسائي (استدراك)' };
+        const pName = pLabels[activeMahdharaPeriod] || activeMahdharaPeriod;
+        const students = (typeof loadStudents === 'function' ? loadStudents() : [])
+            .filter(s => (s.period || s.attendancePeriod || 'morning') === activeMahdharaPeriod);
+
+        const grp = { present: [], late: [], excused: [], absent: [], pending: [] };
+        students.forEach(s => {
+            const st = dayMap[s.id];
+            if (grp[st]) grp[st].push(s.name || 'طالب');
+            else grp.pending.push(s.name || 'طالب');
+        });
+        const total = students.length || 1;
+        const rate = Math.round(((grp.present.length + grp.late.length) / total) * 100);
+        const lines = [
+            '📋 تقرير التحضير اليومي',
+            'التاريخ: ' + date + ' | الفترة: ' + pName,
+            'نسبة الحضور: ' + rate + '% (' + (grp.present.length + grp.late.length) + '/' + students.length + ')',
+            ''
+        ];
+        if (grp.present.length) lines.push('✅ حاضر (' + grp.present.length + '): ' + grp.present.join('، '));
+        if (grp.late.length)    lines.push('⏰ متأخر (' + grp.late.length + '): ' + grp.late.join('، '));
+        if (grp.excused.length) lines.push('ℹ️ مستأذن (' + grp.excused.length + '): ' + grp.excused.join('، '));
+        if (grp.absent.length)  lines.push('❌ غائب (' + grp.absent.length + '): ' + grp.absent.join('، '));
+        if (grp.pending.length) lines.push('⏳ لم يُحضّر (' + grp.pending.length + '): ' + grp.pending.join('، '));
+
+        const text = lines.join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).catch(() => {});
+        }
+        if (btnEl) {
+            const old = btnEl.textContent;
+            btnEl.textContent = '✅ تم النسخ';
+            setTimeout(() => { btnEl.textContent = old; }, 1800);
+        }
+    };
     window.renderAttendanceTab = renderAttendanceTab;
 
     function formatSubmissionTime(sub) {
@@ -27199,7 +27367,7 @@ window.toggleStudentResetLock = function (studentId) {
 
     window.markStudentAttendance = (studentId, status) => {
         if (!isSessionValid()) return;
-        const date = todayKey();
+        const date = window.__mahdharaAttDate || todayKey();
         const att = loadAttendance();
         att[date] = att[date] || {};
         att[date][activeMahdharaPeriod] = att[date][activeMahdharaPeriod] || {};
@@ -41857,6 +42025,9 @@ window.__fmtTaskDateTime = function (ts) {
   const HIST_KEY = 'mahdhara_live_history_v66';
   const ACT_KEY  = 'mahdhara_live_active_v66';
   const T_TYPE   = 'live_session';
+  const _sheikhKey = (location.pathname.split('/').filter(Boolean)[0] || 'main').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'main';
+  const CLOUD_PATH = 'mahdhara_live_history_cloud/' + _sheikhKey;
+  let _cloudSyncing = false;
 
   function _rt(){ return (window.__seRtdb && window.__seRtdb.db) ? window.__seRtdb : null; }
   function _todayKey(){
@@ -41874,13 +42045,64 @@ window.__fmtTaskDateTime = function (ts) {
     try { return new Date(ts).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year:'numeric', month:'2-digit', day:'2-digit' }); }
     catch(e){ return ''; }
   }
+  function _mergeHist(a, b){
+    const map = new Map();
+    [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(item => {
+      if (!item || !item.id) return;
+      const prev = map.get(item.id);
+      if (!prev || (item.endedAt || 0) >= (prev.endedAt || 0)) {
+        map.set(item.id, item);
+      }
+    });
+    return Array.from(map.values())
+      .sort((x, y) => (y.startedAt || 0) - (x.startedAt || 0))
+      .slice(0, 50);
+  }
   function _readHist(){
     try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; }
     catch(e){ return []; }
   }
-  function _writeHist(list){
-    try { localStorage.setItem(HIST_KEY, JSON.stringify((list || []).slice(0, 50))); } catch(e){}
+  function _writeLocalHist(list){
+    const trimmed = (Array.isArray(list) ? list : []).slice(0, 50);
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(trimmed)); } catch(e){}
+    return trimmed;
   }
+  async function _pushCloudHist(list){
+    const rt = _rt();
+    if (!rt) return false;
+    try {
+      await rt.set(rt.ref(rt.db, CLOUD_PATH), list);
+      return true;
+    } catch(e){
+      return false;
+    }
+  }
+  function _writeHist(list){
+    const trimmed = _writeLocalHist(list);
+    _pushCloudHist(trimmed);
+    return trimmed;
+  }
+  async function _pullAndMergeCloudHist(){
+    if (_cloudSyncing) return false;
+    const rt = _rt();
+    if (!rt) return false;
+    _cloudSyncing = true;
+    try {
+      const snap = await rt.get(rt.ref(rt.db, CLOUD_PATH));
+      const remote = Array.isArray(snap.val()) ? snap.val() : [];
+      const local = _readHist();
+      const merged = _mergeHist(local, remote);
+      const changed = JSON.stringify(merged) !== JSON.stringify(local);
+      if (changed) _writeLocalHist(merged);
+      if (remote.length < merged.length) _pushCloudHist(merged);
+      return changed;
+    } catch(e){
+      return false;
+    } finally {
+      _cloudSyncing = false;
+    }
+  }
+
   function _getActive(){
     try { return JSON.parse(localStorage.getItem(ACT_KEY) || 'null'); } catch(e){ return null; }
   }
@@ -41971,7 +42193,7 @@ window.__fmtTaskDateTime = function (ts) {
       btn.addEventListener('click', () => {
         tabsBar.querySelectorAll('.se-lv-tab').forEach(x => x.classList.remove('is-active'));
         btn.classList.add('is-active');
-        _renderHistoryView();
+        _renderHistoryView(true);
       });
       tabsBar.appendChild(btn);
     }
@@ -42020,7 +42242,7 @@ window.__fmtTaskDateTime = function (ts) {
     }
   }
 
-  function _renderHistoryView(){
+  function _renderHistoryView(syncFromCloud){
     const bd = document.getElementById('seLiveBd');
     if (!bd) return;
     const body = bd.querySelector('#seLiveBody');
@@ -42029,44 +42251,80 @@ window.__fmtTaskDateTime = function (ts) {
 
     const hist = _readHist();
     if (!hist.length) {
-      body.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:28px 10px;font-size:.86rem">لا توجد جلسات لايف مؤرشفة بعد.<br>يُحفظ سجل كل جلسة تلقائياً عند الضغط على «إنهاء الجلسة للجميع».</div>';
-      ft.innerHTML = '';
-      return;
+      body.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:28px 10px;font-size:.86rem">لا توجد جلسات لايف مؤرشفة بعد.<br>يُحفظ سجل كل جلسة تلقائياً محلياً وسحابياً عند الضغط على «إنهاء الجلسة للجميع».</div>';
+    } else {
+      body.innerHTML = hist.map(h => {
+        const list = Array.isArray(h.students) ? h.students : [];
+        const joined = list.filter(r => r.state === 'joined').length;
+        const seen   = list.filter(r => r.state === 'seen').length;
+        return (
+          '<div style="background:rgba(2,6,23,.65);border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:8px">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">' +
+              '<div style="font-weight:800;color:#e2e8f0;font-size:.84rem">' + (h.label || 'جلسة لايف') + '</div>' +
+              '<div style="font-size:.73rem;color:#94a3b8">' + _fmtDate(h.startedAt) + ' • ' + _fmt(h.startedAt) + '</div>' +
+            '</div>' +
+            '<div style="font-size:.74rem;color:#a7f3d0;margin-bottom:6px">الحضور: ' + joined + ' / ' + list.length + (seen ? (' • اطّلع ولم يدخل: ' + seen) : '') + '</div>' +
+            list.map(r => {
+              const txt = r.state === 'joined'
+                ? ('✅ حضر ' + _fmt(r.joinedAt))
+                : (r.state === 'seen' ? ('👁 اطّلع ولم يدخل') : '⏳ لم يتفاعل');
+              const clr = r.state === 'joined' ? '#6ee7b7' : (r.state === 'seen' ? '#fbbf24' : '#94a3b8');
+              return '<div style="display:flex;justify-content:space-between;font-size:.75rem;padding:3px 0;border-top:1px dashed rgba(51,65,85,.5)">' +
+                '<span style="color:#e2e8f0">' + r.name + '</span>' +
+                '<span style="color:' + clr + ';font-weight:700">' + txt + '</span>' +
+              '</div>';
+            }).join('') +
+          '</div>'
+        );
+      }).join('');
     }
 
-    body.innerHTML = hist.map(h => {
-      const list = Array.isArray(h.students) ? h.students : [];
-      const joined = list.filter(r => r.state === 'joined').length;
-      const seen   = list.filter(r => r.state === 'seen').length;
-      return (
-        '<div style="background:rgba(2,6,23,.65);border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:8px">' +
-          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">' +
-            '<div style="font-weight:800;color:#e2e8f0;font-size:.84rem">' + (h.label || 'جلسة لايف') + '</div>' +
-            '<div style="font-size:.73rem;color:#94a3b8">' + _fmtDate(h.startedAt) + ' • ' + _fmt(h.startedAt) + '</div>' +
-          '</div>' +
-          '<div style="font-size:.74rem;color:#a7f3d0;margin-bottom:6px">الحضور: ' + joined + ' / ' + list.length + (seen ? (' • اطّلع ولم يدخل: ' + seen) : '') + '</div>' +
-          list.map(r => {
-            const txt = r.state === 'joined'
-              ? ('✅ حضر ' + _fmt(r.joinedAt))
-              : (r.state === 'seen' ? ('👁 اطّلع ولم يدخل') : '⏳ لم يتفاعل');
-            const clr = r.state === 'joined' ? '#6ee7b7' : (r.state === 'seen' ? '#fbbf24' : '#94a3b8');
-            return '<div style="display:flex;justify-content:space-between;font-size:.75rem;padding:3px 0;border-top:1px dashed rgba(51,65,85,.5)">' +
-              '<span style="color:#e2e8f0">' + r.name + '</span>' +
-              '<span style="color:' + clr + ';font-weight:700">' + txt + '</span>' +
-            '</div>';
-          }).join('') +
-        '</div>'
-      );
-    }).join('');
-
-    ft.innerHTML = '<button type="button" class="se-lv-btn is-danger" id="seLvClearHistBtn">🗑️ مسح السجل</button>';
+    ft.innerHTML =
+      '<button type="button" class="se-lv-btn" id="seLvSyncHistBtn">☁️ مزامنة السجل</button>' +
+      '<button type="button" class="se-lv-btn is-danger" id="seLvClearHistBtn">🗑️ مسح السجل</button>';
+    ft.querySelector('#seLvSyncHistBtn').onclick = async () => {
+      const btn = ft.querySelector('#seLvSyncHistBtn');
+      btn.disabled = true;
+      btn.textContent = 'جاري المزامنة...';
+      await _pullAndMergeCloudHist();
+      _renderHistoryView(false);
+    };
     ft.querySelector('#seLvClearHistBtn').onclick = () => {
       _writeHist([]);
-      _renderHistoryView();
+      _renderHistoryView(false);
     };
+
+    if (syncFromCloud) {
+      _pullAndMergeCloudHist().then(changed => {
+        if (changed) _renderHistoryView(false);
+      });
+    }
   }
 
   setInterval(_ensureHistoryTab, 900);
+})();
+</script>
+<script id="se_temp_device_v66_pagehide">
+(function(){
+  window.addEventListener('pagehide', function(){
+    try {
+      if (localStorage.getItem('se_temp_device_v66') !== '1') return;
+      if (navigator.onLine !== false && typeof window.__schedulePrivatePush === 'function') {
+        try { window.__schedulePrivatePush(); } catch(_){}
+      }
+      var keys = [
+        'quran_entries','mutqinan_tiwal_planner_v1','mutqinan_tiwal_days_v1',
+        'mutqinan_tiwal_goal_unit_v1','mutqinan_tiwal_goal_value_v1',
+        'mutqinan_verse_errors_v1','mutqinan_verse_error_threshold_v1',
+        'mutqinan_error_review_v1','quran_multi_bookmarks_v66',
+        'quran_bookmark_surah','quran_bookmark_ayah','quran_username',
+        'mutanafisun_own_names','mutanafisun_mutafallit_days',
+        'mahdhara_live_history_v66','mahdhara_live_active_v66',
+        'mahdhara_supervisor_pass_hash','mahdhara_supervisor_name_v1'
+      ];
+      keys.forEach(function(k){ try { localStorage.removeItem(k); } catch(_){} });
+    } catch(_){}
+  });
 })();
 </script>
 </body>
