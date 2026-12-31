@@ -42452,12 +42452,13 @@ window.__fmtTaskDateTime = function (ts) {
       const remoteSnap = list.find(x => x && x.type === SNAP_TYPE);
 
       if (remoteSnap && remoteSnap.fromSheikh && Array.isArray(remoteSnap.items)) {
-        const dNow = new Date();
-        const todayIso = dNow.getFullYear() + '-' + String(dNow.getMonth() + 1).padStart(2, '0') + '-' + String(dNow.getDate()).padStart(2, '0');
-        let obj = {};
-        try { obj = JSON.parse(localStorage.getItem(ERR_KEY) || '{}') || {}; } catch(e){ obj = {}; }
-        if (typeof obj === 'object' && !Array.isArray(obj)) {
-          let dirty = false;
+        const appliedKey = 'se_err_snap_applied_ts_v66_' + code;
+        const lastAppliedTs = Number(localStorage.getItem(appliedKey) || '0') || 0;
+        const remoteTs = Number(remoteSnap.updatedAt || 0) || 0;
+        if (remoteTs > lastAppliedTs) {
+          const dNow = new Date();
+          const todayIso = dNow.getFullYear() + '-' + String(dNow.getMonth() + 1).padStart(2, '0') + '-' + String(dNow.getDate()).padStart(2, '0');
+          const nextObj = {};
           remoteSnap.items.forEach(it => {
             if (!it || !it.sn || !it.a) return;
             const sNum = Number(it.sn) || 0;
@@ -42465,27 +42466,19 @@ window.__fmtTaskDateTime = function (ts) {
             const cnt = Number(it.c) || 0;
             if (!sNum || !vNum || cnt <= 0) return;
             const sName = String(it.s || SURAH_NAMES_AR[sNum - 1] || ('سورة ' + sNum)).replace(/^\d+\.\s*/, '').trim();
-            const key = sNum + ':' + vNum;
-            const prev = obj[key];
-            const prevIsObj = prev && typeof prev === 'object' && !Array.isArray(prev);
-            const prevCnt = prevIsObj ? (Number(prev.count) || 0) : (Number(prev) || 0);
-            if (!prevIsObj || cnt > prevCnt) {
-              obj[key] = {
-                surahNum: sNum,
-                surahName: sName,
-                verse: vNum,
-                count: Math.max(cnt, prevCnt),
-                lastErrorDate: (prevIsObj && prev.lastErrorDate && prevCnt >= cnt) ? prev.lastErrorDate : todayIso
-              };
-              dirty = true;
-            }
+            nextObj[sNum + ':' + vNum] = {
+              surahNum: sNum,
+              surahName: sName,
+              verse: vNum,
+              count: cnt,
+              lastErrorDate: todayIso
+            };
           });
-          if (dirty) {
-            _lastPullTs = remoteSnap.updatedAt || Date.now();
-            localStorage.setItem(ERR_KEY, JSON.stringify(obj));
-            if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection();
-            if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
-          }
+          localStorage.setItem(ERR_KEY, JSON.stringify(nextObj));
+          localStorage.setItem(appliedKey, String(remoteTs));
+          _lastPullTs = remoteTs;
+          if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection();
+          if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
         }
         return;
       }
@@ -42691,6 +42684,95 @@ window.__fmtTaskDateTime = function (ts) {
   setInterval(_syncStudentSide, 15000);
   setTimeout(_syncStudentSide, 3500);
   setInterval(_checkLiveModalSelection, 700);
+})();
+</script>
+<script id="mahdharaLockMasteredBtnV66">
+/* MAHDHARA-LOCK-MASTERED-BTN-V66 */
+(function(){
+  function _isLinked(){
+    if (window.__mahdharaSupervisorMode) return false;
+    for (const k of ['mutqinan_student_linked_v1', 'mahdhara_linked_student_v1', 'mahdhara_linked_student']) {
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const o = JSON.parse(raw);
+        if (o && o.inviteCode && /^MHD-/i.test(String(o.inviteCode).trim())) return true;
+      } catch(e){}
+    }
+    return false;
+  }
+
+  function _isLockedBtnText(txt){
+    const s = String(txt || '').replace(/[\u064B-\u0652]/g, '').trim();
+    return s.includes('أتقنت') || s.includes('اتقنت') || s.includes('تصفير السجل');
+  }
+
+  function _applyLock(){
+    const locked = _isLinked();
+    const tbody = document.getElementById('verseErrorsTableBody');
+    const summary = document.getElementById('verseErrorsSummaryBar');
+    const section = tbody ? tbody.closest('table')?.parentElement?.parentElement : null;
+
+    if (tbody) {
+      tbody.querySelectorAll('button').forEach(btn => {
+        if (!_isLockedBtnText(btn.textContent)) return;
+        if (locked) {
+          btn.style.display = 'none';
+          btn.disabled = true;
+          btn.setAttribute('data-mhd-locked', '1');
+        } else if (btn.getAttribute('data-mhd-locked') === '1') {
+          btn.style.display = '';
+          btn.disabled = false;
+          btn.removeAttribute('data-mhd-locked');
+        }
+      });
+    }
+
+    const scope = section || document;
+    scope.querySelectorAll('button').forEach(btn => {
+      const s = String(btn.textContent || '').replace(/[\u064B-\u0652]/g, '').trim();
+      if (!s.includes('تصفير السجل')) return;
+      if (locked) {
+        btn.style.display = 'none';
+        btn.disabled = true;
+        btn.setAttribute('data-mhd-locked', '1');
+      } else if (btn.getAttribute('data-mhd-locked') === '1') {
+        btn.style.display = '';
+        btn.disabled = false;
+        btn.removeAttribute('data-mhd-locked');
+      }
+    });
+
+    if (summary && summary.parentElement) {
+      let note = document.getElementById('mhdErrLockNoteV66');
+      if (locked) {
+        if (!note) {
+          note = document.createElement('div');
+          note.id = 'mhdErrLockNoteV66';
+          note.style.cssText = 'margin:6px 0 8px;padding:7px 12px;border-radius:10px;background:rgba(180,83,9,.22);border:1px solid rgba(245,158,11,.45);color:#fde68a;font-size:.76rem;font-weight:700;text-align:center;';
+          note.textContent = '🔒 أنت مرتبط بالمحضرة — اعتماد إتقان الآيات وحذف الأخطاء بيد الشيخ.';
+          summary.parentElement.insertBefore(note, summary);
+        }
+      } else if (note) {
+        note.remove();
+      }
+    }
+  }
+
+  document.addEventListener('click', function(ev){
+    if (!_isLinked()) return;
+    const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
+    if (!btn) return;
+    if (btn.getAttribute('data-mhd-locked') === '1' || (btn.closest('#verseErrorsTableBody') && _isLockedBtnText(btn.textContent))) {
+      ev.preventDefault();
+      ev.stopPropagation();
+    }
+  }, true);
+
+  const obs = new MutationObserver(_applyLock);
+  if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+  setInterval(_applyLock, 1200);
+  setTimeout(_applyLock, 400);
 })();
 </script>
 </body>
