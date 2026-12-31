@@ -15212,6 +15212,10 @@ https://114surah.com`;
                 mutqinan_tiwal_planner_v1: currentPlanner,
                 mutqinan_tiwal_days_v1: localStorage.getItem('mutqinan_tiwal_days_v1') || '',
                 /* TIWAL-SYNC-EXTRA-V66 */
+                /* BOOKMARKS-SYNC-V66 */
+                quran_multi_bookmarks_v66: localStorage.getItem('quran_multi_bookmarks_v66') || '',
+                quran_bookmark_surah: localStorage.getItem('quran_bookmark_surah') || '',
+                quran_bookmark_ayah: localStorage.getItem('quran_bookmark_ayah') || '',
                 mutqinan_tiwal_goal_unit_v1: localStorage.getItem('mutqinan_tiwal_goal_unit_v1') || '',
                 mutqinan_tiwal_goal_value_v1: localStorage.getItem('mutqinan_tiwal_goal_value_v1') || '',
                 mutqinan_verse_errors_v1: localStorage.getItem('mutqinan_verse_errors_v1') || '',
@@ -15287,6 +15291,10 @@ https://114surah.com`;
             /* TIWAL-SYNC-SETTINGS-V66 */
             if (remote.mutqinan_tiwal_days_v1) origSetItem('mutqinan_tiwal_days_v1', String(remote.mutqinan_tiwal_days_v1));
             /* TIWAL-SYNC-EXTRA-V66-PULL */
+            /* BOOKMARKS-SYNC-V66-PULL */
+            if (remote.quran_multi_bookmarks_v66 && String(remote.quran_multi_bookmarks_v66).length > 2) origSetItem('quran_multi_bookmarks_v66', String(remote.quran_multi_bookmarks_v66));
+            if (remote.quran_bookmark_surah) origSetItem('quran_bookmark_surah', String(remote.quran_bookmark_surah));
+            if (remote.quran_bookmark_ayah) origSetItem('quran_bookmark_ayah', String(remote.quran_bookmark_ayah));
             if (remote.mutqinan_tiwal_goal_unit_v1) origSetItem('mutqinan_tiwal_goal_unit_v1', String(remote.mutqinan_tiwal_goal_unit_v1));
             if (remote.mutqinan_tiwal_goal_value_v1) origSetItem('mutqinan_tiwal_goal_value_v1', String(remote.mutqinan_tiwal_goal_value_v1));
             if (remote.mutqinan_verse_errors_v1 && String(remote.mutqinan_verse_errors_v1).length > 2) origSetItem('mutqinan_verse_errors_v1', String(remote.mutqinan_verse_errors_v1));
