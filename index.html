@@ -36217,7 +36217,7 @@ setTimeout(() => renderOccasionBanner(detectTodayOccasion() || pickDailyBanner()
     sel.insertAdjacentElement('afterend', btn);
   }
 
-  function ensureLibHome(){const hm=document.getElementById('seLessonsHomeBtn')||document.getElementById('btnHisnMuslim');if(!hm||document.getElementById('seTafsirLibHomeBtn'))return;const h=document.createElement('button');h.type='button';h.id='seTafsirLibHomeBtn';h.title='مكتبة التفاسير والعلوم ومقارنة الآيات';h.textContent='📚 مكتبة الكتب';h.addEventListener('click',openLib);hm.insertAdjacentElement('afterend',h);} ensureLibHome(); const mo = new MutationObserver(() => { ensureButton(); ensureLibHome(); });
+  function ensureLibHome(){const hm=document.getElementById('seLessonsHomeBtn')||document.getElementById('btnHisnMuslim');if(!hm||document.getElementById('seTafsirLibHomeBtn'))return;const h=document.createElement('button');h.type='button';h.id='seTafsirLibHomeBtn';h.title='مكتبة الكتب الموثوقة والدروس الصوتية والمرئية';h.textContent='📚 المكتبة العلمية';h.addEventListener('click',()=>{if(typeof window.openIslamicMediaLibrary==='function')window.openIslamicMediaLibrary();});hm.insertAdjacentElement('afterend',h);} ensureLibHome(); const mo = new MutationObserver(() => { ensureButton(); ensureLibHome(); });
   mo.observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', ensureButton);
@@ -36531,10 +36531,10 @@ window.openQuranVideos=openVd;new MutationObserver(ensureBtn).observe(document.d
 </style>
 <script id="haramainLiveV63Script">
 (()=>{if(window.__haramainLiveV63)return;window.__haramainLiveV63=true;
-const CH={madinah:{sub:"قناة السنة النبوية • المدينة المنورة",id:"UCROKYPep-UuODNwyipe6JMw",yt:"https://www.youtube.com/@SaudiSunnahTv/live",sba:"https://aloula.sba.sa/live/sunna",embed:true},makkah:{sub:"قناة القرآن الكريم • مكة المكرمة",yt:"https://www.youtube.com/@SaudiQuranTv/live",sba:"https://aloula.sba.sa/live/quran",embed:false}};
+const CH={madinah:{sub:"قناة السنة النبوية • المدينة المنورة",id:"UCROKYPep-UuODNwyipe6JMw",yt:"https://www.youtube.com/@SaudiSunnahTv/live",sba:"https://aloula.sba.sa/live/sunna",embed:true},makkah:{sub:"قناة القرآن الكريم • مكة المكرمة",vid:"N0MeuWlkAFs",yt:"https://www.youtube.com/@SaudiQuranTv/live",sba:"https://aloula.sba.sa/live/quran",embed:true}};
 let cur="madinah";
 function stopHr(){const f=document.getElementById("seHrFrame");if(f)f.src="about:blank"}
-function setCh(k){cur=k;const c=CH[k];const bd=ensureModal();const f=bd.querySelector("#seHrFrame"),mc=bd.querySelector("#seHrMakkahCard");if(c.embed){mc.style.display="none";f.style.display="block";f.src="https://www.youtube-nocookie.com/embed/live_stream?channel="+c.id+"&autoplay=1&rel=0"}else{stopHr();f.style.display="none";mc.style.display="flex"}bd.querySelector("#seHrSub").textContent=c.sub+" • بث مباشر 24 ساعة";bd.querySelector("#seHrYt").href=c.yt;bd.querySelector("#seHrSba").href=c.sba;bd.querySelectorAll(".se-hr-tab").forEach(b=>b.classList.toggle("is-active",b.dataset.ch===k))}
+function setCh(k){cur=k;const c=CH[k];const bd=ensureModal();const f=bd.querySelector("#seHrFrame"),mc=bd.querySelector("#seHrMakkahCard");if(c.embed){mc.style.display="none";f.style.display="block";/* HARAMAIN-MAKKAH-EMBED-V66 */ f.src=c.vid?("https://www.youtube-nocookie.com/embed/"+c.vid+"?autoplay=1&rel=0"):("https://www.youtube-nocookie.com/embed/live_stream?channel="+c.id+"&autoplay=1&rel=0")}else{stopHr();f.style.display="none";mc.style.display="flex"}bd.querySelector("#seHrSub").textContent=c.sub+" • بث مباشر 24 ساعة";bd.querySelector("#seHrYt").href=c.yt;bd.querySelector("#seHrSba").href=c.sba;bd.querySelectorAll(".se-hr-tab").forEach(b=>b.classList.toggle("is-active",b.dataset.ch===k))}
 function ensureModal(){let bd=document.getElementById("seHaramainBd");if(bd)return bd;bd=document.createElement("div");bd.id="seHaramainBd";
 bd.innerHTML="<div id=\"seHaramainCard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"البث المباشر للحرمين الشريفين\"><div class=\"se-hr-head\"><div><div class=\"se-hr-title\">🕌 الحرمين مباشر</div><div class=\"se-hr-sub\" id=\"seHrSub\">بث حي 24 ساعة من الحرمين الشريفين</div></div><button type=\"button\" class=\"se-hr-close\" id=\"seHrClose\" title=\"إغلاق\">×</button></div><div class=\"se-hr-tabs\"><button type=\"button\" class=\"se-hr-tab\" data-ch=\"madinah\">🕌 المسجد النبوي (مباشر)</button><button type=\"button\" class=\"se-hr-tab\" data-ch=\"makkah\">🕋 المسجد الحرام</button></div><div class=\"se-hr-stage\"><iframe id=\"seHrFrame\" allow=\"autoplay; encrypted-media; picture-in-picture; fullscreen\"></iframe><div id=\"seHrMakkahCard\"><div class=\"se-hr-mk-t\">🕋 البث المباشر للمسجد الحرام</div><div class=\"se-hr-mk-d\">قناة القرآن الكريم الرسمية تمنع التضمين الخارجي داخل المواقع، اضغط أحد الزرين لفتح البث الحي مباشرة وبأعلى جودة:</div><div class=\"se-hr-btns\"><a class=\"se-hr-btn is-yt\" href=\"https://www.youtube.com/@SaudiQuranTv/live\" target=\"_blank\" rel=\"noopener noreferrer\">▶ بث YouTube الرسمي ↗</a><a class=\"se-hr-btn is-in\" href=\"https://aloula.sba.sa/live/quran\" target=\"_blank\" rel=\"noopener noreferrer\">منصة الأولى الرسمية ↗</a></div></div></div><div class=\"se-hr-foot\"><span style=\"font-size:.73rem;color:#94a3b8\">البث الرسمي لهيئة الإذاعة والتلفزيون</span><div class=\"se-hr-btns\"><a id=\"seHrYt\" class=\"se-hr-btn\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">YouTube ↗</a><a id=\"seHrSba\" class=\"se-hr-btn is-in\" href=\"#\" target=\"_blank\" rel=\"noopener noreferrer\">منصة الأولى ↗</a></div></div></div>";
 document.body.appendChild(bd);const close=()=>{stopHr();bd.classList.remove("is-open")};bd.onclick=e=>{if(e.target===bd)close()};bd.querySelector("#seHrClose").onclick=close;bd.querySelectorAll(".se-hr-tab[data-ch]").forEach(b=>b.onclick=()=>setCh(b.dataset.ch));return bd}
@@ -39122,6 +39122,349 @@ window.__fmtTaskDateTime = function (ts) {
   } else {
     document.addEventListener('DOMContentLoaded', restoreState, { once: true });
   }
+})();
+</script>
+<!-- ISLAMIC-MEDIA-LIBRARY-V66 -->
+<script id="islamicMediaLibraryV66">
+(function () {
+  if (window.__islamicMediaLibLoadedV66) return;
+  window.__islamicMediaLibLoadedV66 = true;
+
+  const BOOKS = [
+    {
+      title: 'هذا الحبيب محمد ﷺ يا محب',
+      author: 'أبو بكر جابر الجزائري',
+      category: 'السيرة',
+      summary: 'عرض ميسّر ومحبّب للسيرة النبوية الشريفة مع استنباط العِبر والدروس.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الوقفية)', url: 'https://waqfeya.net/books/%D9%87%D8%B0%D8%A7-%D8%A7%D9%84%D8%AD%D8%A8%D9%8A%D8%A8-%D9%85%D8%AD%D9%85%D8%AF-%D8%B1%D8%B3%D9%88%D9%84-%D8%A7%D9%84%D9%84%D9%87-%D8%B5%D9%84%D9%89-%D8%A7%D9%84%D9%84%D9%87-%D8%B9%D9%84%D9%8A%D9%87-%D9%88%D8%B3%D9%84%D9%85-%D9%8A%D8%A7-%D9%85%D8%AD%D8%A8-94e23cb8107341f8be410833f29ce672' },
+        { type: 'video', label: '🎬 تشغيل هنا', embed: 'https://www.youtube-nocookie.com/embed/xGbo6D5Rkw4?rel=0', url: 'https://www.youtube.com/watch?v=xGbo6D5Rkw4' }
+      ]
+    },
+    {
+      title: 'الرحيق المختوم',
+      author: 'صفي الرحمن المباركفوري',
+      category: 'السيرة',
+      summary: 'أشهر كتب السيرة المعاصرة، حاز المركز الأول عالمياً لوضوحه ودقة ترتيبه.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/9820' },
+        { type: 'video', label: '🎬 تشغيل السلسلة هنا', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PL8rt9UbE3WNb3ds_UbciwBD4j_ZH2MmLe&rel=0', url: 'https://www.youtube.com/playlist?list=PL8rt9UbE3WNb3ds_UbciwBD4j_ZH2MmLe' }
+      ]
+    },
+    {
+      title: 'الداء والدواء (الجواب الكافي)',
+      author: 'الإمام ابن قيم الجوزية',
+      category: 'الرقائق',
+      summary: 'تحفة في تزكية القلوب وعلاج المعاصي وأسباب إجابة الدعاء.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/98093' },
+        { type: 'video', label: '🎬 تشغيل السلسلة هنا', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLb5EYVu9yA0c44k1B77NunYgtl1ZytQ-5&rel=0', url: 'https://www.youtube.com/playlist?list=PLb5EYVu9yA0c44k1B77NunYgtl1ZytQ-5' }
+      ]
+    },
+    {
+      title: 'رياض الصالحين',
+      author: 'الإمام أبو زكريا النووي',
+      category: 'الحديث',
+      summary: 'جامع للأحاديث الصحيحة في الآداب والأخلاق والعبادات والزهد.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/12014' },
+        { type: 'audio', label: '🎧 شرح ابن باز الصوتي', url: 'https://binbaz.org.sa/audios/series/29/%D8%B1%D9%8A%D8%A7%D8%B6-%D8%A7%D9%84%D8%B5%D8%A7%D9%84%D8%AD%D9%8A%D9%86-%D8%A7%D9%84%D8%B4%D8%B1%D8%AD-%D8%A7%D9%84%D8%A7%D9%88%D9%84' },
+        { type: 'video', label: '🎬 تشغيل شرح ابن عثيمين', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLXS0usquloW-51dRvua1AxOxIWldGeM4O&rel=0', url: 'https://www.youtube.com/playlist?list=PLXS0usquloW-51dRvua1AxOxIWldGeM4O' }
+      ]
+    },
+    {
+      title: 'الكافية الشافية (نونية ابن القيم)',
+      author: 'الإمام ابن قيم الجوزية',
+      category: 'العقيدة',
+      summary: 'منظومة عظمى في العقيدة والرد على الشبهات ووصف الجنة ونعيمها.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/16422' },
+        { type: 'read', label: '📖 شرحها (توضيح المقاصد)', url: 'https://shamela.ws/book/6362' },
+        { type: 'video', label: '🎬 تشغيل شرح ابن عثيمين', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PL_GZilwnc83WPozOaTQRbDI8i2pPH_Q1Q&rel=0', url: 'https://www.youtube.com/playlist?list=PL_GZilwnc83WPozOaTQRbDI8i2pPH_Q1Q' }
+      ]
+    },
+    {
+      title: 'كتاب التوحيد',
+      author: 'الإمام محمد بن عبد الوهاب',
+      category: 'العقيدة',
+      summary: 'متن أصيل يبيّن حق الله تعالى على العبيد مستمدّ من الكتاب والسنة.',
+      links: [
+        { type: 'audio', label: '🎧 شرح ابن باز الصوتي', url: 'https://binbaz.org.sa/audios/series/83/%D8%B4%D8%B1%D8%AD-%D9%83%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF' },
+        { type: 'audio', label: '🎧 قراءة المتن صوتياً', url: 'https://binbaz.org.sa/audios/series/85/%D9%83%D8%AA%D8%A7%D8%A8-%D8%A7%D9%84%D8%AA%D9%88%D8%AD%D9%8A%D8%AF---%D9%82%D8%B1%D8%A7%D8%A1%D8%A9-%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%A7%D8%B0-%D8%AD%D9%85%D8%AF-%D8%A7%D9%84%D8%AF%D8%B1%D9%8A%D9%87%D9%85' },
+        { type: 'video', label: '🎬 تشغيل شرح ابن عثيمين', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLlkZOv2UibjRNRqJFBB-Id8RbaMSZo5W0&rel=0', url: 'https://www.youtube.com/playlist?list=PLlkZOv2UibjRNRqJFBB-Id8RbaMSZo5W0' }
+      ]
+    },
+    {
+      title: 'شرح الأربعين النووية',
+      author: 'النووي · شرح ابن دقيق العيد / الخميس / الخضير',
+      category: 'الحديث',
+      summary: 'جوامع الكلم وأصول الإسلام في أحاديث معدودة سهلة الحفظ والفهم.',
+      links: [
+        { type: 'read', label: '📖 ابن دقيق العيد (الشاملة)', url: 'https://shamela.ws/book/11244' },
+        { type: 'read', label: '📖 شرح الخضير (الشاملة)', url: 'https://shamela.ws/book/23423' },
+        { type: 'video', label: '🎬 تشغيل هنا (الخميس)', embed: 'https://www.youtube-nocookie.com/embed/kj0eBa-mwt0?rel=0', url: 'https://www.youtube.com/watch?v=kj0eBa-mwt0' }
+      ]
+    },
+    {
+      title: 'تيسير الكريم الرحمن (تفسير السعدي)',
+      author: 'العلامة عبد الرحمن السعدي',
+      category: 'التفسير',
+      summary: 'تفسير واضح العبارة، قريب المأخذ، يركّز على الهدايات والفوائد القرآنية.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/42' },
+        { type: 'video', label: '🎬 تشغيل السلسلة هنا', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLpSMiyqQhGBz4BbfGXZsZ2AdjtSSOsG-3&rel=0', url: 'https://www.youtube.com/playlist?list=PLpSMiyqQhGBz4BbfGXZsZ2AdjtSSOsG-3' }
+      ]
+    },
+    /* ISLAMIC-LIB-BATCH2-V66 */
+    {
+      title: 'الشمائل المحمدية',
+      author: 'الإمام أبو عيسى الترمذي',
+      category: 'السيرة',
+      summary: 'وصف جامع لخَلق النبي ﷺ وخُلقه وهديه في عبادته ومعيشته.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/23647' },
+        { type: 'video', label: '🎬 تشغيل السلسلة هنا', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLML8BV7PM3VA&rel=0', url: 'https://www.youtube.com/playlist?list=PLML8BV7PM3VA' }
+      ]
+    },
+    {
+      title: 'الوابل الصيب من الكلم الطيب',
+      author: 'الإمام ابن قيم الجوزية',
+      category: 'الرقائق',
+      summary: 'رسالة جامعة في فضل الذكر وأثره في طمأنينة القلب وحياة الروح.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/18128' },
+        { type: 'video', label: '🎬 تشغيل شرح القاسم', embed: 'https://www.youtube-nocookie.com/embed/videoseries?list=PLGeu80ApFDrkhrjuK7YcTHcdzIgtlyoEO&rel=0', url: 'https://www.youtube.com/playlist?list=PLGeu80ApFDrkhrjuK7YcTHcdzIgtlyoEO' }
+      ]
+    },
+    {
+      title: 'الفوائد',
+      author: 'الإمام ابن قيم الجوزية',
+      category: 'الرقائق',
+      summary: 'تأملات إيمانية ولطائف قرآنية عميقة في التوحيد والقلب والسير إلى الله.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/212' }
+      ]
+    },
+    {
+      title: 'الأذكار النووية',
+      author: 'الإمام أبو زكريا النووي',
+      category: 'الحديث',
+      summary: 'مرجع أصيل في أذكار اليوم والليلة والأدعية النبوية الصحيحة.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/1956' }
+      ]
+    },
+    {
+      title: 'زاد المعاد في هدي خير العباد',
+      author: 'الإمام ابن قيم الجوزية',
+      category: 'السيرة',
+      summary: 'موسوعة في هدي النبي ﷺ في العبادات والغزوات والطب والآداب.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/197' }
+      ]
+    },
+    {
+      title: 'تفسير القرآن العظيم (ابن كثير)',
+      author: 'الإمام إسماعيل بن كثير',
+      category: 'التفسير',
+      summary: 'أشهر تفاسير المأثور، يشرح القرآن بالقرآن والسنة وأقوال السلف.',
+      links: [
+        { type: 'read', label: '📖 قراءة (الشاملة)', url: 'https://shamela.ws/book/8473' }
+      ]
+    }
+  ];
+
+  const TYPE_STYLES = {
+    read:  'bg-emerald-950/70 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900/80',
+    audio: 'bg-sky-950/70 text-sky-300 border-sky-500/40 hover:bg-sky-900/80',
+    video: 'bg-rose-950/70 text-rose-300 border-rose-500/40 hover:bg-rose-900/80'
+  };
+
+  let currentFilter = 'all';
+  let currentCat = 'الكل';
+
+  function buildModal() {
+    if (document.getElementById('islamicMediaLibModal')) return;
+    const modal = document.createElement('div');
+    modal.id = 'islamicMediaLibModal';
+    modal.dir = 'rtl';
+    modal.className = 'fixed inset-0 z-[120] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5';
+    modal.style.fontFamily = "'Cairo', sans-serif";
+    modal.innerHTML = `
+      <div class="w-full max-w-4xl max-h-[90vh] flex flex-col bg-slate-900 border border-emerald-500/30 rounded-2xl shadow-2xl overflow-hidden">
+        <div class="flex items-center justify-between gap-3 px-4 py-3 bg-slate-950/80 border-b border-slate-800 shrink-0">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-emerald-300 m-0">📚 المكتبة العلمية</h2>
+            <p class="text-[11px] text-slate-400 m-0">كتب موثوقة مفتوحة المصدر (قراءة، صوتي، ومشاهدة داخل التطبيق)</p>
+          </div>
+          <button type="button" id="closeIslamicMediaLibBtn" aria-label="إغلاق" class="w-8 h-8 rounded-lg bg-rose-600/90 hover:bg-rose-700 text-white font-bold flex items-center justify-center cursor-pointer border-0">✕</button>
+        </div>
+
+        <!-- ISLAMIC-LIB-HARAMAIN-PLAYER-V66 -->
+        <div id="islamicMediaPlayerWrap" class="hidden bg-black flex-col flex-1 overflow-hidden">
+          <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-950 border-b border-slate-800 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <button type="button" id="closeIslamicMediaPlayerBtn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 text-[11px] font-bold border border-amber-500/30 cursor-pointer shrink-0">← رجوع للمكتبة</button>
+              <span id="islamicMediaPlayerTitle" class="text-xs sm:text-sm font-extrabold text-emerald-300 truncate"></span>
+            </div>
+            <a id="islamicMediaPlayerExt" href="#" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-500/40 text-[11px] font-bold no-underline shrink-0">↗️ يوتيوب</a>
+          </div>
+          <div style="position:relative;width:100%;aspect-ratio:16/9;background:#000;">
+            <iframe id="islamicMediaPlayerFrame" src="" title="مشغّل الدروس المرئية" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0;"></iframe>
+          </div>
+        </div>
+
+        <div id="islamicMediaControlsBar" class="p-3 sm:p-4 border-b border-slate-800 space-y-2.5 shrink-0 bg-slate-900/95">
+          <input id="islamicMediaSearch" type="search" placeholder="ابحث باسم الكتاب أو المؤلف أو الموضوع..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <div class="flex flex-wrap items-center gap-1.5" id="islamicMediaTypeFilters">
+            <button type="button" data-mf="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer">الكل</button>
+            <button type="button" data-mf="read" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer">📖 قراءة</button>
+            <button type="button" data-mf="audio" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer">🎧 صوتي</button>
+            <button type="button" data-mf="video" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer">🎬 مرئي</button>
+            <span class="mx-1 text-slate-700">|</span>
+            ${['السيرة','العقيدة','الحديث','الرقائق','التفسير'].map(c => `<button type="button" data-cat="${c}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer">${c}</button>`).join('')}
+          </div>
+        </div>
+
+        <div id="islamicMediaLibGrid" class="p-3 sm:p-4 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.getElementById('closeIslamicMediaLibBtn').addEventListener('click', closeModal);
+    document.getElementById('closeIslamicMediaPlayerBtn').addEventListener('click', stopPlayer);
+    document.getElementById('islamicMediaSearch').addEventListener('input', renderList);
+    modal.querySelectorAll('[data-mf]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.getAttribute('data-mf') || 'all';
+        if (currentFilter === 'all') currentCat = 'الكل';
+        renderList();
+      });
+    });
+    modal.querySelectorAll('[data-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentCat = btn.getAttribute('data-cat') || 'الكل';
+        renderList();
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+  }
+
+  function openPlayer(title, embedUrl, extUrl) {
+    const wrap = document.getElementById('islamicMediaPlayerWrap');
+    const frame = document.getElementById('islamicMediaPlayerFrame');
+    const titleEl = document.getElementById('islamicMediaPlayerTitle');
+    const extEl = document.getElementById('islamicMediaPlayerExt');
+    if (!wrap || !frame) return;
+    if (titleEl) titleEl.textContent = title || 'مشاهدة الدرس';
+    if (extEl) extEl.href = extUrl || embedUrl;
+    frame.src = embedUrl + (embedUrl.includes("?") ? "&" : "?") + "autoplay=1";
+    wrap.classList.remove('hidden');
+    wrap.classList.add('flex');
+    const ctrl = document.getElementById('islamicMediaControlsBar');
+    const grid = document.getElementById('islamicMediaLibGrid');
+    if (ctrl) ctrl.classList.add('hidden');
+    if (grid) grid.classList.add('hidden');
+  }
+
+  function stopPlayer() {
+    const wrap = document.getElementById('islamicMediaPlayerWrap');
+    const frame = document.getElementById('islamicMediaPlayerFrame');
+    if (frame) frame.src = '';
+    if (wrap) { wrap.classList.add('hidden'); wrap.classList.remove('flex'); }
+    const ctrl = document.getElementById('islamicMediaControlsBar');
+    const grid = document.getElementById('islamicMediaLibGrid');
+    if (ctrl) ctrl.classList.remove('hidden');
+    if (grid) grid.classList.remove('hidden');
+  }
+
+  function renderList() {
+    const modal = document.getElementById('islamicMediaLibModal');
+    const grid = document.getElementById('islamicMediaLibGrid');
+    if (!modal || !grid) return;
+
+    modal.querySelectorAll('[data-mf]').forEach((b) => {
+      const active = b.getAttribute('data-mf') === currentFilter;
+      b.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition ' +
+        (active ? 'bg-emerald-600 text-white border-emerald-400' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-emerald-500/50');
+    });
+    modal.querySelectorAll('[data-cat]').forEach((b) => {
+      const active = b.getAttribute('data-cat') === currentCat;
+      b.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition ' +
+        (active ? 'bg-amber-600 text-white border-amber-400' : 'bg-slate-950 text-slate-300 border-slate-700 hover:border-amber-500/50');
+    });
+
+    const q = (document.getElementById('islamicMediaSearch')?.value || '').trim().toLowerCase();
+    const filtered = BOOKS.filter((b) => {
+      if (currentCat !== 'الكل' && b.category !== currentCat) return false;
+      if (currentFilter !== 'all' && !b.links.some((l) => l.type === currentFilter)) return false;
+      if (q) {
+        const hay = (b.title + ' ' + b.author + ' ' + b.category + ' ' + b.summary).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="sm:col-span-2 text-center text-slate-400 text-sm py-8">لا توجد نتائج مطابقة لبحثك حالياً.</div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map((b, idx) => {
+      const linksHtml = b.links
+        .filter((l) => currentFilter === 'all' || l.type === currentFilter)
+        .map((l) => {
+          if (l.type === 'video' && l.embed) {
+            return `<button type="button" data-embed="${l.embed}" data-ext="${l.url}" data-title="${b.title}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${TYPE_STYLES.video}">${l.label}</button>`;
+          }
+          return `<a href="${l.url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition no-underline ${TYPE_STYLES[l.type] || TYPE_STYLES.read}">${l.label}</a>`;
+        })
+        .join('');
+      return `
+        <article class="bg-slate-950/75 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-2 hover:border-emerald-500/40 transition">
+          <div class="flex items-start justify-between gap-2">
+            <h3 class="text-sm font-extrabold text-white m-0 leading-snug">${b.title}</h3>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800 text-amber-300 border border-amber-500/30">${b.category}</span>
+          </div>
+          <p class="text-[11px] font-bold text-emerald-400 m-0">${b.author}</p>
+          <p class="text-xs text-slate-300 m-0 leading-relaxed">${b.summary}</p>
+          <div class="flex flex-wrap gap-1.5 pt-1 mt-auto">${linksHtml}</div>
+        </article>
+      `;
+    }).join('');
+
+    grid.querySelectorAll('button[data-embed]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openPlayer(
+          btn.getAttribute('data-title'),
+          btn.getAttribute('data-embed'),
+          btn.getAttribute('data-ext')
+        );
+      });
+    });
+  }
+
+  function closeModal() {
+    stopPlayer();
+    const modal = document.getElementById('islamicMediaLibModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  window.openIslamicMediaLibrary = function () {
+    buildModal();
+    const modal = document.getElementById('islamicMediaLibModal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      renderList();
+    }
+  };
 })();
 </script>
 </body>
