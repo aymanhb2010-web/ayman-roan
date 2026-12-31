@@ -38363,12 +38363,15 @@ window.__fmtTaskDateTime = function (ts) {
           '</div>';
       return '<div style="background:#020617;border:1px solid #1e293b;border-radius:12px;padding:10px;">' +
         '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-          '<span style="background:' + pillBg + ';color:' + pillTx + ';padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;">' + esc(t.type) + '</span>' +
-          '<strong style="color:#f8fafc;font-size:13px;">' + esc(t.surah) + ' ' + esc(t.from) + '-' + esc(t.to) + '</strong>' +
+          '<span style="background:' + (t.type === 'live_session' ? '#065f46' : pillBg) + ';color:' + (t.type === 'live_session' ? '#ecfdf5' : pillTx) + ';padding:2px 7px;border-radius:6px;font-size:10px;font-weight:800;">' + (t.type === 'live_session' ? '🎥 جلسة لايف' : esc(t.type)) + '</span>' +
+          '<strong style="color:#f8fafc;font-size:13px;">' + (t.type === 'live_session' ? esc(t.title || 'دعوة لجلسة تسميع مباشرة') : (esc(t.surah) + ' ' + esc(t.from) + '-' + esc(t.to))) + '</strong>' +
           (t.dueDate ? '<span style="font-size:10px;color:#fbbf24;">• المهلة: ' + esc(t.dueDate) + '</span>' : '') +
         '</div>' +
         (t.note ? '<div style="margin-top:5px;padding:6px 8px;background:#0f172a;border-right:3px solid #34d399;border-radius:6px;color:#cbd5e1;font-size:11px;">' + esc(t.note) + '</div>' : '') +
         (t.createdAt ? '<div style="margin-top:4px;font-size:10px;color:#94a3b8;">أُرسلت: ' + esc(window.__fmtTaskDateTime(t.createdAt)) + '</div>' : '') +
+        ((t.type === 'live_session' && t.roomUrl)
+          ? '<button type="button" onclick="window.__joinLiveFromTask(\'' + esc(t.id) + '\',\'' + esc(t.roomUrl) + '\')" style="margin-top:8px;width:100%;padding:9px 12px;border-radius:10px;border:1px solid #34d399;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:12px;font-weight:800;cursor:pointer;">🚀 انضم للجلسة الآن</button>'
+          : '') +
         actions +
       '</div>';
     }).join('');
