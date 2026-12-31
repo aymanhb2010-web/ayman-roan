@@ -1567,24 +1567,6 @@ html.restoring-smart-v66 body > *:not(#smartAddonsModal) { visibility: hidden !i
   } catch (_) {}
 })();
 </script>
-<style id="badges-typography-polish-v66">
-#badgesContainer h4.stat-unified-title {
-  font-size: 15px !important;
-  line-height: 1.45 !important;
-}
-#badgesContainer p.stat-unified-number {
-  font-size: 13.5px !important;
-  line-height: 1.55 !important;
-}
-@media (min-width: 640px) {
-  #badgesContainer h4.stat-unified-title {
-    font-size: 15.5px !important;
-  }
-  #badgesContainer p.stat-unified-number {
-    font-size: 14px !important;
-  }
-}
-</style>
 <style id="cards-typography-polish-v66">
 #khatmahCardsContainer .card-expanded-view {
   font-size: 12px !important;
@@ -4994,55 +4976,55 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     </div>
     <div id="statsCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4 transition-all duration-300">
         <div class="spectrum-card-wrap">
-            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                <div>
-                    <p id="statTitleHifz" class="stat-unified-title text-emerald-400 text-[11px] font-bold">آيات الحفظ</p>
-                    <h3 id="statHifzVerses" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+            <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors duration-300" style="flex-direction:row-reverse !important;">
+                <div class="flex-1 text-center">
+                    <p id="statTitleHifz" class="stat-unified-title text-emerald-400 font-bold leading-snug" style="font-family:Cairo,sans-serif !important;font-size:15px !important;">آيات الحفظ</p>
+                    <h3 id="statHifzVerses" class="stat-unified-number font-extrabold text-amber-400 mt-1 w-full" style="font-family:Cairo,sans-serif !important;font-size:17px !important;">0</h3>
                 </div>
                 <div class="bg-indigo-950/60 p-2 rounded-xl border border-indigo-800/50 text-indigo-400">⭐</div>
             </div>
         </div>
         <div class="spectrum-card-wrap">
-            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                <div>
-                    <p id="statTitleMurajaah" class="stat-unified-title text-emerald-400 text-[11px] font-bold">آيات المراجعة</p>
-                    <h3 id="statMurajaahVerses" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+            <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors duration-300" style="flex-direction:row-reverse !important;">
+                <div class="flex-1 text-center">
+                    <p id="statTitleMurajaah" class="stat-unified-title text-emerald-400 font-bold leading-snug" style="font-family:Cairo,sans-serif !important;font-size:15px !important;">آيات المراجعة</p>
+                    <h3 id="statMurajaahVerses" class="stat-unified-number font-extrabold text-amber-400 mt-1 w-full" style="font-family:Cairo,sans-serif !important;font-size:17px !important;">0</h3>
                 </div>
                 <div class="bg-amber-950/60 p-2 rounded-xl border border-amber-800/50 text-amber-400">🔄</div>
             </div>
         </div>
         <div class="spectrum-card-wrap">
-            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                <div>
-                    <p id="statTitlePages" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الصفحات المقدرة</p>
-                    <h3 id="statTotalPages" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+            <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors duration-300" style="flex-direction:row-reverse !important;">
+                <div class="flex-1 text-center">
+                    <p id="statTitlePages" class="stat-unified-title text-emerald-400 font-bold leading-snug" style="font-family:Cairo,sans-serif !important;font-size:15px !important;">الصفحات المقدرة</p>
+                    <h3 id="statTotalPages" class="stat-unified-number font-extrabold text-amber-400 mt-1 w-full" style="font-family:Cairo,sans-serif !important;font-size:17px !important;">0</h3>
                 </div>
                 <div class="bg-cyan-950/60 p-2 rounded-xl border border-cyan-800/50 text-cyan-400">📄</div>
             </div>
         </div>
         <div class="spectrum-card-wrap">
-            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                <div>
-                    <p id="statTitleHifzCount" class="stat-unified-title text-emerald-400 text-[11px] font-bold">سجلات الحفظ</p>
-                    <h3 id="statHifzCount" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+            <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors duration-300" style="flex-direction:row-reverse !important;">
+                <div class="flex-1 text-center">
+                    <p id="statTitleHifzCount" class="stat-unified-title text-emerald-400 font-bold leading-snug" style="font-family:Cairo,sans-serif !important;font-size:15px !important;">سجلات الحفظ</p>
+                    <h3 id="statHifzCount" class="stat-unified-number font-extrabold text-amber-400 mt-1 w-full" style="font-family:Cairo,sans-serif !important;font-size:17px !important;">0</h3>
                 </div>
                 <div class="bg-indigo-950/60 p-2 rounded-xl border border-indigo-800/50 text-indigo-400">📌</div>
             </div>
         </div>
         <div class="spectrum-card-wrap">
-            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                <div>
-                    <p id="statTitleLetters" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الحروف المقروءة</p>
-                    <h3 id="statTotalLetters" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+            <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors duration-300" style="flex-direction:row-reverse !important;">
+                <div class="flex-1 text-center">
+                    <p id="statTitleLetters" class="stat-unified-title text-emerald-400 font-bold leading-snug" style="font-family:Cairo,sans-serif !important;font-size:15px !important;">الحروف المقروءة</p>
+                    <h3 id="statTotalLetters" class="stat-unified-number font-extrabold text-amber-400 mt-1 w-full" style="font-family:Cairo,sans-serif !important;font-size:17px !important;">0</h3>
                 </div>
                 <div class="bg-emerald-950/60 p-2 rounded-xl border border-emerald-800/50 text-emerald-400">✍️</div>
             </div>
         </div>
         <div class="spectrum-card-wrap">
-            <div class="spectrum-card-inner bg-slate-950/95 p-4 flex items-center justify-between transition-colors duration-300">
-                <div>
-                    <p id="statTitleRewards" class="stat-unified-title text-emerald-400 text-[11px] font-bold">الحسنات (×10)</p>
-                    <h3 id="statTotalRewards" class="stat-unified-number text-xl font-extrabold text-amber-400 mt-1">0</h3>
+            <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 flex items-center justify-between gap-3 transition-colors duration-300" style="flex-direction:row-reverse !important;">
+                <div class="flex-1 text-center">
+                    <p id="statTitleRewards" class="stat-unified-title text-emerald-400 font-bold leading-snug" style="font-family:Cairo,sans-serif !important;font-size:15px !important;">الحسنات (×10)</p>
+                    <h3 id="statTotalRewards" class="stat-unified-number font-extrabold text-amber-400 mt-1 w-full" style="font-family:Cairo,sans-serif !important;font-size:17px !important;">0</h3>
                 </div>
                 <div class="bg-slate-900 p-2 rounded-xl border border-emerald-500/50 text-emerald-400">✨</div>
             </div>
@@ -8996,9 +8978,9 @@ function getActiveEntriesList() {
                 <div class="spectrum-card-wrap h-full">
                     <div class="spectrum-card-inner bg-slate-950/95 p-3.5 sm:p-4 h-full flex items-center gap-3 transition">
                         <div class="w-11 h-11 sm:w-14 sm:h-14 shrink-0 rounded-xl bg-slate-900/80 border border-slate-800/80 flex items-center justify-center text-xl sm:text-3xl overflow-hidden">${b.icon}</div>
-                        <div class="min-w-0 flex-1">
-                            <h4 class="stat-unified-title font-bold text-emerald-400 text-sm leading-snug break-words">${b.title}</h4>
-                            <p class="stat-unified-number text-xs font-bold text-amber-400 mt-1 leading-snug break-words">${b.desc}</p>
+                        <div class="min-w-0 flex-1 text-center">
+                            <h4 class="stat-unified-title font-bold text-emerald-400 leading-snug break-words text-center w-full" style="font-family:Cairo,sans-serif;font-size:15px;">${b.title}</h4>
+                            <p class="stat-unified-number text-[13.5px] sm:text-[14px] font-bold text-amber-400 mt-1 leading-relaxed break-words text-center w-full" style="display:block !important;width:100% !important;font-family:Cairo,sans-serif !important;font-size:14px !important;">${b.desc}</p>
                         </div>
                     </div>
                 </div>
