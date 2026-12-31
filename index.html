@@ -37448,17 +37448,45 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
   var FALLBACK_MAK = 'https://114surah.com/athanMAK.mp3';
 
   var EXTRA_ATHANS = [
-    { key: 'ali_mulla_hq',   label: 'علي بن أحمد ملا — الحرم المكي (HQ)', file: 'Ali_Ibn_Ahmad_Mala_-_HQ_(علي_بن_أحمد_ملا).mp3' },
-    { key: 'abdulbasit_fajr',label: 'عبد الباسط عبد الصمد — فجر مصر',     file: 'Abdulbasit_Abdusamad_6_-_Fajr_Egypt_(عبد_الباسط_عبد_الصمد_-_فجر_مصر).mp3' },
-    { key: 'mejlad_fajr',    label: 'أحمد نواف المجلد — الفجر',           file: 'Ahmad_Nawaf_Al_Mejlad_2_-_Fajr_(أحمد_نواف_المجلد_-_الفجر).mp3' },
-    { key: 'trablsy_kwt',    label: 'أحمد الطرابلسي — الكويت',            file: 'Ahmd_At-Trablsy_1_(أحمد_الطرابلسي).mp3' },
-    { key: 'fakhru_qat',     label: 'أحمد فخرو — قطر',                    file: 'Ahmad_Fakhru_-_Qatar_(أحمد_فخرو_-_قطر).mp3' },
-    { key: 'muscat_oman',    label: 'أذان مسقط — عُمان',                  file: 'Adhan_Muscat_Oman_(أذان_مسقط_عُمان).mp3' }
+    { key: 'adel_kateb',     label: '🕌 الشيخ عادل كاتب — المسجد النبوي',          url: './adel-kateb.mp3' },
+    // المسجد النبوي — المدينة المنورة
+    { key: 'madinah_1',      label: '🕌 أذان الحرم المدني — المدينة المنورة (1)', file: 'Adhan_Al_Haram_Al_Madani_-_Al_Madinah_1_(أذان_الحرم_المدني_-_المدينة_المنورة).mp3' },
+    { key: 'madinah_2',      label: '🕌 أذان الحرم المدني — المدينة المنورة (2)', file: 'Adhan_Al_Haram_Al_Madani_-_Al_Madinah_2_(أذان_الحرم_المدني_-_المدينة_المنورة).mp3' },
+    { key: 'surehi_1',       label: '🕌 عبدالمجيد السريحي — المسجد النبوي',       file: 'Abdul_Majid_Al_Surehi_1_(عبدالمجيد_السريحي).mp3' },
+
+    // المسجد الحرام — مكة المكرمة
+    { key: 'ali_mulla_hq',   label: '🕋 علي بن أحمد ملا — الحرم المكي (HQ)',      file: 'Ali_Ibn_Ahmad_Mala_-_HQ_(علي_بن_أحمد_ملا).mp3' },
+    { key: 'hadrawe_mak',    label: '🕋 فاروق حضراوي — الحرم المكي',              file: 'Faruq_Abdul_Rahman_Hadrawe_-_Al_Haram_Al_Maki_(فاروق_عبدالرحمن_حضراوي_-_الحرم_المكي).mp3' },
+    { key: 'raml_mak',       label: '🕋 محمد خليل رمل — الحرم المكي',             file: 'Muhammad_Khaleel_Raml_-_Al_Haram_Al_Maki_(محمد_خليل_رمل_-_الحرم_المكي).mp3' },
+    { key: 'fedah_mak',      label: '🕋 نايف فداح — الحرم المكي',                 file: 'Nayf_Fedah_-_Al_Haram_Al_Maki_(نايف_فداح_-_الحرم_المكي).mp3' },
+    { key: 'makkah_fajr',    label: '🕋 أذان الفجر — الحرم المكي',                file: 'Adhan_Fajr_Al_Haram_Al_Maki_(أذان_الفجر_الحرم_المكي).mp3' },
+
+    // المسجد الأقصى — القدس
+    { key: 'aqsa_1',         label: '🌙 أذان المسجد الأقصى — القدس',              file: 'Adhan_Al_Aqsa_-_Jerusalem_(أذان_المسجد_الأقصى_-_القدس).mp3' },
+    { key: 'aqsa_qazaz',     label: '🌙 ناجي قزاز — المسجد الأقصى',               file: 'Najee_Qazaz_-_Al_Aqsa_Jerusalem_(ناجي_قزاز_-_المسجد_الأقصى_القدس).mp3' },
+
+    // مشاهير القراء والمؤذنين عالمياً
+    { key: 'afasy_hq',       label: 'مشاري العفاسي (HQ) — الكويت',                file: 'Mishary_Al_Afasy_-_HQ_(مشاري_العفاسي).mp3' },
+    { key: 'qatami_hq',      label: 'ناصر القطامي (HQ) — الرياض',                 file: 'Nasser_Al_Qatami_-_HQ_(ناصر_القطامي).mp3' },
+    { key: 'abdulbasit_fajr',label: 'عبد الباسط عبد الصمد — فجر مصر',             file: 'Abdulbasit_Abdusamad_6_-_Fajr_Egypt_(عبد_الباسط_عبد_الصمد_-_فجر_مصر).mp3' },
+    { key: 'refaat_cairo',   label: 'محمد رفعت — القاهرة',                        file: 'Muhammad_Refaat_-_Cairo_(محمد_رفعت_-_القاهرة).mp3' },
+    { key: 'hussary_cairo',  label: 'محمود خليل الحصري — القاهرة',                file: 'Mahmoud_Khalil_Al_Hussary_-_Cairo_(محمود_خليل_الحصري_-_القاهرة).mp3' },
+    { key: 'minshawi_eg',    label: 'محمد صديق المنشاوي — مصر',                   file: 'Mohamed_Siddiq_El-Minshawi_-_Egypt_1_(محمد_صديق_المنشاوي_-_مصر).mp3' },
+    { key: 'mustafa_eg',     label: 'مصطفى إسماعيل — مصر',                        file: 'Mustafa_Ismail_-_Egypt_(مصطفى_إسماعيل_-_مصر).mp3' },
+    { key: 'nuinaa_eg',      label: 'أحمد نعينع — مصر',                           file: 'Ahmed_Nuinaa_1_-_Egypt_(أحمد_نعينع_-_مصر).mp3' },
+    { key: 'toubar_eg',      label: 'نصر الدين طوبار — مصر',                      file: 'Nasreddine_Toubar_(نصر_الدين_طوبار).mp3' },
+    { key: 'nakshabandi',    label: 'سيد النقشبندي — مصر',                        file: 'Azan_nakshabandi.mp3' },
+    { key: 'mejlad_fajr',    label: 'أحمد نواف المجلد — الفجر',                   file: 'Ahmad_Nawaf_Al_Mejlad_2_-_Fajr_(أحمد_نواف_المجلد_-_الفجر).mp3' },
+    { key: 'trablsy_kwt',    label: 'أحمد الطرابلسي — الكويت',                    file: 'Ahmd_At-Trablsy_1_(أحمد_الطرابلسي).mp3' },
+    { key: 'fakhru_qat',     label: 'أحمد فخرو — قطر',                            file: 'Ahmad_Fakhru_-_Qatar_(أحمد_فخرو_-_قطر).mp3' },
+    { key: 'muscat_oman',    label: 'أذان مسقط — عُمان',                          file: 'Adhan_Muscat_Oman_(أذان_مسقط_عُمان).mp3' },
+    { key: 'marush_mor',     label: 'كمال محمد المرعوش — المغرب',                 file: 'Kamal_Muhammad_Al_Marush_2_-_Morocco_(كمال_محمد_المرعوش_-_المغرب).mp3' },
+    { key: 'turkey_1',       label: 'أذان تركيا — إسطنبول',                       file: 'Adhan_Turkey_1_(أذان_تركيا).mp3' }
   ];
 
   var EXTRA_MAP = {};
   EXTRA_ATHANS.forEach(function (a) {
-    EXTRA_MAP[a.key] = CDN_BASE + encodeURIComponent(a.file);
+    EXTRA_MAP[a.key] = a.url ? a.url : (CDN_BASE + encodeURIComponent(a.file));
   });
 
   var CITIES = [
@@ -37954,7 +37982,7 @@ window.__fmtTaskDateTime = function (ts) {
   async function renderSupervisorTaskList() {
     var box = document.getElementById('sheikhTaskList');
     if (!box) return;
-    var tasks = await fetchTasksByCode(_curStu.code);
+    var tasks = (await fetchTasksByCode(_curStu.code)).filter(function(x){ return x && x.type !== 'verse_errors_snapshot'; });
     if (!tasks.length) {
       box.innerHTML = '<div class="text-slate-500 text-[11px] py-2 text-center">لا توجد مهام مرسلة بعد</div>';
       return;
@@ -42325,6 +42353,324 @@ window.__fmtTaskDateTime = function (ts) {
       keys.forEach(function(k){ try { localStorage.removeItem(k); } catch(_){} });
     } catch(_){}
   });
+})();
+</script>
+<script id="mahdharaLiveErrorsBridgeV66">
+/* MAHDHARA-LIVE-ERRORS-BRIDGE-V66 */
+(function(){
+  const ERR_KEY   = 'mutqinan_verse_errors_v1';
+  const SNAP_ID   = '__verse_errors_snap__';
+  const SNAP_TYPE = 'verse_errors_snapshot';
+  const SURAH_NAMES_AR = [
+    'الفاتحة','البقرة','آل عمران','النساء','المائدة','الأنعام','الأعراف','الأنفال','التوبة','يونس',
+    'هود','يوسف','الرعد','إبراهيم','الحجر','النحل','الإسراء','الكهف','مريم','طه',
+    'الأنبياء','الحج','المؤمنون','النور','الفرقان','الشعراء','النمل','القصص','العنكبوت','الروم',
+    'لقمان','السجدة','الأحزاب','سبأ','فاطر','يس','الصافات','ص','الزمر','غافر',
+    'فصلت','الشورى','الزخرف','الدخان','الجاثية','الأحقاف','محمد','الفتح','الحجرات','ق',
+    'الذاريات','الطور','النجم','القمر','الرحمن','الواقعة','الحديد','المجادلة','الحشر','الممتحنة',
+    'الصف','الجمعة','المنافقون','التغابن','الطلاق','التحريم','الملك','القلم','الحاقة','المعارج',
+    'نوح','الجن','المزمل','المدثر','القيامة','الإنسان','المرسلات','النبأ','النازعات','عبس',
+    'التكوير','الانفطار','المطففين','الانشقاق','البروج','الطارق','الأعلى','الغاشية','الفجر','البلد',
+    'الشمس','الليل','الضحى','الشرح','التين','العلق','القدر','البينة','الزلزلة','العاديات',
+    'القارعة','التكاثر','العصر','الهمزة','الفيل','قريش','الماعون','الكوثر','الكافرون','النصر',
+    'المسد','الإخلاص','الفلق','الناس'
+  ];
+  const SURAH_COUNTS = [
+    7,286,200,176,120,165,206,75,129,109,
+    123,111,43,52,99,128,111,110,98,135,
+    112,78,118,64,77,227,93,88,69,60,
+    34,30,73,54,45,83,182,88,75,85,
+    54,53,89,59,37,35,38,29,18,45,
+    60,49,62,55,78,96,29,22,24,13,
+    14,11,11,18,12,12,30,52,52,44,
+    28,28,20,56,40,31,50,40,46,42,
+    29,19,36,25,22,17,19,26,30,20,
+    15,21,11,8,8,19,5,8,8,11,
+    11,8,3,9,5,4,7,3,6,3,
+    5,4,5,6
+  ];
+
+  let _lastPushSig = '';
+  let _lastPullTs  = 0;
+  let _lastShownCode = '';
+  let _sheikhDraft = {};
+
+  function _rt(){ return (window.__seRtdb && window.__seRtdb.db) ? window.__seRtdb : null; }
+  function _getSelfCode(){
+    for (const k of ['mahdhara_linked_student_v1', 'mahdhara_linked_student']) {
+      try {
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        const o = JSON.parse(raw);
+        if (o && o.inviteCode) return String(o.inviteCode).trim().toUpperCase();
+      } catch(e){}
+    }
+    return '';
+  }
+
+  function _parseLocalErrors(){
+    try {
+      const raw = JSON.parse(localStorage.getItem(ERR_KEY) || '{}');
+      const items = [];
+      const pushItem = (sNum, surah, ayah, count) => {
+        const c = Number(count) || 1;
+        if (c <= 0) return;
+        items.push({ sn: Number(sNum) || 0, s: String(surah || ''), a: Number(ayah) || 0, c: c });
+      };
+      if (Array.isArray(raw)) {
+        raw.forEach(x => {
+          if (!x) return;
+          pushItem(x.surahNum || x.surahNumber || 0, x.surahName || x.surah || '', x.ayah || x.verse || 0, x.count || x.errors || 1);
+        });
+      } else if (raw && typeof raw === 'object') {
+        Object.keys(raw).forEach(k => {
+          const v = raw[k];
+          const m = String(k).match(/^(\d+)[:_-](\d+)$/);
+          const sn = m ? Number(m[1]) : 0;
+          const ay = m ? Number(m[2]) : 0;
+          const sName = (sn >= 1 && sn <= 114) ? SURAH_NAMES_AR[sn - 1] : k;
+          if (v && typeof v === 'object') {
+            pushItem(v.surahNum || sn, v.surahName || v.surah || sName, v.ayah || ay, v.count || v.errors || 1);
+          } else if (typeof v === 'number' && v > 0) {
+            pushItem(sn, sName, ay, v);
+          }
+        });
+      }
+      return items.sort((x, y) => y.c - x.c).slice(0, 30);
+    } catch(e){ return []; }
+  }
+
+  async function _syncStudentSide(){
+    if (window.__mahdharaSupervisorMode) return;
+    const code = _getSelfCode();
+    const rt = _rt();
+    if (!code || !rt) return;
+    try {
+      const pathRef = rt.ref(rt.db, 'mahdhara_students_cloud/' + code + '/tasks');
+      const snap = await rt.get(pathRef);
+      const list = Array.isArray(snap.val()) ? snap.val() : [];
+      const remoteSnap = list.find(x => x && x.type === SNAP_TYPE);
+
+      if (remoteSnap && remoteSnap.fromSheikh && (remoteSnap.updatedAt || 0) > _lastPullTs && Array.isArray(remoteSnap.items)) {
+        _lastPullTs = remoteSnap.updatedAt || Date.now();
+        let obj = {};
+        try { obj = JSON.parse(localStorage.getItem(ERR_KEY) || '{}') || {}; } catch(e){ obj = {}; }
+        if (typeof obj === 'object' && !Array.isArray(obj)) {
+          remoteSnap.items.forEach(it => {
+            if (!it || !it.sn || !it.a) return;
+            const key = it.sn + ':' + it.a;
+            const prev = obj[key];
+            const prevCnt = (prev && typeof prev === 'object') ? (prev.count || 0) : (Number(prev) || 0);
+            if (it.c > prevCnt) obj[key] = it.c;
+          });
+          localStorage.setItem(ERR_KEY, JSON.stringify(obj));
+          if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection();
+          if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
+        }
+        return;
+      }
+
+      const items = _parseLocalErrors();
+      const sig = code + '|' + JSON.stringify(items);
+      if (sig === _lastPushSig) return;
+      _lastPushSig = sig;
+      if (items.length > 0 && !(remoteSnap && remoteSnap.fromSheikh)) {
+        const clean = list.filter(x => x && x.type !== SNAP_TYPE);
+        clean.push({ id: SNAP_ID, type: SNAP_TYPE, items: items, updatedAt: Date.now() });
+        await rt.set(pathRef, clean);
+      }
+    } catch(e){}
+  }
+
+  async function _fetchErrorsForCode(code){
+    const rt = _rt();
+    if (!rt || !code) return [];
+    try {
+      const snap = await rt.get(rt.ref(rt.db, 'mahdhara_students_cloud/' + String(code).trim().toUpperCase() + '/tasks'));
+      const list = Array.isArray(snap.val()) ? snap.val() : [];
+      const found = list.find(x => x && x.type === SNAP_TYPE);
+      return (found && Array.isArray(found.items)) ? found.items : [];
+    } catch(e){ return []; }
+  }
+
+  async function _saveSheikhErrors(code, items){
+    const rt = _rt();
+    if (!rt || !code) return false;
+    try {
+      const cleanCode = String(code).trim().toUpperCase();
+      const pathRef = rt.ref(rt.db, 'mahdhara_students_cloud/' + cleanCode + '/tasks');
+      const snap = await rt.get(pathRef);
+      const list = Array.isArray(snap.val()) ? snap.val().filter(x => x && x.type !== SNAP_TYPE) : [];
+      if (items.length > 0) {
+        list.push({ id: SNAP_ID, type: SNAP_TYPE, fromSheikh: true, items: items, updatedAt: Date.now() });
+      }
+      await rt.set(pathRef, list);
+      return true;
+    } catch(e){ return false; }
+  }
+
+  function _openRecorderModal(code, name, existingItems){
+    _sheikhDraft = {};
+    (existingItems || []).forEach(it => {
+      if (!it || !it.a) return;
+      const sn = it.sn || (SURAH_NAMES_AR.indexOf(it.s) + 1);
+      if (sn > 0) _sheikhDraft[sn + ':' + it.a] = Number(it.c) || 1;
+    });
+
+    let bd = document.getElementById('seLiveErrPadBd');
+    if (bd) bd.remove();
+    bd = document.createElement('div');
+    bd.id = 'seLiveErrPadBd';
+    bd.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;direction:rtl;';
+    bd.innerHTML =
+      '<div style="width:100%;max-width:520px;max-height:88vh;display:flex;flex-direction:column;background:#0f172a;border:1px solid #334155;border-radius:16px;color:#f8fafc;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.65)">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border-bottom:1px solid #1e293b">' +
+          '<div style="font-weight:900;font-size:.92rem;color:#fbbf24">✍️ تسجيل أخطاء: ' + (name || 'الطالب') + '</div>' +
+          '<button type="button" id="seEpClose" style="background:rgba(136,19,55,.4);border:1px solid rgba(244,63,94,.6);color:#fda4af;border-radius:999px;width:28px;height:28px;cursor:pointer;font-size:1.1rem;line-height:1">×</button>' +
+        '</div>' +
+        '<div style="padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;border-bottom:1px solid #1e293b">' +
+          '<select id="seEpSurah" style="flex:1;min-width:140px;background:#020617;border:1px solid #334155;color:#f8fafc;border-radius:10px;padding:7px 10px;font-size:.82rem">' +
+            SURAH_NAMES_AR.map((sn, i) => '<option value="' + (i+1) + '">' + (i+1) + '. ' + sn + ' (' + SURAH_COUNTS[i] + ')</option>').join('') +
+          '</select>' +
+          '<input id="seEpFrom" type="number" min="1" value="1" placeholder="من" style="width:66px;background:#020617;border:1px solid #334155;color:#f8fafc;border-radius:10px;padding:7px;font-size:.82rem;text-align:center" />' +
+          '<input id="seEpTo" type="number" min="1" value="20" placeholder="إلى" style="width:66px;background:#020617;border:1px solid #334155;color:#f8fafc;border-radius:10px;padding:7px;font-size:.82rem;text-align:center" />' +
+        '</div>' +
+        '<div style="padding:8px 14px;font-size:.73rem;color:#94a3b8">اضغط على رقم الآية لإضافة خطأ (+1) • كليك يمين لإنقاص الخطأ</div>' +
+        '<div id="seEpGrid" style="padding:6px 14px 14px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:6px;flex:1"></div>' +
+        '<div style="padding:10px 14px;border-top:1px solid #1e293b;display:flex;gap:8px;justify-content:space-between;align-items:center">' +
+          '<div id="seEpCount" style="font-size:.78rem;color:#fbbf24;font-weight:800"></div>' +
+          '<button type="button" id="seEpSave" style="padding:9px 14px;border-radius:10px;border:1px solid #34d399;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:.82rem;font-weight:900;cursor:pointer">💾 حفظ وإرسال للطالب</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(bd);
+
+    const sel  = bd.querySelector('#seEpSurah');
+    const inpF = bd.querySelector('#seEpFrom');
+    const inpT = bd.querySelector('#seEpTo');
+    const grid = bd.querySelector('#seEpGrid');
+    const cnt  = bd.querySelector('#seEpCount');
+
+    const updateSummary = () => {
+      const total = Object.values(_sheikhDraft).reduce((a, b) => a + b, 0);
+      const verses = Object.keys(_sheikhDraft).length;
+      cnt.textContent = verses ? ('الأخطاء: ' + total + ' في ' + verses + ' آية') : 'لم تُسجّل أخطاء بعد';
+    };
+
+    const renderGrid = () => {
+      const sn = Number(sel.value) || 1;
+      const maxA = SURAH_COUNTS[sn - 1] || 7;
+      let f = Math.max(1, Math.min(maxA, Number(inpF.value) || 1));
+      let to = Math.max(f, Math.min(maxA, Number(inpT.value) || Math.min(maxA, f + 19)));
+      inpF.value = f;
+      inpT.value = to;
+      let html = '';
+      for (let a = f; a <= to; a++) {
+        const k = sn + ':' + a;
+        const c = _sheikhDraft[k] || 0;
+        const st = c > 0
+          ? 'background:#be123c;border-color:#fb7185;color:#fff;box-shadow:0 0 8px rgba(244,63,94,.45)'
+          : 'background:#020617;border-color:#334155;color:#cbd5e1';
+        html += '<button type="button" class="se-ep-ayah" data-a="' + a + '" style="min-width:46px;padding:8px 6px;border-radius:10px;border:1px solid;font-weight:800;font-size:.82rem;cursor:pointer;' + st + '">' +
+          a + (c > 0 ? (' <span style="font-size:.68rem;color:#fde68a">×' + c + '</span>') : '') +
+        '</button>';
+      }
+      grid.innerHTML = html;
+      grid.querySelectorAll('.se-ep-ayah').forEach(btn => {
+        const a = Number(btn.getAttribute('data-a'));
+        const k = sn + ':' + a;
+        btn.addEventListener('click', () => {
+          _sheikhDraft[k] = (_sheikhDraft[k] || 0) + 1;
+          renderGrid();
+        });
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          if (_sheikhDraft[k] > 1) _sheikhDraft[k]--;
+          else delete _sheikhDraft[k];
+          renderGrid();
+        });
+      });
+      updateSummary();
+    };
+
+    sel.addEventListener('change', () => {
+      const sn = Number(sel.value) || 1;
+      const maxA = SURAH_COUNTS[sn - 1] || 7;
+      inpF.value = 1;
+      inpT.value = Math.min(maxA, 30);
+      renderGrid();
+    });
+    inpF.addEventListener('change', renderGrid);
+    inpT.addEventListener('change', renderGrid);
+    bd.querySelector('#seEpClose').onclick = () => bd.remove();
+    bd.addEventListener('click', e => { if (e.target === bd) bd.remove(); });
+    bd.querySelector('#seEpSave').onclick = async () => {
+      const saveBtn = bd.querySelector('#seEpSave');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'جاري الحفظ...';
+      const items = Object.keys(_sheikhDraft).map(k => {
+        const parts = k.split(':');
+        const sn = Number(parts[0]);
+        const ay = Number(parts[1]);
+        return { sn, s: SURAH_NAMES_AR[sn - 1] || ('سورة ' + sn), a: ay, c: _sheikhDraft[k] };
+      }).sort((x, y) => y.c - x.c);
+      const ok = await _saveSheikhErrors(code, items);
+      saveBtn.textContent = ok ? '✅ تم الإرسال للطالب' : '⚠️ تعذّر الحفظ';
+      _renderErrorsCard(document.querySelector('#seLiveBody'), code, name, items);
+      setTimeout(() => bd.remove(), 900);
+    };
+
+    renderGrid();
+  }
+
+  function _renderErrorsCard(host, code, name, items){
+    if (!host) return;
+    let card = document.getElementById('seLiveErrorsCard');
+    if (!card) {
+      card = document.createElement('div');
+      card.id = 'seLiveErrorsCard';
+      card.style.cssText = 'margin:8px 0;padding:10px 12px;border-radius:12px;background:rgba(120,53,15,.28);border:1px solid rgba(245,158,11,.45);color:#fef3c7;font-size:.78rem;direction:rtl;';
+      host.prepend(card);
+    }
+    const listHtml = items.length
+      ? '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">' +
+          items.slice(0, 8).map(it =>
+            '<span style="background:rgba(2,6,23,.65);border:1px solid rgba(245,158,11,.4);border-radius:8px;padding:2px 7px;font-weight:700">' +
+              it.s + (it.a ? (' : ' + it.a) : '') + ' <span style="color:#fb7185">(' + it.c + ')</span>' +
+            '</span>'
+          ).join('') +
+        '</div>'
+      : '<div style="font-size:.73rem;color:#fde68a;margin-top:4px">لا توجد أخطاء مسجّلة لـ ' + (name || 'الطالب') + ' بعد.</div>';
+
+    card.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">' +
+        '<div style="font-weight:900;color:#fbbf24">⚠️ أخطاء ' + (name || 'الطالب') + '</div>' +
+        '<button type="button" id="seOpenErrPadBtn" style="padding:5px 10px;border-radius:8px;border:1px solid #f59e0b;background:rgba(180,83,9,.45);color:#fef3c7;font-size:.74rem;font-weight:800;cursor:pointer">✍️ تسجيل أخطاء الآيات</button>' +
+      '</div>' +
+      listHtml;
+
+    card.querySelector('#seOpenErrPadBtn').onclick = () => _openRecorderModal(code, name, items);
+  }
+
+  async function _checkLiveModalSelection(){
+    const bd = document.getElementById('seLiveBd');
+    if (!bd || !bd.classList.contains('is-open')) return;
+    const body = bd.querySelector('#seLiveBody');
+    if (!body) return;
+    const checked = body.querySelector('input[type="radio"]:checked, input[type="checkbox"]:checked');
+    const selectedCode = checked ? (checked.getAttribute('data-code') || checked.value || '') : '';
+    const cleanCode = String(selectedCode).trim().toUpperCase();
+    if (!cleanCode || !/^MHD-/.test(cleanCode)) return;
+    if (cleanCode === _lastShownCode && document.getElementById('seLiveErrorsCard')) return;
+    _lastShownCode = cleanCode;
+    const rowText = (checked.closest('label') || checked.parentElement || {}).textContent || 'الطالب';
+    const stuName = rowText.split('(')[0].trim();
+    const items = await _fetchErrorsForCode(cleanCode);
+    _renderErrorsCard(body, cleanCode, stuName, items);
+  }
+
+  setInterval(_syncStudentSide, 15000);
+  setTimeout(_syncStudentSide, 3500);
+  setInterval(_checkLiveModalSelection, 700);
 })();
 </script>
 </body>
