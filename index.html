@@ -9110,7 +9110,7 @@ function getActiveEntriesList() {
                             <div class="card-short-view space-y-3">
                                 <div class="flex justify-between items-start">
                                     <span class="${isPrayerGoalAchieved ? 'bg-amber-950 text-amber-300 border-amber-700' : 'bg-emerald-950 text-emerald-300 border-emerald-700'} text-xs px-2.5 py-1 rounded-lg border font-bold inline-flex items-center gap-1.5">
-                                        ${isPrayerGoalAchieved ? '👑 إنجاز ذهبي مبارك' : '✨ سجل الصلاة على النبي'}
+                                        ${isPrayerGoalAchieved ? '👑 إنجاز ذهبي مبارك' : '<span class="text-base leading-none">ﷺ</span>'}
                                     </span>
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs font-bold ${isPrayerGoalAchieved ? 'text-amber-400' : 'text-slate-400'}">التكرار: ${formatLargeNumber(totalPrayersCount)} مرة</span>
@@ -9349,7 +9349,7 @@ function getActiveEntriesList() {
                 const headerBadge = document.getElementById('tplPrayerHeaderBadge');
                 if (headerBadge) {
                     headerBadge.style.color = isExceeded ? '#fbbf24' : '#34d399';
-                    headerBadge.innerHTML = isExceeded ? `👑 إنجاز ذهبي مبارك` : `✨ سجل الصلاة على النبي ﷺ`;
+                    headerBadge.innerHTML = isExceeded ? `👑 إنجاز ذهبي مبارك` : `<span class="text-base leading-none">ﷺ</span>`;
                 }
 
                 safeSetText('tplPrayerRepeatsBadge', `التكرار: ${formatLargeNumber(totalCount)} مرة`);
@@ -15587,7 +15587,7 @@ https://114surah.com`;
     <!-- 2. قالب بطاقة الصلاة على النبي ﷺ (المستقل) -->
     <div id="exportPrayerCardTemplate" class="relative overflow-hidden text-white flex flex-col justify-between" style="position: fixed; left: -9999px; top: 0; width: 620px; background: radial-gradient(circle at center, #11261f 0%, #0d0f12 100%); border: 2px solid #10b981; border-radius: 24px; padding: 35px 30px; box-sizing: border-box; direction: rtl; font-family: 'Cairo', sans-serif; pointer-events: none;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; padding: 0 5px;">
-            <div id="tplPrayerHeaderBadge" style="color: #34d399; font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px;">✨ سجل الصلاة على النبي ﷺ</div>
+            <div id="tplPrayerHeaderBadge" style="color: #34d399; font-weight: 800; font-size: 15px; display: flex; align-items: center; gap: 6px;"><span style="font-size:18px;line-height:1">ﷺ</span></div>
             <span id="tplPrayerRepeatsBadge" style="font-size: 14px; color: #34d399; font-weight: bold;">التكرار: 0 مرة</span>
         </div>
         <div style="text-align: center; margin-bottom: 20px;">
