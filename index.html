@@ -14647,7 +14647,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (data.planUnit) localStorage.setItem('mutanafisun_plan_unit', data.planUnit);
             if (data.mutafallitDays) localStorage.setItem('mutanafisun_mutafallit_days', data.mutafallitDays);
             if (data.tiwalPlanner && typeof data.tiwalPlanner === 'object') {
-                localStorage.setItem('mutqinan_tiwal_planner_v1', JSON.stringify(data.tiwalPlanner));
+                localStorage.setItem(JSON.stringify(data.tiwalPlanner));
             }
             if (data.tiwalDays) localStorage.setItem('mutqinan_tiwal_days_v1', String(data.tiwalDays));
             if (data.tiwalDaysMode) localStorage.setItem('mutqinan_tiwal_days_mode_v1', String(data.tiwalDaysMode));
@@ -15194,7 +15194,7 @@ https://114surah.com`;
                         clearEntriesFromDeleted(currentEntries, deletedSet);
                         isApplyingPrivateRemote = true;
                         origSetItem('quran_entries', JSON.stringify(currentEntries));
-                        origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(currentPlanner));
+                        origSetItem(JSON.stringify(currentPlanner));
                         if (Array.isArray(window.entries)) { window.entries.length = 0; currentEntries.forEach(it => window.entries.push(it)); }
                         if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
                         if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
@@ -15216,7 +15216,6 @@ https://114surah.com`;
                 /* USERNAME-SYNC-V66 */
                 /* MUTAFALLIT-SYNC-V66 */
                 mutanafisun_mutafallit_days: localStorage.getItem('mutanafisun_mutafallit_days') || '',
-                mutqinan_tiwal_planner_v1: localStorage.getItem('mutqinan_tiwal_planner_v1') || '',
                 quran_username: localStorage.getItem('quran_username') || '',
                 mutanafisun_own_names: localStorage.getItem('mutanafisun_own_names') || '',
                 quran_multi_bookmarks_v66: localStorage.getItem('quran_multi_bookmarks_v66') || '',
@@ -15294,7 +15293,7 @@ https://114surah.com`;
             );
             remoteRev = Math.max(remoteRev, incomingRev);
             origSetItem('quran_entries', JSON.stringify(mergedEntries));
-            origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
+            origSetItem(JSON.stringify(mergedPlanner));
             /* TIWAL-SYNC-SETTINGS-V66 */
             if (remote.mutqinan_tiwal_days_v1) origSetItem('mutqinan_tiwal_days_v1', String(remote.mutqinan_tiwal_days_v1));
             /* TIWAL-SYNC-EXTRA-V66-PULL */
@@ -15308,8 +15307,8 @@ https://114surah.com`;
                 try { if (typeof window.__renderTiwalGoalProgressOnly === 'function') window.__renderTiwalGoalProgressOnly(); } catch(_){}
                 try { if (typeof window.refreshMultiBookmarksUI === 'function') window.refreshMultiBookmarksUI(); } catch(_){}
             }, 80);
-            if (remote.mutanafisun_mutafallit_days) origSetItem('mutanafisun_mutafallit_days', String(remote.mutanafisun_mutafallit_days));
-            if (remote.mutqinan_tiwal_planner_v1 && String(remote.mutqinan_tiwal_planner_v1).length > 2) origSetItem('mutqinan_tiwal_planner_v1', String(remote.mutqinan_tiwal_planner_v1));
+            try { if (remote.mutanafisun_mutafallit_days) origSetItem('mutanafisun_mutafallit_days', String(remote.mutanafisun_mutafallit_days)); } catch (_) {}
+            /* quota guard: mutqinan_tiwal_planner_v1 is merged cleanly above */
             if (remote.quran_username && String(remote.quran_username).trim()) {
                 origSetItem('quran_username', String(remote.quran_username).trim());
                 const unIn = document.getElementById('userNameInput') || document.getElementById('userName');
@@ -41096,7 +41095,7 @@ window.__fmtTaskDateTime = function (ts) {
   setTimeout(wrapLeaderboardFn, 800);
   setTimeout(wrapLeaderboardFn, 2500);
 
-  const WATCH = new Set(['quran_username', 'mutanafisun_own_names', 'mutanafisun_mutafallit_days', 'mutqinan_tiwal_planner_v1', 'mutqinan_verse_errors_v1', 'mutqinan_verse_error_threshold_v1', 'mutqinan_error_review_v1']);
+  const WATCH = new Set(['quran_username', 'mutanafisun_own_names', 'mutanafisun_mutafallit_days', 'mutqinan_verse_errors_v1', 'mutqinan_verse_error_threshold_v1', 'mutqinan_error_review_v1']);
   const prevSetItem = localStorage.setItem.bind(localStorage);
 
   localStorage.setItem = function(k, v){
