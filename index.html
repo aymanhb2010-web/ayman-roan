@@ -15488,7 +15488,33 @@ https://114surah.com`;
             chip.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:2147483000;background:#020617;border:1.5px solid #10b981;border-radius:999px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 8px rgba(16,185,129,.35);padding:0;';
             chip.innerHTML = '<span id="privateSyncStatusTxt" style="color:#34d399;font-size:13px;font-weight:900;line-height:1;">✓</span>';
             if (!existing) document.body.appendChild(chip);
-            chip.onclick = () => { if (typeof window.pullAndMergePrivateState === 'function') window.pullAndMergePrivateState(true); };
+            let _logoutArmed = false;
+            let _logoutTimer = null;
+            const _setReadyUI = () => {
+                _logoutArmed = false;
+                chip.style.border = '1.5px solid #10b981';
+                chip.style.boxShadow = '0 0 8px rgba(16,185,129,.35)';
+                chip.title = 'متصل بحساب ' + (user.email || OWNER_EMAIL) + ' — اضغط لإظهار خيار تسجيل الخروج';
+                chip.innerHTML = '<span id="privateSyncStatusTxt" style="color:#34d399;font-size:13px;font-weight:900;line-height:1;">✓</span>';
+            };
+            const _setConfirmUI = () => {
+                _logoutArmed = true;
+                chip.style.border = '1.5px solid #f43f5e';
+                chip.style.boxShadow = '0 0 10px rgba(244,63,94,.55)';
+                chip.title = 'اضغط مرة أخرى خلال 4 ثوانٍ لتأكيد تسجيل الخروج';
+                chip.innerHTML = '<span id="privateSyncStatusTxt" style="color:#fb7185;font-size:13px;font-weight:900;line-height:1;">✕</span>';
+                clearTimeout(_logoutTimer);
+                _logoutTimer = setTimeout(_setReadyUI, 4000);
+            };
+            chip.onclick = () => {
+                if (!_logoutArmed) {
+                    _setConfirmUI();
+                    return;
+                }
+                clearTimeout(_logoutTimer);
+                _logoutArmed = false;
+                if (typeof window.privateSyncLogout === 'function') window.privateSyncLogout();
+            };
         } else {
             chip.title = '';
             chip.onclick = null;
@@ -41467,7 +41493,7 @@ window.__fmtTaskDateTime = function (ts) {
 
     const sessionId = 'lv_' + Date.now();
     const roomUrl = buildRoomUrl(customUrl, sessionId);
-    const _rawSheikh = (localStorage.getItem('quran_username') || '').trim().replace(/^الشيخ\s+/, ''); const _mahdharaTag = _rawSheikh ? ('محضرة الشيخ ' + _rawSheikh + ' • 114 سورة') : '114 سورة'; const label = (mode === 'group' ? 'حلقة تلقين جماعية' : 'تسميع فردي بالدور') + ' • ' + _mahdharaTag;
+    const _rawSheikh = ((localStorage.getItem('mahdhara_supervisor_name_v1') || localStorage.getItem('quran_username')) || '').trim().replace(/^الشيخ\s+/, ''); const _mahdharaTag = _rawSheikh ? ('محضرة الشيخ ' + _rawSheikh + ' • 114 سورة') : '114 سورة'; const label = (mode === 'group' ? 'حلقة تلقين جماعية' : 'تسميع فردي بالدور') + ' • ' + _mahdharaTag;
     const invite = {
       id: sessionId,
       type: TASK_TYPE,
@@ -41824,6 +41850,223 @@ window.__fmtTaskDateTime = function (ts) {
   setInterval(ensureSupBtn, 1500);
   setInterval(pollStudentInvite, 6000);
   setTimeout(() => { ensureSupBtn(); pollStudentInvite(); }, 1800);
+})();
+
+/* MAHDHARA-LIVE-HISTORY-BRIDGE-V66 */
+(function(){
+  const HIST_KEY = 'mahdhara_live_history_v66';
+  const ACT_KEY  = 'mahdhara_live_active_v66';
+  const T_TYPE   = 'live_session';
+
+  function _rt(){ return (window.__seRtdb && window.__seRtdb.db) ? window.__seRtdb : null; }
+  function _todayKey(){
+    try { if (typeof getMahdharaTodayKey === 'function') return getMahdharaTodayKey(); } catch(e){}
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  }
+  function _fmt(ts){
+    if(!ts) return '';
+    try { return new Date(ts).toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn', { hour:'2-digit', minute:'2-digit' }); }
+    catch(e){ return ''; }
+  }
+  function _fmtDate(ts){
+    if(!ts) return '';
+    try { return new Date(ts).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { year:'numeric', month:'2-digit', day:'2-digit' }); }
+    catch(e){ return ''; }
+  }
+  function _readHist(){
+    try { const a = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    catch(e){ return []; }
+  }
+  function _writeHist(list){
+    try { localStorage.setItem(HIST_KEY, JSON.stringify((list || []).slice(0, 50))); } catch(e){}
+  }
+  function _getActive(){
+    try { return JSON.parse(localStorage.getItem(ACT_KEY) || 'null'); } catch(e){ return null; }
+  }
+  function _loadAllStudents(){
+    try {
+      if (typeof window.loadStudents === 'function') return window.loadStudents() || [];
+      return JSON.parse(localStorage.getItem('mutqinan_mahdhara_students_v1') || '[]') || [];
+    } catch(e){ return []; }
+  }
+  function _loadAtt(){
+    try {
+      if (typeof loadAttendanceSafe === 'function') return loadAttendanceSafe() || {};
+      return JSON.parse(localStorage.getItem('mutqinan_mahdhara_attendance_v1') || '{}') || {};
+    } catch(e){ return {}; }
+  }
+  function _saveAtt(att){
+    try {
+      if (typeof saveAttendance === 'function') { saveAttendance(att); return true; }
+      localStorage.setItem('mutqinan_mahdhara_attendance_v1', JSON.stringify(att || {}));
+      return true;
+    } catch(e){ return false; }
+  }
+
+  async function _collectSessionSnapshot(act){
+    const rt = _rt();
+    const students = _loadAllStudents();
+    const invited = Array.isArray(act.invited) ? act.invited : [];
+    const snapRows = [];
+    for (const st of invited) {
+      let joinedAt = null, doneAt = null;
+      if (rt && st.code) {
+        try {
+          const snap = await rt.get(rt.ref(rt.db, 'mahdhara_students_cloud/' + st.code + '/tasks'));
+          const list = Array.isArray(snap.val()) ? snap.val() : [];
+          const found = list.find(x => x && x.type === T_TYPE && x.id === act.id);
+          if (found) {
+            if (found.joinedAt) joinedAt = found.joinedAt;
+            if (found.doneAt)   doneAt   = found.doneAt;
+          }
+        } catch(e){}
+      }
+      const match = students.find(s => s && ((s.inviteCode && String(s.inviteCode).trim() === String(st.code || '').trim()) || s.name === st.name));
+      snapRows.push({
+        id: (match && match.id) ? match.id : (st.id || ''),
+        name: st.name || 'طالب',
+        code: st.code || '',
+        period: (match && (match.period || match.attendancePeriod)) ? (match.period || match.attendancePeriod) : 'morning',
+        joinedAt: joinedAt,
+        doneAt: doneAt,
+        state: joinedAt ? 'joined' : (doneAt ? 'seen' : 'none')
+      });
+    }
+    return snapRows;
+  }
+
+  function _syncJoinedToMainAttendance(rows){
+    const joined = (rows || []).filter(r => r.joinedAt && r.id);
+    if (!joined.length) return 0;
+    const dateKey = _todayKey();
+    const att = _loadAtt();
+    att[dateKey] = att[dateKey] || {};
+    let count = 0;
+    joined.forEach(r => {
+      const per = r.period || 'morning';
+      att[dateKey][per] = att[dateKey][per] || {};
+      att[dateKey][per][r.id] = 'present';
+      count++;
+    });
+    _saveAtt(att);
+    try {
+      if (typeof window.renderAttendanceTab === 'function') {
+        window.renderAttendanceTab(_loadAllStudents());
+      }
+    } catch(e){}
+    return count;
+  }
+
+  function _ensureHistoryTab(){
+    const bd = document.getElementById('seLiveBd');
+    if (!bd) return;
+    const tabsBar = bd.querySelector('.se-lv-tabs');
+    if (tabsBar && !tabsBar.querySelector('#seLvHistTabBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'seLvHistTabBtn';
+      btn.className = 'se-lv-tab';
+      btn.textContent = '🗂 السجل';
+      btn.addEventListener('click', () => {
+        tabsBar.querySelectorAll('.se-lv-tab').forEach(x => x.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        _renderHistoryView();
+      });
+      tabsBar.appendChild(btn);
+    }
+
+    const ft = bd.querySelector('#seLiveFt');
+    const act = _getActive();
+    if (ft && act && !ft.querySelector('#seLvSyncAttBtn') && ft.querySelector('#seLvEndBtn')) {
+      const syncBtn = document.createElement('button');
+      syncBtn.type = 'button';
+      syncBtn.id = 'seLvSyncAttBtn';
+      syncBtn.className = 'se-lv-btn is-primary';
+      syncBtn.textContent = '📥 اعتماد في التحضير اليومي';
+      syncBtn.addEventListener('click', async () => {
+        syncBtn.disabled = true;
+        syncBtn.textContent = 'جاري الترحيل...';
+        const rows = await _collectSessionSnapshot(act);
+        const cnt = _syncJoinedToMainAttendance(rows);
+        syncBtn.textContent = cnt > 0 ? ('✅ رُحّل (' + cnt + ') للتحضير') : 'لا يوجد حاضرون بعد';
+        setTimeout(() => {
+          syncBtn.textContent = '📥 اعتماد في التحضير اليومي';
+          syncBtn.disabled = false;
+        }, 2200);
+      });
+      ft.insertBefore(syncBtn, ft.firstChild);
+
+      const endBtn = ft.querySelector('#seLvEndBtn');
+      if (endBtn && !endBtn.dataset.histHooked) {
+        endBtn.dataset.histHooked = '1';
+        endBtn.addEventListener('click', async () => {
+          const cur = _getActive();
+          if (!cur) return;
+          const rows = await _collectSessionSnapshot(cur);
+          const hist = _readHist();
+          hist.unshift({
+            id: cur.id,
+            label: cur.label || 'جلسة لايف',
+            mode: cur.mode || 'group',
+            startedAt: cur.startedAt || Date.now(),
+            endedAt: Date.now(),
+            dateKey: _todayKey(),
+            students: rows
+          });
+          _writeHist(hist);
+        }, true);
+      }
+    }
+  }
+
+  function _renderHistoryView(){
+    const bd = document.getElementById('seLiveBd');
+    if (!bd) return;
+    const body = bd.querySelector('#seLiveBody');
+    const ft   = bd.querySelector('#seLiveFt');
+    if (!body || !ft) return;
+
+    const hist = _readHist();
+    if (!hist.length) {
+      body.innerHTML = '<div style="text-align:center;color:#94a3b8;padding:28px 10px;font-size:.86rem">لا توجد جلسات لايف مؤرشفة بعد.<br>يُحفظ سجل كل جلسة تلقائياً عند الضغط على «إنهاء الجلسة للجميع».</div>';
+      ft.innerHTML = '';
+      return;
+    }
+
+    body.innerHTML = hist.map(h => {
+      const list = Array.isArray(h.students) ? h.students : [];
+      const joined = list.filter(r => r.state === 'joined').length;
+      const seen   = list.filter(r => r.state === 'seen').length;
+      return (
+        '<div style="background:rgba(2,6,23,.65);border:1px solid #1e293b;border-radius:12px;padding:10px;margin-bottom:8px">' +
+          '<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px">' +
+            '<div style="font-weight:800;color:#e2e8f0;font-size:.84rem">' + (h.label || 'جلسة لايف') + '</div>' +
+            '<div style="font-size:.73rem;color:#94a3b8">' + _fmtDate(h.startedAt) + ' • ' + _fmt(h.startedAt) + '</div>' +
+          '</div>' +
+          '<div style="font-size:.74rem;color:#a7f3d0;margin-bottom:6px">الحضور: ' + joined + ' / ' + list.length + (seen ? (' • اطّلع ولم يدخل: ' + seen) : '') + '</div>' +
+          list.map(r => {
+            const txt = r.state === 'joined'
+              ? ('✅ حضر ' + _fmt(r.joinedAt))
+              : (r.state === 'seen' ? ('👁 اطّلع ولم يدخل') : '⏳ لم يتفاعل');
+            const clr = r.state === 'joined' ? '#6ee7b7' : (r.state === 'seen' ? '#fbbf24' : '#94a3b8');
+            return '<div style="display:flex;justify-content:space-between;font-size:.75rem;padding:3px 0;border-top:1px dashed rgba(51,65,85,.5)">' +
+              '<span style="color:#e2e8f0">' + r.name + '</span>' +
+              '<span style="color:' + clr + ';font-weight:700">' + txt + '</span>' +
+            '</div>';
+          }).join('') +
+        '</div>'
+      );
+    }).join('');
+
+    ft.innerHTML = '<button type="button" class="se-lv-btn is-danger" id="seLvClearHistBtn">🗑️ مسح السجل</button>';
+    ft.querySelector('#seLvClearHistBtn').onclick = () => {
+      _writeHist([]);
+      _renderHistoryView();
+    };
+  }
+
+  setInterval(_ensureHistoryTab, 900);
 })();
 </script>
 </body>
