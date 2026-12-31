@@ -510,12 +510,17 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
   if (!_prevFetch) return;
 
   var RE = /^https:\/\/cdn\.jsdelivr\.net\/gh\/mostafaahmed97\/asbab-al-nuzul-dataset@main\/data\/structured\/json\/(\d{1,3})\.json(?:\?.*)?$/;
+  /* ASBAB-LOCAL-JSON-V66 */
+  var LOCAL_ALL_URL = "./data/asbab_al_nuzul.json";
   var ALL_URL = "https://cdn.jsdelivr.net/gh/mostafaahmed97/asbab-al-nuzul-dataset@main/data/structured/json/all.json";
   var _bySurahPromise = null;
 
   function loadAllAsbab() {
     if (!_bySurahPromise) {
-      _bySurahPromise = _prevFetch(ALL_URL).then(function (res) {
+      _bySurahPromise = _prevFetch(LOCAL_ALL_URL)
+        .then(function (res) { if (res && res.ok) return res; throw new Error("local asbab missing"); })
+        .catch(function () { return _prevFetch(ALL_URL); })
+        .then(function (res) {
         if (!res || !res.ok) throw new Error("asbab all.json HTTP " + (res ? res.status : "err"));
         return res.json();
       }).then(function (arr) {
@@ -15206,6 +15211,12 @@ https://114surah.com`;
                 deleted_entry_keys: Array.from(deletedSet),
                 mutqinan_tiwal_planner_v1: currentPlanner,
                 mutqinan_tiwal_days_v1: localStorage.getItem('mutqinan_tiwal_days_v1') || '',
+                /* TIWAL-SYNC-EXTRA-V66 */
+                mutqinan_tiwal_goal_unit_v1: localStorage.getItem('mutqinan_tiwal_goal_unit_v1') || '',
+                mutqinan_tiwal_goal_value_v1: localStorage.getItem('mutqinan_tiwal_goal_value_v1') || '',
+                mutqinan_verse_errors_v1: localStorage.getItem('mutqinan_verse_errors_v1') || '',
+                mutqinan_verse_error_threshold_v1: localStorage.getItem('mutqinan_verse_error_threshold_v1') || '',
+                mutqinan_error_review_v1: localStorage.getItem('mutqinan_error_review_v1') || '',
                 mutqinan_tiwal_days_mode_v1: localStorage.getItem('mutqinan_tiwal_days_mode_v1') || '',
                 mutqinan_tiwal_order_mode_v1: localStorage.getItem('mutqinan_tiwal_order_mode_v1') || '',
                 rev: revToPush,
@@ -15275,6 +15286,12 @@ https://114surah.com`;
             origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
             /* TIWAL-SYNC-SETTINGS-V66 */
             if (remote.mutqinan_tiwal_days_v1) origSetItem('mutqinan_tiwal_days_v1', String(remote.mutqinan_tiwal_days_v1));
+            /* TIWAL-SYNC-EXTRA-V66-PULL */
+            if (remote.mutqinan_tiwal_goal_unit_v1) origSetItem('mutqinan_tiwal_goal_unit_v1', String(remote.mutqinan_tiwal_goal_unit_v1));
+            if (remote.mutqinan_tiwal_goal_value_v1) origSetItem('mutqinan_tiwal_goal_value_v1', String(remote.mutqinan_tiwal_goal_value_v1));
+            if (remote.mutqinan_verse_errors_v1 && String(remote.mutqinan_verse_errors_v1).length > 2) origSetItem('mutqinan_verse_errors_v1', String(remote.mutqinan_verse_errors_v1));
+            if (remote.mutqinan_verse_error_threshold_v1) origSetItem('mutqinan_verse_error_threshold_v1', String(remote.mutqinan_verse_error_threshold_v1));
+            if (remote.mutqinan_error_review_v1 && String(remote.mutqinan_error_review_v1).length > 2) origSetItem('mutqinan_error_review_v1', String(remote.mutqinan_error_review_v1));
             if (remote.mutqinan_tiwal_days_mode_v1) origSetItem('mutqinan_tiwal_days_mode_v1', String(remote.mutqinan_tiwal_days_mode_v1));
             if (remote.mutqinan_tiwal_order_mode_v1) origSetItem('mutqinan_tiwal_order_mode_v1', String(remote.mutqinan_tiwal_order_mode_v1));
             if (Array.isArray(window.entries)) {
@@ -16392,6 +16409,76 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         const payload = { surahNum, surahName, fromVerse: safeFrom, toVerse: safeTo, at: Date.now() };
         window.__tiwalPendingJump = payload;
         try { localStorage.setItem(TIWAL_JUMP_KEY, JSON.stringify(payload)); } catch (_) {}
+
+        /* TIWAL-AUTOFILL-QUICK-ENTRY-V66 */
+        const fillMainAndQuickEntry = () => {
+            try {
+                // 1) نموذج الإنجاز في الرئيسية
+                if (typeof selectEntryTypePill === 'function') {
+                    selectEntryTypePill('مراجعة');
+                } else {
+                    const typeEl = document.getElementById('entryType');
+                    if (typeEl) typeEl.value = 'مراجعة';
+                }
+                const surahSel = document.getElementById('entrySurah');
+                if (surahSel) {
+                    let matchedVal = null;
+                    for (let i = 0; i < surahSel.options.length; i++) {
+                        const opt = surahSel.options[i];
+                        const txt = (opt.textContent || '').trim();
+                        if (opt.value === surahName || (surahNum && String(opt.value) === String(surahNum)) || txt === surahName || txt.includes(surahName)) {
+                            matchedVal = opt.value;
+                            break;
+                        }
+                    }
+                    if (matchedVal !== null) {
+                        surahSel.value = matchedVal;
+                        surahSel.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+                const fromEl = document.getElementById('entryFrom');
+                const toEl = document.getElementById('entryTo');
+                if (fromEl) {
+                    fromEl.value = String(safeFrom);
+                    fromEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    fromEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (toEl) {
+                    toEl.value = String(safeTo);
+                    toEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    toEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+
+                // 2) شريط التسجيل السريع داخل المصحف
+                const qTypeBtn = document.querySelector('#quickEntryTypePills [data-type="مراجعة"]');
+                if (qTypeBtn) {
+                    qTypeBtn.click();
+                } else {
+                    const qTypeEl = document.getElementById('quickEntryType');
+                    if (qTypeEl) qTypeEl.value = 'مراجعة';
+                }
+                const qFromEl = document.getElementById('quickEntryFrom');
+                const qToEl = document.getElementById('quickEntryTo');
+                if (qFromEl) {
+                    qFromEl.value = String(safeFrom);
+                    qFromEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    qFromEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                if (qToEl) {
+                    qToEl.value = String(safeTo);
+                    qToEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    qToEl.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            } catch (_) {}
+        };
+        fillMainAndQuickEntry();
+        [150, 450, 900].forEach((ms) => {
+            setTimeout(() => {
+                if (window.__tiwalPendingJump && window.__tiwalPendingJump.at === payload.at) {
+                    fillMainAndQuickEntry();
+                }
+            }, ms);
+        });
 
         const addonsModal = document.getElementById('smartAddonsModal');
         if (addonsModal && !addonsModal.classList.contains('hidden') && typeof window.toggleSmartAddonsModal === 'function') {
