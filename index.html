@@ -15213,6 +15213,9 @@ https://114surah.com`;
                 mutqinan_tiwal_days_v1: localStorage.getItem('mutqinan_tiwal_days_v1') || '',
                 /* TIWAL-SYNC-EXTRA-V66 */
                 /* BOOKMARKS-SYNC-V66 */
+                /* USERNAME-SYNC-V66 */
+                quran_username: localStorage.getItem('quran_username') || '',
+                mutanafisun_own_names: localStorage.getItem('mutanafisun_own_names') || '',
                 quran_multi_bookmarks_v66: localStorage.getItem('quran_multi_bookmarks_v66') || '',
                 quran_bookmark_surah: localStorage.getItem('quran_bookmark_surah') || '',
                 quran_bookmark_ayah: localStorage.getItem('quran_bookmark_ayah') || '',
@@ -15293,6 +15296,13 @@ https://114surah.com`;
             if (remote.mutqinan_tiwal_days_v1) origSetItem('mutqinan_tiwal_days_v1', String(remote.mutqinan_tiwal_days_v1));
             /* TIWAL-SYNC-EXTRA-V66-PULL */
             /* BOOKMARKS-SYNC-V66-PULL */
+            /* USERNAME-SYNC-V66-PULL */
+            if (remote.quran_username && String(remote.quran_username).trim()) {
+                origSetItem('quran_username', String(remote.quran_username).trim());
+                const unIn = document.getElementById('userNameInput') || document.getElementById('userName');
+                if (unIn && unIn.value !== String(remote.quran_username).trim()) unIn.value = String(remote.quran_username).trim();
+            }
+            if (remote.mutanafisun_own_names && String(remote.mutanafisun_own_names).length > 2) origSetItem('mutanafisun_own_names', String(remote.mutanafisun_own_names));
             if (remote.quran_multi_bookmarks_v66 && String(remote.quran_multi_bookmarks_v66).length > 2) origSetItem('quran_multi_bookmarks_v66', String(remote.quran_multi_bookmarks_v66));
             if (remote.quran_bookmark_surah) origSetItem('quran_bookmark_surah', String(remote.quran_bookmark_surah));
             if (remote.quran_bookmark_ayah) origSetItem('quran_bookmark_ayah', String(remote.quran_bookmark_ayah));
@@ -41040,6 +41050,59 @@ window.__fmtTaskDateTime = function (ts) {
 
   setInterval(tick, 900);
   scheduleIdle();
+})();
+</script>
+<!-- USERNAME-AUTOPUSH-V66 -->
+<script id="usernameAutoPushV66Script">
+(()=>{
+  if(window.__usernameAutoPushV66v2) return;
+  window.__usernameAutoPushV66 = true;
+  window.__usernameAutoPushV66v2 = true;
+
+  let lastKnownStats = null;
+  let lbTimer = null;
+
+  function wrapLeaderboardFn(){
+    const fn = window.syncUserLeaderboard;
+    if(typeof fn === 'function' && !fn.__wrappedForNameSync){
+      const wrapped = function(stats){
+        if(stats && typeof stats === 'object') lastKnownStats = Object.assign({}, stats);
+        return fn.apply(this, arguments);
+      };
+      wrapped.__wrappedForNameSync = true;
+      window.syncUserLeaderboard = wrapped;
+      return true;
+    }
+    return false;
+  }
+
+  wrapLeaderboardFn();
+  setTimeout(wrapLeaderboardFn, 800);
+  setTimeout(wrapLeaderboardFn, 2500);
+
+  const WATCH = new Set(['quran_username', 'mutanafisun_own_names']);
+  const prevSetItem = localStorage.setItem.bind(localStorage);
+
+  localStorage.setItem = function(k, v){
+    const shouldCheck = WATCH.has(k);
+    const oldVal = shouldCheck ? localStorage.getItem(k) : null;
+    const res = prevSetItem(k, v);
+    if(shouldCheck && String(oldVal || '') !== String(v || '')){
+      if(typeof window.__schedulePrivatePush === 'function'){
+        try { window.__schedulePrivatePush(); } catch(e){}
+      }
+      if(k === 'quran_username'){
+        clearTimeout(lbTimer);
+        lbTimer = setTimeout(() => {
+          wrapLeaderboardFn();
+          if(lastKnownStats && typeof window.syncUserLeaderboard === 'function'){
+            try { window.syncUserLeaderboard(lastKnownStats); } catch(e){}
+          }
+        }, 350);
+      }
+    }
+    return res;
+  };
 })();
 </script>
 </body>
