@@ -1551,6 +1551,181 @@ footer p {
   }
 }
 </style>
+<style id="preserve-view-shield-v66">
+html.restoring-smart-v66 body > *:not(#smartAddonsModal) { visibility: hidden !important; }
+</style>
+<script id="preserve-view-head-v66">
+(function () {
+  try {
+    var raw = sessionStorage.getItem('mutanafisun_view_state_v66');
+    if (!raw) return;
+    var st = JSON.parse(raw);
+    if (st && st.smartOpen && st.ts && (Date.now() - st.ts) < 15000) {
+      document.documentElement.classList.add('restoring-smart-v66');
+      setTimeout(function () { document.documentElement.classList.remove('restoring-smart-v66'); }, 1200);
+    }
+  } catch (_) {}
+})();
+</script>
+<style id="badges-typography-polish-v66">
+#badgesContainer h4.stat-unified-title {
+  font-size: 15px !important;
+  line-height: 1.45 !important;
+}
+#badgesContainer p.stat-unified-number {
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+}
+@media (min-width: 640px) {
+  #badgesContainer h4.stat-unified-title {
+    font-size: 15.5px !important;
+  }
+  #badgesContainer p.stat-unified-number {
+    font-size: 14px !important;
+  }
+}
+</style>
+<style id="cards-typography-polish-v66">
+#khatmahCardsContainer .card-expanded-view {
+  font-size: 12px !important;
+  line-height: 1.7 !important;
+  color: #e2e8f0 !important;
+}
+#khatmahCardsContainer .expand-hint {
+  font-size: 12.5px !important;
+}
+#khatmahCardsContainer .text-\[10px\],
+#khatmahCardsContainer .text-\[11px\] {
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+}
+#khatmahCardsContainer .text-xs {
+  font-size: 13.5px !important;
+  line-height: 1.6 !important;
+}
+@media (min-width: 640px) {
+  #khatmahCardsContainer .card-expanded-view,
+  #khatmahCardsContainer .text-xs {
+    font-size: 14px !important;
+  }
+}
+</style>
+<style id="leaderboard-typography-polish-v66">
+#leaderboardModal p {
+  font-family: 'Cairo', sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+}
+#top10LeaderboardList .text-\[10px\],
+#top10LeaderboardList .text-\[11px\] {
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+}
+#top10LeaderboardList .text-xs {
+  font-size: 13.5px !important;
+  line-height: 1.55 !important;
+}
+#top10LeaderboardList .font-bold,
+#top10LeaderboardList .font-extrabold,
+#top10LeaderboardList .font-black {
+  font-size: 14.5px !important;
+}
+#exportLeaderboardCardTemplate .text-\[10px\],
+#exportLeaderboardCardTemplate .text-\[11px\] {
+  font-size: 12.5px !important;
+  line-height: 1.45 !important;
+}
+</style>
+<style id="leaderboard-mobile-polish-v66">
+/* رأس لوحة الشرف + زر الإغلاق العلوي (تغيير لون فقط بدون حركة أو لمعة) */
+#leaderboardModal .border-b.border-slate-800 {
+  align-items: flex-start !important;
+  gap: 10px !important;
+  text-align: right !important;
+}
+#leaderboardModal .border-b.border-slate-800 > div {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  align-items: flex-start !important;
+  text-align: right !important;
+}
+#leaderboardModal .border-b.border-slate-800 > div > span:first-child {
+  flex-shrink: 0 !important;
+  margin-top: 2px !important;
+}
+#leaderboardModal .border-b.border-slate-800 > button {
+  flex-shrink: 0 !important;
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(239, 68, 68, 0.16) !important;
+  border: 1px solid rgba(239, 68, 68, 0.45) !important;
+  color: #fca5a5 !important;
+  font-size: 15px !important;
+  font-weight: 800 !important;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+#leaderboardModal .border-b.border-slate-800 > button:hover {
+  background: #ef4444 !important;
+  border-color: #f87171 !important;
+  color: #ffffff !important;
+  transform: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+  animation: none !important;
+}
+#leaderboardModal .border-b.border-slate-800 > button::before,
+#leaderboardModal .border-b.border-slate-800 > button::after,
+#leaderboardModal .border-b.border-slate-800 > button:hover::before,
+#leaderboardModal .border-b.border-slate-800 > button:hover::after {
+  content: none !important;
+  display: none !important;
+  animation: none !important;
+  opacity: 0 !important;
+}
+
+/* تنسيق خاص بالجوال */
+@media (max-width: 640px) {
+  #leaderboardModal {
+    padding: 10px !important;
+  }
+  #leaderboardModal > div {
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+  #leaderboardModal .border-b.border-slate-800 h3 {
+    font-size: 18px !important;
+    line-height: 1.35 !important;
+    text-align: right !important;
+  }
+  #leaderboardModal .border-b.border-slate-800 p {
+    font-size: 12.5px !important;
+    line-height: 1.55 !important;
+    text-align: right !important;
+  }
+  #top10LeaderboardList > div {
+    text-align: right !important;
+  }
+  #top10LeaderboardList .flex-wrap {
+    justify-content: flex-start !important;
+    gap: 4px 5px !important;
+  }
+  #top10LeaderboardList .flex-wrap span {
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
+  }
+  #top10LeaderboardList span {
+    white-space: nowrap !important;
+  }
+}
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
@@ -4501,9 +4676,17 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
                 <h2 class="text-lg font-bold text-emerald-300 flex items-center gap-2">
                     <span>مُتَنَافِسُونَ الآن في التطبيق</span>
                 </h2>
-                <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-slate-200" style="line-height:1.8;"><span style="font-family:'KFGQPC Uthman Taha Naskh',Amiri,Cairo,serif;font-size:19px;font-weight:400;color:#fde68a;">﴿وَفِي ذَلِكَ فَلْيَتَنَافَسِ الْمُتَنَافِسُونَ﴾</span><span style="color:#64748b;">—</span><span style="font-family:Cairo,sans-serif;font-size:14px;font-weight:600;color:#e2e8f0;">سباق إيماني مبارك في ختم القرآن الكريم</span></p>
             </div>
         </div>
+    </div>
+
+    <!-- HERO-VERSE-CENTERED-V66 -->
+    <div class="w-full text-center px-2 mt-1 mb-1">
+        <p class="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-slate-200 text-center" style="line-height:1.8;">
+            <span class="block sm:inline text-center w-full sm:w-auto" style="font-family:'KFGQPC Uthman Taha Naskh',Amiri,Cairo,serif;font-size:19px;font-weight:400;color:#fde68a;">﴿وَفِي ذَلِكَ فَلْيَتَنَافَسِ الْمُتَنَافِسُونَ﴾</span>
+            <span class="hidden sm:inline" style="color:#64748b;">—</span>
+            <span class="block sm:inline text-center w-full sm:w-auto" style="font-family:Cairo,sans-serif;font-size:14px;font-weight:600;color:#e2e8f0;">سباق إيماني مبارك في ختم القرآن الكريم</span>
+        </p>
     </div>
 
     <button type="button" id="openOpinionsModalBtn" onclick="window.openOpinionsModal && window.openOpinionsModal()" class="opinion-gold-sheen relative mx-auto inline-flex shrink-0 items-center gap-2.5 overflow-hidden rounded-xl border border-amber-300/40 bg-slate-950/95 px-5 py-3 text-sm md:text-base font-extrabold text-amber-300 shadow-lg transition hover:border-amber-300/75 hover:bg-slate-900"><span class="h-2.5 w-2.5 rounded-full bg-amber-300"></span><span>آراء الْمُتَنَافِسِينَ</span></button>
@@ -9098,9 +9281,9 @@ function getActiveEntriesList() {
     <p class="font-semibold text-slate-200 text-right">
         📊 مقارنة تفصيلية لسورة ${surahName} ( <bdi>${sObj.total} آية</bdi> ):
     </p>
-    <p class="text-right">• الحفظ المسجل: <strong class="text-indigo-400"><bdi>${formatLargeNumber(stats.hifzVerses)} آية</bdi></strong> ( ${isHifzComplete ? 'مكتمل ✅' : 'غير مكتمل'} ) — <bdi>${formatLargeNumber(hifzRepeats)} ${repeatLabel(hifzRepeats)}</bdi> ( <bdi>${formatLargeNumber(stats.hifzCount)} ${recordLabel(stats.hifzCount)}</bdi> ).</p>
-    <p class="text-right">• المراجعة المسجلة: <strong class="text-emerald-400"><bdi>${formatLargeNumber(stats.reviewVerses)} آية</bdi></strong> ( ${isReviewComplete ? 'مكتمل ✅' : 'غير مكتمل'} ) — <bdi>${formatLargeNumber(reviewRepeats)} ${repeatLabel(reviewRepeats)}</bdi> ( <bdi>${formatLargeNumber(stats.reviewCount)} ${recordLabel(stats.reviewCount)}</bdi> ).</p>
-    <p class="text-right">• إجمالي الآيات المحتسبة للبطاقة: <strong><bdi>${formatLargeNumber(completedVerses)} آية</bdi></strong> ( <bdi>${formattedSurahPct}% من ${formatLargeNumber(6236)} آية</bdi> ).</p>
+    <!-- KHATMAH-CARD-COLORS-SPACING-V66 --><p class="text-right">• الحفظ المسجل: <strong class="text-indigo-400"><bdi>${formatLargeNumber(stats.hifzVerses)} آية</bdi></strong> <span class="text-slate-400">(</span>${isHifzComplete ? '<span class="text-emerald-300 font-semibold">مكتمل ✅</span>' : '<span class="text-rose-300 font-semibold">غير مكتمل</span>'}<span class="text-slate-400">)</span> <strong class="text-amber-400"><bdi>${formatLargeNumber(hifzRepeats)} ${repeatLabel(hifzRepeats)}</bdi></strong> <span class="inline-block whitespace-nowrap"><span class="text-slate-400">(</span><strong class="text-sky-400"><bdi>${formatLargeNumber(stats.hifzCount)} ${recordLabel(stats.hifzCount)}</bdi></strong><span class="text-slate-400">)</span>.</span></p>
+    <p class="text-right">• المراجعة المسجلة: <strong class="text-emerald-400"><bdi>${formatLargeNumber(stats.reviewVerses)} آية</bdi></strong> <span class="text-slate-400">(</span>${isReviewComplete ? '<span class="text-emerald-300 font-semibold">مكتمل ✅</span>' : '<span class="text-rose-300 font-semibold">غير مكتمل</span>'}<span class="text-slate-400">)</span> <strong class="text-amber-400"><bdi>${formatLargeNumber(reviewRepeats)} ${repeatLabel(reviewRepeats)}</bdi></strong> <span class="inline-block whitespace-nowrap"><span class="text-slate-400">(</span><strong class="text-sky-400"><bdi>${formatLargeNumber(stats.reviewCount)} ${recordLabel(stats.reviewCount)}</bdi></strong><span class="text-slate-400">)</span>.</span></p>
+    <p class="text-right">• إجمالي الآيات المحتسبة للبطاقة: <strong class="text-amber-300"><bdi>${formatLargeNumber(completedVerses)} آية</bdi></strong> <span class="inline-block whitespace-nowrap"><span class="text-slate-400">(</span><strong class="text-fuchsia-300"><bdi>${formattedSurahPct}%</bdi></strong> من <strong class="text-cyan-300"><bdi>${formatLargeNumber(6236)} آية</bdi></strong><span class="text-slate-400">)</span>.</span></p>
     ${isKhatmExceeded ? `<div class="bg-amber-950/40 p-3 rounded-xl border border-amber-400/40 text-amber-300 font-bold text-right">👑 شكر وتقدير: لقد أتممت بفضل الله ما يغطي ختم القرآن كاملاً في هذه السورة المباركة. استمر في مضاعفة الأجر!</div>` : `<div class="bg-emerald-950/40 p-3 rounded-xl border border-emerald-500/30 text-emerald-300 font-bold text-right">💪 واصل التميز! أنت تقترب بخطى ثابتة من ختم ما يعادل القرآن كاملاً. نسأل الله أن يتقبل عملك.</div>`}
     <div class="text-center pt-1">
         <span class="expand-hint text-[11px] font-bold ${isKhatmExceeded ? 'text-amber-400' : 'text-emerald-400'} hover:underline">▲ إخفاء التفاصيل</span>
@@ -11517,7 +11700,7 @@ function renderTable() {
                 <td class="p-4 text-center whitespace-nowrap" dir="ltr">${toLatnNum(item.date)}</td>
                 <td class="p-4 text-center"><span class="inline-flex items-center justify-center gap-1 whitespace-nowrap px-2.5 py-1 rounded-lg text-xs font-semibold border bg-emerald-950 text-emerald-300 border-emerald-800">${cleanSalatLabel} <span class="text-emerald-400">ﷺ</span></span></td>
                 <td class="p-4 text-center font-bold text-white whitespace-nowrap" colspan="5">
-                    ${cleanSalatLabel} <span class="text-emerald-400">ﷺ</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="text-emerald-400 font-extrabold" dir="ltr">${fmtLatn(item.count)}</span> مرة
+                    ${cleanSalatLabel} <span class="text-emerald-400">ﷺ</span><span class="text-emerald-400 font-extrabold" dir="ltr">${fmtLatn(item.count)}</span> مرة
                 </td>
                 <td class="p-4 text-center whitespace-nowrap align-middle">
                     <div class="inline-flex items-center justify-center gap-2 flex-wrap">
@@ -14111,7 +14294,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         points: pureQuranPoints
                     };
                 })
-                .filter(p => p.points > 0);
+                .filter(p => p.points > 0 && !/^متنافس(?:\s+\d+)?$/.test(String(p.name || '').trim()) && String(p.name || '').trim().length >= 2); /* LB-HIDE-UNNAMED-V66 */
 
             const mergedMap = new Map();
             for (const p of players) {
@@ -14639,7 +14822,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                             ${isMe ? '<span class="you-badge-fix" style="display:inline-flex; align-items:center; justify-content:center; font-size:10px; font-weight:800; background:rgba(245, 158, 11, 0.16); border:1px solid rgba(245, 158, 11, 0.45); color:#fbbf24; padding:3px 9px; border-radius:9999px; line-height:1;"><span style="position:relative; top:-1px;">أنت</span></span>' : ''}
                                         </div>
                                         <div style="font-size:11px; color:#94a3b8; margin-top:3px;">
-                                            ✨ ${fmt(p.verses)} آية ${p.readingVerses > 0 ? `&nbsp;•&nbsp; 📘 ${fmt(p.readingVerses)} قراءة` : ''} &nbsp;•&nbsp; 📖 ${fmt(p.reviewSurahs)} سورة &nbsp;•&nbsp; 🏆 ${fmt(p.khatmat)} ختمة
+                                            ✨ ${fmt(p.verses)} آية ${p.readingVerses > 0 ? `• 📘 ${fmt(p.readingVerses)} قراءة` : ''} • 📖 ${fmt(p.reviewSurahs)} سورة • 🏆 ${fmt(p.khatmat)} ختمة
                                         </div>
                                     </div>
                                 </div>
@@ -15386,7 +15569,7 @@ https://114surah.com`;
                 <span style="font-size: 28px;">🏆</span>
                 <div>
                     <div style="font-size: 18px; font-weight: 900; color: #fbbf24; white-space: nowrap;">لوحة شرف المُتَنَافِسِينَ</div>
-                    <div style="font-size: 12px; color: #94a3b8;">«وَفِي ذَلِكَ فَلْيَتَنَافَسِ الْمُتَنَافِسُونَ»</div>
+                    <div style="font-size: 13.5px; color: #e2e8f0; margin-top: 2px;">«وَفِي ذَلِكَ فَلْيَتَنَافَسِ الْمُتَنَافِسُونَ»</div>
                 </div>
             </div>
             <div id="tplLbUserRankBadge" class="badge-fix" style="display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; flex-shrink: 0; background: linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(245, 158, 11, 0.18)); border: 1px solid rgba(245, 158, 11, 0.55); color: #fbbf24; box-shadow: 0 0 12px rgba(245, 158, 11, 0.25); padding: 8px 16px; border-radius: 9999px; font-size: 12px; font-weight: 900; line-height: 1;">
@@ -24454,7 +24637,7 @@ if (typeof clearGiftAndReload === "undefined") {
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (refreshing) return;
-      refreshing = true;
+      refreshing = true; try { if (typeof window.__saveViewStateForReload === 'function') window.__saveViewStateForReload(); } catch (_) {}
       window.location.reload();
     });
 
@@ -38751,6 +38934,82 @@ window.__fmtTaskDateTime = function (ts) {
     setupAll();
   }
   setTimeout(function () { hookBeep(); hookToggleLive(); }, 600);
+})();
+</script>
+<script id="preserve-view-on-reload-v66">
+(function () {
+  if (window.__preserveViewOnReloadV66) return;
+  window.__preserveViewOnReloadV66 = true;
+  var KEY = 'mutanafisun_view_state_v66';
+
+  function saveState() {
+    try {
+      var smartModal = document.getElementById('smartAddonsModal');
+      var smartBody = document.getElementById('smartAddonsScrollBody');
+      var smartOpen = !!(smartModal && !smartModal.classList.contains('hidden'));
+      var state = {
+        ts: Date.now(),
+        scrollY: window.scrollY || document.documentElement.scrollTop || 0,
+        smartOpen: smartOpen,
+        smartScroll: (smartOpen && smartBody) ? (smartBody.scrollTop || 0) : 0
+      };
+      sessionStorage.setItem(KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  window.__saveViewStateForReload = saveState;
+  window.addEventListener('beforeunload', saveState);
+  window.addEventListener('pagehide', saveState);
+
+  function restoreState() {
+    var raw = null;
+    try {
+      raw = sessionStorage.getItem(KEY);
+      sessionStorage.removeItem(KEY);
+    } catch (_) {}
+    if (!raw) return;
+
+    var st = null;
+    try { st = JSON.parse(raw); } catch (_) {}
+    if (!st || !st.ts || (Date.now() - st.ts) > 15000) return;
+
+    var applyScroll = function () {
+      try {
+        if (st.smartOpen) {
+          var smartBody = document.getElementById('smartAddonsScrollBody');
+          if (smartBody && typeof st.smartScroll === 'number') {
+            smartBody.scrollTop = st.smartScroll;
+          }
+        } else if (typeof st.scrollY === 'number' && st.scrollY > 0) {
+          window.scrollTo(0, st.scrollY);
+        }
+      } catch (_) {}
+    };
+
+    if (st.smartOpen) {
+      try {
+        var smartModal = document.getElementById('smartAddonsModal');
+        if (smartModal && smartModal.classList.contains('hidden') && typeof window.toggleSmartAddonsModal === 'function') {
+          window.toggleSmartAddonsModal();
+        }
+      } catch (_) {}
+      applyScroll();
+      document.documentElement.classList.remove('restoring-smart-v66');
+      setTimeout(applyScroll, 120);
+      setTimeout(applyScroll, 350);
+    } else if (st.scrollY > 0) {
+      applyScroll();
+      document.documentElement.classList.remove('restoring-smart-v66');
+      setTimeout(applyScroll, 120);
+      setTimeout(applyScroll, 350);
+    }
+  }
+
+  if (document.readyState !== 'loading') {
+    restoreState();
+  } else {
+    document.addEventListener('DOMContentLoaded', restoreState, { once: true });
+  }
 })();
 </script>
 </body>
