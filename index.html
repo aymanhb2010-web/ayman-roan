@@ -15301,6 +15301,13 @@ https://114surah.com`;
             /* BOOKMARKS-SYNC-V66-PULL */
             /* USERNAME-SYNC-V66-PULL */
             /* MUTAFALLIT-SYNC-V66-PULL */
+            /* LIVE-SYNC-RENDER-V66 */
+            setTimeout(() => {
+                try { if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection(); } catch(_){}
+                try { if (typeof window.__renderTiwalReviewGrid === 'function') window.__renderTiwalReviewGrid(); } catch(_){}
+                try { if (typeof window.__renderTiwalGoalProgressOnly === 'function') window.__renderTiwalGoalProgressOnly(); } catch(_){}
+                try { if (typeof window.refreshMultiBookmarksUI === 'function') window.refreshMultiBookmarksUI(); } catch(_){}
+            }, 80);
             if (remote.mutanafisun_mutafallit_days) origSetItem('mutanafisun_mutafallit_days', String(remote.mutanafisun_mutafallit_days));
             if (remote.mutqinan_tiwal_planner_v1 && String(remote.mutqinan_tiwal_planner_v1).length > 2) origSetItem('mutqinan_tiwal_planner_v1', String(remote.mutqinan_tiwal_planner_v1));
             if (remote.quran_username && String(remote.quran_username).trim()) {
@@ -16561,7 +16568,8 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         return total;
     }
 
-    function renderTiwalGoalProgressOnly() {
+    window.__renderTiwalGoalProgressOnly = renderTiwalGoalProgressOnly;
+function renderTiwalGoalProgressOnly() {
         const goalBox = document.getElementById('tiwalGoalProgressBar');
         if (!goalBox) return;
 
@@ -17264,7 +17272,8 @@ window.setTiwalStabilityFilter = window.setTiwalStabilityFilter || function (key
         );
     };
 
-    function renderTiwalReviewGrid() {
+    window.__renderTiwalReviewGrid = renderTiwalReviewGrid;
+function renderTiwalReviewGrid() {
         if (isTiwalGoalSelectInteracting) {
             pendingTiwalRender = true;
             return;
@@ -20012,7 +20021,8 @@ window.hifzChartRange = window.hifzChartRange || 'all';
         }
     }
 
-    function renderVerseErrorsSection() {
+    window.__renderVerseErrorsSection = renderVerseErrorsSection;
+function renderVerseErrorsSection() {
         const thr = getThreshold();
         const thrInp = document.getElementById('verseErrorThresholdInput');
         if (thrInp && document.activeElement !== thrInp) thrInp.value = String(thr);
