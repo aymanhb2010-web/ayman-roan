@@ -41354,7 +41354,7 @@ window.__fmtTaskDateTime = function (ts) {
   function buildRoomUrl(customUrl, sessionId){
     const cu = (customUrl || '').trim();
     if(cu && /^https?:\/\//i.test(cu)) return cu;
-    const slug = 'mutanafisun-live-' + String(sessionId).replace(/[^a-zA-Z0-9]/g,'').slice(-10);
+    const _sheikhDir = (location.pathname.split('/').filter(Boolean)[0] || 'live').replace(/[^a-zA-Z0-9-]/g,'').slice(0,24); const slug = '114surah-' + _sheikhDir + '-' + String(sessionId).replace(/[^a-zA-Z0-9]/g,'').slice(-6);
     return 'https://meet.ffmuc.net/' + slug + '#config.prejoinPageEnabled=false&config.startWithVideoMuted=true';
   }
 
@@ -41467,7 +41467,7 @@ window.__fmtTaskDateTime = function (ts) {
 
     const sessionId = 'lv_' + Date.now();
     const roomUrl = buildRoomUrl(customUrl, sessionId);
-    const label = mode === 'group' ? 'حلقة تلقين جماعية' : 'تسميع فردي بالدور';
+    const _rawSheikh = (localStorage.getItem('quran_username') || '').trim().replace(/^الشيخ\s+/, ''); const _mahdharaTag = _rawSheikh ? ('محضرة الشيخ ' + _rawSheikh + ' • 114 سورة') : '114 سورة'; const label = (mode === 'group' ? 'حلقة تلقين جماعية' : 'تسميع فردي بالدور') + ' • ' + _mahdharaTag;
     const invite = {
       id: sessionId,
       type: TASK_TYPE,
