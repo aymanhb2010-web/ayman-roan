@@ -1713,6 +1713,31 @@ html.restoring-smart-v66 body > *:not(#smartAddonsModal) { visibility: hidden !i
   }
 }
 </style>
+<!-- PLANNER-SELFHEAL-V66 -->
+<script id="plannerSelfHealV66">
+(()=>{
+  try {
+    const raw = localStorage.getItem('mutqinan_tiwal_planner_v1');
+    if (raw && raw.length > 50000) {
+      const obj = JSON.parse(raw);
+      if (obj && typeof obj === 'object') {
+        const clean = {};
+        let removed = 0;
+        for (const [k, v] of Object.entries(obj)) {
+          if (/^\d+$/.test(k)) { removed++; continue; }
+          clean[k] = v;
+        }
+        if (removed > 0) {
+          ['mushaf_ayahs_cache_v1','mutashabiha_ext_cache_v2','quran_surah_reciters_cache_v1'].forEach(ck => {
+            try { localStorage.removeItem(ck); } catch(_){}
+          });
+          localStorage.setItem('mutqinan_tiwal_planner_v1', JSON.stringify(clean));
+        }
+      }
+    }
+  } catch (_) {}
+})();
+</script>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
