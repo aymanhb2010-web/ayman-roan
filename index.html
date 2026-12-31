@@ -15214,6 +15214,9 @@ https://114surah.com`;
                 /* TIWAL-SYNC-EXTRA-V66 */
                 /* BOOKMARKS-SYNC-V66 */
                 /* USERNAME-SYNC-V66 */
+                /* MUTAFALLIT-SYNC-V66 */
+                mutanafisun_mutafallit_days: localStorage.getItem('mutanafisun_mutafallit_days') || '',
+                mutqinan_tiwal_planner_v1: localStorage.getItem('mutqinan_tiwal_planner_v1') || '',
                 quran_username: localStorage.getItem('quran_username') || '',
                 mutanafisun_own_names: localStorage.getItem('mutanafisun_own_names') || '',
                 quran_multi_bookmarks_v66: localStorage.getItem('quran_multi_bookmarks_v66') || '',
@@ -15297,6 +15300,9 @@ https://114surah.com`;
             /* TIWAL-SYNC-EXTRA-V66-PULL */
             /* BOOKMARKS-SYNC-V66-PULL */
             /* USERNAME-SYNC-V66-PULL */
+            /* MUTAFALLIT-SYNC-V66-PULL */
+            if (remote.mutanafisun_mutafallit_days) origSetItem('mutanafisun_mutafallit_days', String(remote.mutanafisun_mutafallit_days));
+            if (remote.mutqinan_tiwal_planner_v1 && String(remote.mutqinan_tiwal_planner_v1).length > 2) origSetItem('mutqinan_tiwal_planner_v1', String(remote.mutqinan_tiwal_planner_v1));
             if (remote.quran_username && String(remote.quran_username).trim()) {
                 origSetItem('quran_username', String(remote.quran_username).trim());
                 const unIn = document.getElementById('userNameInput') || document.getElementById('userName');
@@ -41080,7 +41086,7 @@ window.__fmtTaskDateTime = function (ts) {
   setTimeout(wrapLeaderboardFn, 800);
   setTimeout(wrapLeaderboardFn, 2500);
 
-  const WATCH = new Set(['quran_username', 'mutanafisun_own_names']);
+  const WATCH = new Set(['quran_username', 'mutanafisun_own_names', 'mutanafisun_mutafallit_days', 'mutqinan_tiwal_planner_v1', 'mutqinan_verse_errors_v1', 'mutqinan_verse_error_threshold_v1', 'mutqinan_error_review_v1']);
   const prevSetItem = localStorage.setItem.bind(localStorage);
 
   localStorage.setItem = function(k, v){
