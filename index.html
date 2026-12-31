@@ -15214,7 +15214,7 @@ https://114surah.com`;
                     if (snap.exists()) {
                         const rem = snap.val();
                         /* SYNC-UNDELETE-LOCAL-V64 */ const _freshLocalKeys = new Set(currentEntries.flatMap(privateEntryKeys)); const _filteredRemDel = (Array.isArray(rem.deleted_entry_keys) ? rem.deleted_entry_keys : []).filter(k => !_freshLocalKeys.has(String(k))); currentEntries = mergePrivateEntries(currentEntries, rem.quran_entries, _filteredRemDel);
-                        currentPlanner = mergePrivatePlanner(currentPlanner, rem.mutqinan_tiwal_planner_v1);
+                        currentPlanner = mergePrivatePlanner(cleanTiwalObj(currentPlanner), cleanTiwalObj(rem.mutqinan_tiwal_planner_v1));
                         _filteredRemDel.forEach(k => deletedSet.add(String(k)));
                         clearEntriesFromDeleted(currentEntries, deletedSet);
                         isApplyingPrivateRemote = true;
@@ -15234,7 +15234,7 @@ https://114surah.com`;
             await set(stateRef, {
                 quran_entries: currentEntries,
                 deleted_entry_keys: Array.from(deletedSet),
-                mutqinan_tiwal_planner_v1: currentPlanner,
+                mutqinan_tiwal_planner_v1: cleanTiwalObj(currentPlanner),
                 mutqinan_tiwal_days_v1: localStorage.getItem('mutqinan_tiwal_days_v1') || '',
                 /* TIWAL-SYNC-EXTRA-V66 */
                 /* BOOKMARKS-SYNC-V66 */
@@ -15297,6 +15297,20 @@ https://114surah.com`;
     }
     window.__schedulePrivatePush = schedulePrivatePush;
 
+    /* PLANNER-SANITIZE-V66 */
+    function cleanTiwalObj(raw) {
+        let obj = raw;
+        if (typeof obj === 'string') {
+            try { obj = JSON.parse(obj); } catch (_) { return {}; }
+        }
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return {};
+        const out = {};
+        for (const k of Object.keys(obj)) {
+            if (/^\d+$/.test(k)) continue;
+            out[k] = obj[k];
+        }
+        return out;
+    }
     function applyPrivateRemoteState(remote, autoPushExtra = true) {
         if (!remote || typeof remote !== 'object') return null;
         const incomingRev = Number(remote.rev || remote.updatedAt || 0);
@@ -15314,7 +15328,7 @@ https://114surah.com`;
             });
             const mergedPlanner = mergePrivatePlanner(
                 safeJsonParse(localStorage.getItem('mutqinan_tiwal_planner_v1'), {}),
-                remote.mutqinan_tiwal_planner_v1
+                cleanTiwalObj(remote.mutqinan_tiwal_planner_v1)
             );
             remoteRev = Math.max(remoteRev, incomingRev);
             origSetItem('quran_entries', JSON.stringify(mergedEntries));
@@ -15333,7 +15347,7 @@ https://114surah.com`;
                 try { if (typeof window.refreshMultiBookmarksUI === 'function') window.refreshMultiBookmarksUI(); } catch(_){}
             }, 80);
             try { if (remote.mutanafisun_mutafallit_days) origSetItem('mutanafisun_mutafallit_days', String(remote.mutanafisun_mutafallit_days)); } catch (_) {}
-            /* quota guard: mutqinan_tiwal_planner_v1 is merged cleanly above */
+            /* quota guard: mutqinan_tiwal_planner_v1 is sanitized & merged cleanly above */
             if (remote.quran_username && String(remote.quran_username).trim()) {
                 origSetItem('quran_username', String(remote.quran_username).trim());
                 const unIn = document.getElementById('userNameInput') || document.getElementById('userName');
