@@ -24736,11 +24736,20 @@ if (typeof clearGiftAndReload === "undefined") {
 
 <script>
   if ('serviceWorker' in navigator) {
+    /* SW-RELOAD-LOOP-GUARD-V66 */
     let refreshing = false;
+    const hadSwController = !!navigator.serviceWorker.controller;
+    const isLocalHostEarly = ['127.0.0.1', 'localhost'].includes(location.hostname);
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) return;
-      refreshing = true; try { if (typeof window.__saveViewStateForReload === 'function') window.__saveViewStateForReload(); } catch (_) {}
+      if (refreshing || isLocalHostEarly || !hadSwController) return;
+      try {
+        const lastAt = Number(sessionStorage.getItem('mutanafisun_sw_reloaded_at') || 0);
+        if (Date.now() - lastAt < 15000) return;
+        sessionStorage.setItem('mutanafisun_sw_reloaded_at', String(Date.now()));
+      } catch (_) {}
+      refreshing = true;
+      try { if (typeof window.__saveViewStateForReload === 'function') window.__saveViewStateForReload(); } catch (_) {}
       window.location.reload();
     });
 
