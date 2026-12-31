@@ -39928,26 +39928,37 @@ window.__fmtTaskDateTime = function (ts) {
   /* Full review/jump modal */
   #seBmBd{position:fixed;inset:0;z-index:2147483000;background:rgba(2,6,23,.76);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:14px;direction:rtl}
   #seBmBd.is-open{display:flex}
-  #seBmCard{width:100%;max-width:500px;background:#0f172a;border:1px solid rgba(148,163,184,.25);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden;color:#f8fafc;font-family:inherit}
-  .se-bm-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(148,163,184,.16);background:rgba(15,23,42,.95)}
+  #seBmCard{width:100%;max-width:540px;max-height:86vh;display:flex;flex-direction:column;background:#0f172a;border:1px solid rgba(148,163,184,.25);border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden;color:#f8fafc;font-family:inherit}
+  .se-bm-head{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(148,163,184,.16);background:rgba(15,23,42,.95)}
   .se-bm-title{font-weight:800;font-size:1.05rem;display:flex;align-items:center;gap:8px}
   .se-bm-sub{font-size:.76rem;color:#94a3b8;margin-top:2px}
   .se-bm-close{width:34px;height:34px;border-radius:10px;border:1px solid rgba(148,163,184,.25);background:rgba(30,41,59,.8);color:#e2e8f0;font-size:1.25rem;line-height:1;cursor:pointer}
   .se-bm-close:hover{background:#334155}
-  .se-bm-list{padding:14px 16px;display:flex;flex-direction:column;gap:10px;max-height:66vh;overflow-y:auto}
-  .se-bm-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px;border-radius:14px;border:1px solid rgba(148,163,184,.18);background:rgba(30,41,59,.62)}
-  .se-bm-item-main{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
-  .se-bm-dot{width:13px;height:13px;border-radius:999px;flex-shrink:0;box-shadow:0 0 0 4px rgba(255,255,255,.06)}
-  .se-bm-name{font-weight:800;font-size:.9rem;color:#f1f5f9}
-  .se-bm-loc{font-size:.78rem;color:#94a3b8;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .se-bm-loc.is-set{color:#e2e8f0;font-weight:600}
+
+  /* Filter bar with live counts */
+  .se-bm-filters{flex-shrink:0;display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;background:rgba(15,23,42,.72);border-bottom:1px solid rgba(148,163,184,.14)}
+  .se-bm-ftab{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.25);background:#1e293b;color:#cbd5e1;font-size:.76rem;font-weight:700;cursor:pointer;transition:all .14s ease;white-space:nowrap}
+  .se-bm-ftab:hover{filter:brightness(1.12)}
+  .se-bm-ftab.is-active{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.55);color:#f8fafc}
+  .se-bm-ftab .dot{width:8px;height:8px;border-radius:999px;flex-shrink:0}
+  .se-bm-ftab .cnt{font-size:.71rem;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.1);color:#f1f5f9}
+
+  .se-bm-list{flex:1 1 auto;min-height:0;padding:12px 16px 14px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#475569 transparent}
+  .se-bm-group{flex-shrink:0;border-radius:14px;border:1px solid rgba(148,163,184,.16);background:rgba(30,41,59,.45);overflow:hidden}
+  .se-bm-group-hd{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:rgba(15,23,42,.55);border-bottom:1px solid rgba(148,163,184,.12)}
+  .se-bm-group-title{display:flex;align-items:center;gap:8px;font-weight:800;font-size:.88rem;color:#f1f5f9}
+  .se-bm-group-cnt{font-size:.72rem;font-weight:700;color:#94a3b8;background:rgba(148,163,184,.12);padding:2px 8px;border-radius:999px}
+  .se-bm-dot{width:11px;height:11px;border-radius:999px;flex-shrink:0}
+  .se-bm-empty{padding:11px 12px;font-size:.79rem;color:#64748b}
+  .se-bm-row{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;min-height:46px;border-bottom:1px solid rgba(148,163,184,.08)}
+  .se-bm-row:last-child{border-bottom:none}
+  .se-bm-loc{font-size:.84rem;line-height:1.45;color:#e2e8f0;font-weight:600;min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .se-bm-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
-  .se-bm-btn{border:1px solid rgba(148,163,184,.28);background:#1e293b;color:#f1f5f9;border-radius:10px;padding:6px 10px;font-size:.76rem;font-weight:700;cursor:pointer;white-space:nowrap}
+  .se-bm-btn{border:1px solid rgba(148,163,184,.28);background:#1e293b;color:#f1f5f9;border-radius:9px;padding:5px 9px;font-size:.75rem;font-weight:700;cursor:pointer;white-space:nowrap}
   .se-bm-btn:hover{filter:brightness(1.12)}
   .se-bm-btn.is-go{border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.18);color:#6ee7b7}
-  .se-bm-btn.is-del{padding:6px 8px;color:#fca5a5;border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.1)}
-  .se-bm-btn:disabled{opacity:.4;cursor:not-allowed}
-  .se-bm-foot{padding:10px 18px 13px;font-size:.73rem;color:#64748b;text-align:center;border-top:1px solid rgba(148,163,184,.12)}
+  .se-bm-btn.is-del{padding:5px 8px;color:#fca5a5;border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.1)}
+  .se-bm-foot{flex-shrink:0;padding:10px 18px 13px;font-size:.73rem;color:#64748b;text-align:center;border-top:1px solid rgba(148,163,184,.12)}
 
   /* Inline floating popover next to the clicked verse */
   #seBmPop{position:fixed;z-index:2147483100;display:none;flex-direction:column;gap:8px;padding:10px 11px;border-radius:16px;background:#0f172a;border:1px solid rgba(148,163,184,.32);box-shadow:0 16px 40px rgba(0,0,0,.6);direction:rtl;max-width:92vw}
@@ -39966,9 +39977,9 @@ window.__fmtTaskDateTime = function (ts) {
 </style>
 <script id="multiBookmarksV66Script">
 (()=>{
-  if(window.__multiBookmarksV66v3) return;
+  if(window.__multiBookmarksV66v5) return;
   window.__multiBookmarksV66 = true;
-  window.__multiBookmarksV66v3 = true;
+  window.__multiBookmarksV66v5 = true;
 
   const KEY = 'quran_multi_bookmarks_v66';
   const SLOTS = [
@@ -39980,29 +39991,58 @@ window.__fmtTaskDateTime = function (ts) {
 
   let lastClickedEl = null;
   let toastTimer = null;
+  let activeFilter = 'all';
+
+  function normalizeData(raw){
+    const out = {};
+    SLOTS.forEach(slot => {
+      const val = raw ? raw[slot.id] : null;
+      if(Array.isArray(val)){
+        out[slot.id] = val.filter(x => x && x.surah).map(x => ({
+          surah: String(x.surah),
+          ayah: Number(x.ayah) > 0 ? Number(x.ayah) : 1,
+          surahName: x.surahName || getSurahName(x.surah),
+          ts: Number(x.ts) || Date.now()
+        }));
+      } else if(val && typeof val === 'object' && val.surah){
+        out[slot.id] = [{
+          surah: String(val.surah),
+          ayah: Number(val.ayah) > 0 ? Number(val.ayah) : 1,
+          surahName: val.surahName || getSurahName(val.surah),
+          ts: Number(val.ts) || Date.now()
+        }];
+      } else {
+        out[slot.id] = [];
+      }
+    });
+    return out;
+  }
 
   function loadBms(){
-    let data = {};
-    try { data = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ data = {}; }
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch(e){ raw = {}; }
+    const data = normalizeData(raw);
     const oldS = localStorage.getItem('quran_bookmark_surah');
     const oldA = localStorage.getItem('quran_bookmark_ayah');
-    if(oldS && !data.tilawah){
-      data.tilawah = {
+    if(oldS && data.tilawah.length === 0){
+      data.tilawah.push({
         surah: String(oldS),
         ayah: Number(oldA) > 0 ? Number(oldA) : 1,
         surahName: getSurahName(oldS),
         ts: Date.now()
-      };
+      });
       try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
     }
     return data;
   }
 
   function saveBms(data){
-    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch(e){}
-    if(data.tilawah && data.tilawah.surah){
-      localStorage.setItem('quran_bookmark_surah', String(data.tilawah.surah));
-      localStorage.setItem('quran_bookmark_ayah', String(data.tilawah.ayah || 1));
+    const clean = normalizeData(data);
+    try { localStorage.setItem(KEY, JSON.stringify(clean)); } catch(e){}
+    if(clean.tilawah.length > 0){
+      const latest = clean.tilawah[0];
+      localStorage.setItem('quran_bookmark_surah', String(latest.surah));
+      localStorage.setItem('quran_bookmark_ayah', String(latest.ayah || 1));
     } else {
       localStorage.removeItem('quran_bookmark_surah');
       localStorage.removeItem('quran_bookmark_ayah');
@@ -40042,8 +40082,8 @@ window.__fmtTaskDateTime = function (ts) {
     const btn = document.getElementById('btnGoBookmark');
     if(!btn) return;
     const data = loadBms();
-    const count = SLOTS.filter(s => data[s.id] && data[s.id].surah).length;
-    btn.textContent = count > 0 ? ('🔖 فواصلي (' + count + ')') : '🔖 فواصلي';
+    const total = SLOTS.reduce((acc, s) => acc + data[s.id].length, 0);
+    btn.textContent = total > 0 ? ('🔖 فواصلي (' + total + ')') : '🔖 فواصلي';
     btn.title = 'مراجعة الفواصل الملوّنة والانتقال إليها';
   }
 
@@ -40070,14 +40110,14 @@ window.__fmtTaskDateTime = function (ts) {
     });
     const data = loadBms();
     SLOTS.forEach(slot => {
-      const bm = data[slot.id];
-      if(!bm || !bm.surah) return;
-      const el = findAyahEl(bm.surah, bm.ayah);
-      if(el){
-        el.dataset.bmPainted = '1';
-        el.style.borderColor = slot.color;
-        el.style.boxShadow = '0 0 0 2px ' + slot.color + '88';
-      }
+      data[slot.id].forEach(bm => {
+        const el = findAyahEl(bm.surah, bm.ayah);
+        if(el){
+          el.dataset.bmPainted = '1';
+          el.style.borderColor = slot.color;
+          el.style.boxShadow = '0 0 0 2px ' + slot.color + '88';
+        }
+      });
     });
   }
 
@@ -40128,26 +40168,29 @@ window.__fmtTaskDateTime = function (ts) {
     const row = pop.querySelector('.se-bm-pop-row');
 
     SLOTS.forEach(slot => {
-      const bm = data[slot.id];
-      const isHere = !!(bm && String(bm.surah) === s && Number(bm.ayah) === a);
+      const list = data[slot.id];
+      const isHere = list.some(x => String(x.surah) === s && Number(x.ayah) === a);
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'se-bm-chip' + (isHere ? ' is-on' : '');
       chip.style.borderColor = slot.color;
       if(isHere) chip.style.background = slot.color + '33';
-      chip.innerHTML = '<span class="dot" style="background:' + slot.color + '"></span>' + slot.name + (isHere ? ' ✓' : '');
+      const cntTxt = list.length > 0 ? (' (' + list.length + ')') : '';
+      chip.innerHTML = '<span class="dot" style="background:' + slot.color + '"></span>' + slot.name + (isHere ? ' ✓' : cntTxt);
       chip.addEventListener('click', (e) => {
         e.stopPropagation();
         const fresh = loadBms();
-        if(isHere){
-          delete fresh[slot.id];
+        const arr = fresh[slot.id];
+        const fi = arr.findIndex(x => String(x.surah) === s && Number(x.ayah) === a);
+        if(fi >= 0){
+          arr.splice(fi, 1);
           saveBms(fresh);
-          showToast('تم مسح آية ' + a + ' من فاصل «' + slot.full + '»', slot.color);
+          showToast('تمت إزالة آية ' + a + ' من «' + slot.full + '»', slot.color);
         } else {
-          fresh[slot.id] = { surah: s, ayah: a, surahName: sName, ts: Date.now() };
+          arr.unshift({ surah: s, ayah: a, surahName: sName, ts: Date.now() });
           saveBms(fresh);
           localStorage.setItem('quran_last_surah', s);
-          showToast('تم حفظ آية ' + a + ' في فاصل «' + slot.full + '» ✓', slot.color);
+          showToast('أُضيفت آية ' + a + ' إلى «' + slot.full + '» ✓', slot.color);
         }
         closePop();
       });
@@ -40156,11 +40199,10 @@ window.__fmtTaskDateTime = function (ts) {
 
     pop.classList.add('is-open');
 
-    // Position near clicked verse (kept inside viewport)
     const targetEl = anchorEl || findAyahEl(s, a);
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const pw = pop.offsetWidth || 280;
+    const pw = pop.offsetWidth || 290;
     const ph = pop.offsetHeight || 88;
     let left = Math.round((vw - pw) / 2);
     let top = Math.round(vh / 2 - ph / 2);
@@ -40177,10 +40219,8 @@ window.__fmtTaskDateTime = function (ts) {
     pop.style.top = top + 'px';
   }
 
-  /* Review & jump modal (opened from header button) */
-  function goToSlot(slotId){
-    const data = loadBms();
-    const bm = data[slotId];
+  /* Review & jump modal */
+  function jumpToBookmarkItem(bm){
     if(!bm || !bm.surah) return;
     const sel = getSurahSelect();
     if(sel) sel.value = String(bm.surah);
@@ -40202,12 +40242,13 @@ window.__fmtTaskDateTime = function (ts) {
         '<div class="se-bm-head">' +
           '<div>' +
             '<div class="se-bm-title">🔖 فواصلي الملوّنة</div>' +
-            '<div class="se-bm-sub">لإضافة فاصل جديد، اضغط مباشرة على رقم أي آية داخل المصحف</div>' +
+            '<div class="se-bm-sub">تقدر تحفظ أكثر من سورة وآية تحت كل لون بدون مسح</div>' +
           '</div>' +
           '<button type="button" class="se-bm-close" id="seBmClose" title="إغلاق">×</button>' +
         '</div>' +
+        '<div class="se-bm-filters" id="seBmFilters"></div>' +
         '<div class="se-bm-list" id="seBmList"></div>' +
-        '<div class="se-bm-foot">اضغط «انتقال» للذهاب مباشرة للآية أو «×» لمسح الفاصل</div>' +
+        '<div class="se-bm-foot">لإضافة فاصل جديد، اضغط مباشرة على رقم أي آية داخل المصحف</div>' +
       '</div>';
     document.body.appendChild(bd);
 
@@ -40216,48 +40257,89 @@ window.__fmtTaskDateTime = function (ts) {
     return bd;
   }
 
+  function renderFilters(bd, data){
+    const bar = bd.querySelector('#seBmFilters');
+    if(!bar) return;
+    bar.innerHTML = '';
+
+    const total = SLOTS.reduce((acc, s) => acc + data[s.id].length, 0);
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'se-bm-ftab' + (activeFilter === 'all' ? ' is-active' : '');
+    allBtn.innerHTML = 'الكل <span class="cnt">' + total + '</span>';
+    allBtn.addEventListener('click', () => {
+      activeFilter = 'all';
+      renderModal();
+    });
+    bar.appendChild(allBtn);
+
+    SLOTS.forEach(slot => {
+      const cnt = data[slot.id].length;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isAct = activeFilter === slot.id;
+      btn.className = 'se-bm-ftab' + (isAct ? ' is-active' : '');
+      if(isAct){
+        btn.style.borderColor = slot.color;
+        btn.style.background = slot.color + '28';
+      }
+      btn.innerHTML = '<span class="dot" style="background:' + slot.color + '"></span>' + slot.name + ' <span class="cnt">' + cnt + '</span>';
+      btn.addEventListener('click', () => {
+        activeFilter = slot.id;
+        renderModal();
+      });
+      bar.appendChild(btn);
+    });
+  }
+
   function renderModal(){
     const bd = ensureModal();
     const list = bd.querySelector('#seBmList');
     const data = loadBms();
+    renderFilters(bd, data);
     list.innerHTML = '';
 
-    SLOTS.forEach(slot => {
-      const bm = data[slot.id];
-      const has = !!(bm && bm.surah);
-      const locText = has
-        ? ((bm.surahName || getSurahName(bm.surah)) + ' • آية ' + (bm.ayah || 1))
-        : 'غير محفوظ بعد';
-
-      const row = document.createElement('div');
-      row.className = 'se-bm-item';
-      row.style.borderRight = '4px solid ' + slot.color;
-      row.innerHTML =
-        '<div class="se-bm-item-main">' +
-          '<span class="se-bm-dot" style="background:' + slot.color + '"></span>' +
-          '<div style="min-width:0">' +
-            '<div class="se-bm-name">' + slot.full + '</div>' +
-            '<div class="se-bm-loc' + (has ? ' is-set' : '') + '">' + locText + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="se-bm-actions">' +
-          '<button type="button" class="se-bm-btn is-go" data-act="go" ' + (has ? '' : 'disabled') + '>↗️ انتقال</button>' +
-          (has ? '<button type="button" class="se-bm-btn is-del" data-act="del" title="مسح الفاصل">×</button>' : '') +
+    const shownSlots = activeFilter === 'all' ? SLOTS : SLOTS.filter(s => s.id === activeFilter);
+    shownSlots.forEach(slot => {
+      const items = data[slot.id];
+      const grp = document.createElement('div');
+      grp.className = 'se-bm-group';
+      grp.style.borderRight = '4px solid ' + slot.color;
+      grp.innerHTML =
+        '<div class="se-bm-group-hd">' +
+          '<div class="se-bm-group-title"><span class="se-bm-dot" style="background:' + slot.color + '"></span>' + slot.full + '</div>' +
+          '<span class="se-bm-group-cnt">' + items.length + '</span>' +
         '</div>';
 
-      const goBtn = row.querySelector('[data-act="go"]');
-      if(goBtn) goBtn.addEventListener('click', () => goToSlot(slot.id));
-      const delBtn = row.querySelector('[data-act="del"]');
-      if(delBtn){
-        delBtn.addEventListener('click', () => {
-          const fresh = loadBms();
-          delete fresh[slot.id];
-          saveBms(fresh);
-          renderModal();
+      if(items.length === 0){
+        const empty = document.createElement('div');
+        empty.className = 'se-bm-empty';
+        empty.textContent = 'لا توجد فواصل محفوظة في هذا القسم بعد';
+        grp.appendChild(empty);
+      } else {
+        items.forEach((bm, idx) => {
+          const row = document.createElement('div');
+          row.className = 'se-bm-row';
+          const name = bm.surahName || getSurahName(bm.surah);
+          row.innerHTML =
+            '<div class="se-bm-loc">' + name + ' • آية ' + (bm.ayah || 1) + '</div>' +
+            '<div class="se-bm-actions">' +
+              '<button type="button" class="se-bm-btn is-go" data-act="go">↗️ انتقال</button>' +
+              '<button type="button" class="se-bm-btn is-del" data-act="del" title="حذف هذا الفاصل">×</button>' +
+            '</div>';
+          row.querySelector('[data-act="go"]').addEventListener('click', () => jumpToBookmarkItem(bm));
+          row.querySelector('[data-act="del"]').addEventListener('click', () => {
+            const fresh = loadBms();
+            fresh[slot.id].splice(idx, 1);
+            saveBms(fresh);
+            renderModal();
+          });
+          grp.appendChild(row);
         });
       }
-      list.appendChild(row);
+      list.appendChild(grp);
     });
+    list.scrollTop = 0;
   }
 
   function openModal(){
@@ -40278,7 +40360,6 @@ window.__fmtTaskDateTime = function (ts) {
     openPop(surah, ayah, lastClickedEl);
   };
 
-  /* Track clicked verse span to anchor popover right on it */
   document.addEventListener('click', function(e){
     const bmBtn = e.target && e.target.closest ? e.target.closest('#btnGoBookmark') : null;
     if(bmBtn){
@@ -40325,6 +40406,610 @@ window.__fmtTaskDateTime = function (ts) {
     updateHeaderBtn();
     setTimeout(paintAyahMarkers, 700);
   }
+})();
+</script>
+<!-- LESSONS-MINI-PLAYER-V66 -->
+<style id="lessonsMiniPlayerV66Style">
+  #seLsMini{
+    position:fixed;
+    bottom:16px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    z-index:2147482000;
+    width:min(94vw,430px);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 12px;
+    border-radius:16px;
+    background:rgba(15,23,42,.96);
+    border:1px solid rgba(52,211,153,.42);
+    box-shadow:0 16px 40px rgba(0,0,0,.55);
+    backdrop-filter:blur(8px);
+    color:#f8fafc;
+    direction:rtl;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .22s ease,transform .22s ease;
+    font-family:inherit;
+  }
+  #seLsMini.is-show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+    pointer-events:auto;
+  }
+  .se-lsm-dot{
+    width:10px;height:10px;border-radius:999px;background:#34d399;flex-shrink:0;
+    box-shadow:0 0 0 0 rgba(52,211,153,.6);
+  }
+  #seLsMini.is-playing .se-lsm-dot{
+    animation:seLsPulse 1.6s infinite;
+  }
+  #seLsMini:not(.is-playing) .se-lsm-dot{
+    background:#94a3b8;
+  }
+  @keyframes seLsPulse{
+    0%{box-shadow:0 0 0 0 rgba(52,211,153,.65)}
+    70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}
+    100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}
+  }
+  .se-lsm-info{
+    min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;cursor:pointer;
+  }
+  .se-lsm-lbl{
+    font-size:.68rem;color:#6ee7b7;font-weight:700;line-height:1.2;
+  }
+  .se-lsm-title{
+    font-size:.82rem;font-weight:800;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;
+  }
+  .se-lsm-btn{
+    width:34px;height:34px;border-radius:10px;flex-shrink:0;
+    border:1px solid rgba(148,163,184,.28);background:#1e293b;color:#f8fafc;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:.95rem;font-weight:800;cursor:pointer;transition:filter .12s ease;
+  }
+  .se-lsm-btn:hover{filter:brightness(1.15)}
+  .se-lsm-btn.is-play{border-color:rgba(52,211,153,.45);background:rgba(16,185,129,.2);color:#a7f3d0}
+  .se-lsm-btn.is-stop{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.14);color:#fca5a5;font-size:1.15rem}
+</style>
+<script id="lessonsMiniPlayerV66Script">
+(()=>{
+  if(window.__lessonsMiniPlayerV66Safe) return;
+  window.__lessonsMiniPlayerV66 = true;
+  window.__lessonsMiniPlayerV66Safe = true;
+
+  let boundAudio = null;
+  let dismissedSrc = '';
+  let lastStateKey = '';
+
+  function getModal(){ return document.getElementById('seLessonsBd'); }
+  function getAudio(){ return document.getElementById('seLsAudio'); }
+
+  function getLessonTitle(){
+    const el =
+      document.getElementById('seLsNow') ||
+      document.querySelector('#seLessonsBd .se-ls-now') ||
+      document.querySelector('#seLessonsBd .se-ls-item.is-active .se-ls-item-t') ||
+      document.querySelector('#seLessonsBd .is-playing .se-ls-t') ||
+      document.querySelector('#seLessonsBd .is-playing');
+    if(el && el.textContent){
+      const txt = el.textContent.replace(/\s+/g, ' ').trim();
+      if(txt.length > 0 && txt.length < 140) return txt;
+    }
+    return 'درس صوتي قيد التشغيل';
+  }
+
+  function ensureBar(){
+    let bar = document.getElementById('seLsMini');
+    if(bar) return bar;
+    bar = document.createElement('div');
+    bar.id = 'seLsMini';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'المشغل المصغّر للدروس الصوتية');
+    bar.innerHTML =
+      '<span class="se-lsm-dot"></span>' +
+      '<div class="se-lsm-info" id="seLsMiniInfo" title="العودة إلى نافذة الدروس الصوتية">' +
+        '<div class="se-lsm-lbl" id="seLsMiniLbl">🎙️ الدروس الصوتية</div>' +
+        '<div class="se-lsm-title" id="seLsMiniTitle">درس صوتي قيد التشغيل</div>' +
+      '</div>' +
+      '<button type="button" class="se-lsm-btn is-play" id="seLsMiniPlay" title="تشغيل / إيقاف مؤقت">⏸</button>' +
+      '<button type="button" class="se-lsm-btn" id="seLsMiniOpen" title="فتح نافذة الدروس">↗</button>' +
+      '<button type="button" class="se-lsm-btn is-stop" id="seLsMiniStop" title="إيقاف الصوت وإغلاق">×</button>';
+    document.body.appendChild(bar);
+
+    const openFn = () => {
+      if(typeof window.openQuranLessons === 'function'){
+        window.openQuranLessons();
+      } else {
+        const bd = getModal();
+        if(bd) bd.classList.add('is-open');
+      }
+      sync();
+    };
+
+    bar.querySelector('#seLsMiniInfo').addEventListener('click', openFn);
+    bar.querySelector('#seLsMiniOpen').addEventListener('click', openFn);
+
+    bar.querySelector('#seLsMiniPlay').addEventListener('click', () => {
+      const a = getAudio();
+      if(!a) return;
+      if(a.paused){
+        a.play().catch(()=>{});
+      } else {
+        a.pause();
+      }
+      setTimeout(sync, 60);
+    });
+
+    bar.querySelector('#seLsMiniStop').addEventListener('click', () => {
+      const a = getAudio();
+      if(a){
+        try { a.pause(); } catch(e){}
+        try { a.currentTime = 0; } catch(e){}
+        dismissedSrc = a.currentSrc || a.src || '__stopped__';
+      }
+      sync();
+    });
+
+    return bar;
+  }
+
+  function bindAudioEvents(){
+    const a = getAudio();
+    if(!a || a === boundAudio) return;
+    boundAudio = a;
+    ['play','playing','pause','ended','emptied','loadedmetadata'].forEach(ev => {
+      a.addEventListener(ev, () => {
+        if(ev === 'play' || ev === 'playing') dismissedSrc = '';
+        sync();
+      });
+    });
+  }
+
+  function sync(){
+    bindAudioEvents();
+    const a = getAudio();
+    const bd = getModal();
+    if(!a || !bd){
+      if(lastStateKey !== 'hidden'){
+        const b = document.getElementById('seLsMini');
+        if(b) b.classList.remove('is-show');
+        lastStateKey = 'hidden';
+      }
+      return;
+    }
+
+    const src = a.currentSrc || a.src || '';
+    const hasSrc = src.length > 0 && src !== window.location.href;
+    const isPlaying = !a.paused && !a.ended && hasSrc;
+    const modalOpen = bd.classList.contains('is-open');
+    const shouldShow = hasSrc && !modalOpen && !a.ended && (isPlaying || dismissedSrc !== src);
+
+    if(!shouldShow){
+      if(lastStateKey !== 'hidden'){
+        const b = document.getElementById('seLsMini');
+        if(b) b.classList.remove('is-show');
+        lastStateKey = 'hidden';
+      }
+      return;
+    }
+
+    const title = getLessonTitle();
+    const stateKey = 'show|' + (isPlaying ? '1' : '0') + '|' + title;
+    if(stateKey === lastStateKey) return;
+    lastStateKey = stateKey;
+
+    const el = ensureBar();
+    el.classList.add('is-show');
+    el.classList.toggle('is-playing', isPlaying);
+    const playBtn = el.querySelector('#seLsMiniPlay');
+    if(playBtn) playBtn.textContent = isPlaying ? '⏸' : '▶';
+    const lbl = el.querySelector('#seLsMiniLbl');
+    if(lbl) lbl.textContent = isPlaying ? '🎙️ يعمل الآن • الدروس الصوتية' : '🎙️ متوقف مؤقتاً • الدروس الصوتية';
+    const tit = el.querySelector('#seLsMiniTitle');
+    if(tit) tit.textContent = title;
+  }
+
+  setInterval(sync, 800);
+})();
+</script>
+<!-- RADIO-MINI-PLAYER-V66 -->
+<style id="radioMiniPlayerV66Style">
+  /* Hide old simple radio mini button so we don't show two bars */
+  #seRdMini{display:none!important}
+
+  #seRdMiniV66{
+    position:fixed;
+    bottom:16px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    z-index:2147482010;
+    width:min(94vw,430px);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:9px 12px;
+    border-radius:16px;
+    background:rgba(15,23,42,.96);
+    border:1px solid rgba(56,189,248,.45);
+    box-shadow:0 16px 40px rgba(0,0,0,.55);
+    backdrop-filter:blur(8px);
+    color:#f8fafc;
+    direction:rtl;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .22s ease,transform .22s ease,bottom .2s ease;
+    font-family:inherit;
+  }
+  #seRdMiniV66.is-show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+    pointer-events:auto;
+  }
+  #seRdMiniV66.is-stacked{
+    bottom:80px;
+  }
+  .se-rdm-dot{
+    width:10px;height:10px;border-radius:999px;background:#38bdf8;flex-shrink:0;
+  }
+  #seRdMiniV66.is-playing .se-rdm-dot{
+    animation:seRdPulse 1.6s infinite;
+  }
+  #seRdMiniV66:not(.is-playing) .se-rdm-dot{
+    background:#94a3b8;
+  }
+  @keyframes seRdPulse{
+    0%{box-shadow:0 0 0 0 rgba(56,189,248,.65)}
+    70%{box-shadow:0 0 0 7px rgba(56,189,248,0)}
+    100%{box-shadow:0 0 0 0 rgba(56,189,248,0)}
+  }
+  .se-rdm-info{
+    min-width:0;flex:1;display:flex;flex-direction:column;gap:1px;cursor:pointer;
+  }
+  .se-rdm-lbl{
+    font-size:.68rem;color:#7dd3fc;font-weight:700;line-height:1.2;
+  }
+  .se-rdm-title{
+    font-size:.82rem;font-weight:800;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35;
+  }
+  .se-rdm-btn{
+    width:34px;height:34px;border-radius:10px;flex-shrink:0;
+    border:1px solid rgba(148,163,184,.28);background:#1e293b;color:#f8fafc;
+    display:inline-flex;align-items:center;justify-content:center;
+    font-size:.95rem;font-weight:800;cursor:pointer;transition:filter .12s ease;
+  }
+  .se-rdm-btn:hover{filter:brightness(1.15)}
+  .se-rdm-btn.is-play{border-color:rgba(56,189,248,.45);background:rgba(14,165,233,.2);color:#bae6fd}
+  .se-rdm-btn.is-stop{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.14);color:#fca5a5;font-size:1.15rem}
+</style>
+<script id="radioMiniPlayerV66Script">
+(()=>{
+  if(window.__radioMiniPlayerV66v2) return;
+  window.__radioMiniPlayerV66 = true;
+  window.__radioMiniPlayerV66v2 = true;
+
+  let boundAudio = null;
+  let lastStateKey = '';
+  let forceHidden = false;
+
+  function getModal(){ return document.getElementById('seRadioBd'); }
+  function getAudio(){ return document.getElementById('seRdAudio'); }
+
+  function hasValidSrc(a){
+    const rawAttr = (a.getAttribute('src') || '').trim();
+    if(!rawAttr) return false;
+    const cur = (a.currentSrc || a.src || '').trim();
+    if(!cur || cur === window.location.href || cur === 'about:blank') return false;
+    return true;
+  }
+
+  function getStationTitle(){
+    const oldLbl = document.getElementById('seRdMiniLbl');
+    if(oldLbl && oldLbl.textContent){
+      const t = oldLbl.textContent.trim();
+      if(t && t !== 'مباشر') return t;
+    }
+    const nw = document.querySelector('#seRadioBd .se-rd-now');
+    if(nw && nw.textContent){
+      return nw.textContent.replace(/^●\s*مباشر الآن\s*:\s*/,'').trim() || 'إذاعة قرآن مباشرة';
+    }
+    return 'إذاعة قرآن مباشرة';
+  }
+
+  function hideBar(){
+    const b = document.getElementById('seRdMiniV66');
+    if(b) b.classList.remove('is-show');
+    lastStateKey = 'hidden';
+  }
+
+  function ensureBar(){
+    let bar = document.getElementById('seRdMiniV66');
+    if(bar) return bar;
+    bar = document.createElement('div');
+    bar.id = 'seRdMiniV66';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'المشغل المصغّر لإذاعات القرآن');
+    bar.innerHTML =
+      '<span class="se-rdm-dot"></span>' +
+      '<div class="se-rdm-info" id="seRdMiniInfoV66" title="العودة إلى نافذة إذاعات القرآن">' +
+        '<div class="se-rdm-lbl" id="seRdMiniLblV66">📻 إذاعات القرآن</div>' +
+        '<div class="se-rdm-title" id="seRdMiniTitleV66">إذاعة قرآن مباشرة</div>' +
+      '</div>' +
+      '<button type="button" class="se-rdm-btn is-play" id="seRdMiniPlayV66" title="تشغيل / إيقاف مؤقت">⏸</button>' +
+      '<button type="button" class="se-rdm-btn" id="seRdMiniOpenV66" title="فتح نافذة الإذاعات">↗</button>' +
+      '<button type="button" class="se-rdm-btn is-stop" id="seRdMiniStopV66" title="إيقاف البث وإغلاق">×</button>';
+    document.body.appendChild(bar);
+
+    const openFn = () => {
+      if(typeof window.openQuranRadio === 'function'){
+        window.openQuranRadio();
+      } else {
+        const bd = getModal();
+        if(bd) bd.classList.add('is-open');
+      }
+      sync();
+    };
+
+    bar.querySelector('#seRdMiniInfoV66').addEventListener('click', openFn);
+    bar.querySelector('#seRdMiniOpenV66').addEventListener('click', openFn);
+
+    bar.querySelector('#seRdMiniPlayV66').addEventListener('click', () => {
+      const a = getAudio();
+      if(!a) return;
+      if(a.paused){
+        forceHidden = false;
+        a.play().catch(()=>{});
+      } else {
+        a.pause();
+      }
+      setTimeout(sync, 60);
+    });
+
+    bar.querySelector('#seRdMiniStopV66').addEventListener('click', (e) => {
+      e.stopPropagation();
+      forceHidden = true;
+      hideBar();
+
+      const oldStop = document.getElementById('seRdMiniStop');
+      if(oldStop){
+        try { oldStop.click(); } catch(err){}
+      }
+      const a = getAudio();
+      if(a){
+        try { a.pause(); } catch(err){}
+        try { a.removeAttribute('src'); } catch(err){}
+        try { a.load(); } catch(err){}
+      }
+    });
+
+    return bar;
+  }
+
+  function bindAudioEvents(){
+    const a = getAudio();
+    if(!a || a === boundAudio) return;
+    boundAudio = a;
+    ['play','playing'].forEach(ev => {
+      a.addEventListener(ev, () => {
+        forceHidden = false;
+        sync();
+      });
+    });
+    ['pause','ended','emptied'].forEach(ev => {
+      a.addEventListener(ev, sync);
+    });
+  }
+
+  function sync(){
+    bindAudioEvents();
+    const a = getAudio();
+    const bd = getModal();
+    if(!a || !bd || forceHidden || !hasValidSrc(a)){
+      if(lastStateKey !== 'hidden') hideBar();
+      return;
+    }
+
+    const modalOpen = bd.classList.contains('is-open');
+    if(modalOpen){
+      if(lastStateKey !== 'hidden') hideBar();
+      return;
+    }
+
+    const isPlaying = !a.paused && !a.ended;
+    const lsBar = document.getElementById('seLsMini');
+    const stacked = !!(lsBar && lsBar.classList.contains('is-show'));
+    const title = getStationTitle();
+    const stateKey = 'show|' + (isPlaying ? '1' : '0') + '|' + (stacked ? '1' : '0') + '|' + title;
+    if(stateKey === lastStateKey) return;
+    lastStateKey = stateKey;
+
+    const el = ensureBar();
+    el.classList.add('is-show');
+    el.classList.toggle('is-playing', isPlaying);
+    el.classList.toggle('is-stacked', stacked);
+    const playBtn = el.querySelector('#seRdMiniPlayV66');
+    if(playBtn) playBtn.textContent = isPlaying ? '⏸' : '▶';
+    const lbl = el.querySelector('#seRdMiniLblV66');
+    if(lbl) lbl.textContent = isPlaying ? '📻 مباشر الآن • إذاعات القرآن' : '📻 متوقف مؤقتاً • إذاعات القرآن';
+    const tit = el.querySelector('#seRdMiniTitleV66');
+    if(tit) tit.textContent = title;
+  }
+
+  setInterval(sync, 800);
+})();
+</script>
+<!-- MINI-PLAYERS-UX-V66 -->
+<style id="miniPlayersUxV66Style">
+  /* Auto-hide smoothly when idle */
+  #seLsMini.is-show.is-idle,
+  #seRdMiniV66.is-show.is-idle{
+    opacity:0 !important;
+    transform:translateX(-50%) translateY(14px) !important;
+    pointer-events:none !important;
+  }
+
+  /* Compact volume row */
+  #seLsMini,
+  #seRdMiniV66{
+    flex-wrap:wrap;
+    width:min(94vw,460px);
+    row-gap:6px;
+  }
+  .se-mp-vol{
+    width:100%;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:4px 4px 1px;
+    border-top:1px solid rgba(148,163,184,.14);
+  }
+  .se-mp-vol-btn{
+    background:none;
+    border:none;
+    padding:0;
+    width:24px;
+    height:22px;
+    font-size:.92rem;
+    line-height:1;
+    cursor:pointer;
+    color:#cbd5e1;
+    flex-shrink:0;
+  }
+  .se-mp-vol-range{
+    flex:1;
+    height:4px;
+    accent-color:#34d399;
+    cursor:pointer;
+    min-width:0;
+  }
+  #seRdMiniV66 .se-mp-vol-range{
+    accent-color:#38bdf8;
+  }
+  .se-mp-vol-pct{
+    font-size:.7rem;
+    font-weight:700;
+    color:#94a3b8;
+    min-width:34px;
+    text-align:left;
+    flex-shrink:0;
+  }
+  #seRdMiniV66.is-stacked{
+    bottom:108px !important;
+  }
+</style>
+<script id="miniPlayersUxV66Script">
+(()=>{
+  if(window.__miniPlayersUxV66) return;
+  window.__miniPlayersUxV66 = true;
+
+  const VOL_LS = 'mutanafisun_mini_vol_v66';
+  const VOL_RD = 'mutanafisun_radio_vol_v66';
+  const IDLE_MS = 4000;
+
+  let idleTimer = null;
+  let hovering = false;
+
+  function getSavedVol(key){
+    const v = parseFloat(localStorage.getItem(key));
+    if(isNaN(v) || v < 0 || v > 1) return 1;
+    return v;
+  }
+
+  function volIcon(v){
+    if(v <= 0.001) return '🔇';
+    if(v < 0.5) return '🔉';
+    return '🔊';
+  }
+
+  function attachVolume(barId, audioId, storeKey){
+    const bar = document.getElementById(barId);
+    const au  = document.getElementById(audioId);
+    if(!bar || !au) return;
+
+    if(!bar.dataset.uxHover){
+      bar.dataset.uxHover = '1';
+      bar.addEventListener('mouseenter', () => { hovering = true; wake(); });
+      bar.addEventListener('mouseleave', () => { hovering = false; scheduleIdle(); });
+      bar.addEventListener('touchstart', () => { wake(); }, { passive: true });
+    }
+
+    if(bar.querySelector('.se-mp-vol')) return;
+
+    const initVol = getSavedVol(storeKey);
+    try { au.volume = initVol; } catch(e){}
+
+    const wrap = document.createElement('div');
+    wrap.className = 'se-mp-vol';
+    wrap.innerHTML =
+      '<button type="button" class="se-mp-vol-btn" title="كتم / تشغيل الصوت">' + volIcon(initVol) + '</button>' +
+      '<input type="range" min="0" max="1" step="0.05" value="' + initVol + '" class="se-mp-vol-range" aria-label="مستوى الصوت" />' +
+      '<span class="se-mp-vol-pct">' + Math.round(initVol * 100) + '%</span>';
+    bar.appendChild(wrap);
+
+    const btn = wrap.querySelector('.se-mp-vol-btn');
+    const rng = wrap.querySelector('.se-mp-vol-range');
+    const pct = wrap.querySelector('.se-mp-vol-pct');
+    let prevNonZero = initVol > 0.05 ? initVol : 0.8;
+
+    function applyVol(v){
+      const cl = Math.max(0, Math.min(1, Number(v) || 0));
+      try { au.volume = cl; } catch(e){}
+      try { au.muted = (cl === 0); } catch(e){}
+      if(cl > 0.05) prevNonZero = cl;
+      rng.value = String(cl);
+      pct.textContent = Math.round(cl * 100) + '%';
+      btn.textContent = volIcon(cl);
+      try { localStorage.setItem(storeKey, String(cl)); } catch(e){}
+    }
+
+    rng.addEventListener('input', () => {
+      wake();
+      applyVol(parseFloat(rng.value));
+    });
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      wake();
+      const cur = Number(au.volume) || 0;
+      if(au.muted || cur <= 0.001){
+        applyVol(prevNonZero);
+      } else {
+        applyVol(0);
+      }
+    });
+  }
+
+  function setIdle(isIdle){
+    ['seLsMini', 'seRdMiniV66'].forEach(id => {
+      const el = document.getElementById(id);
+      if(el) el.classList.toggle('is-idle', isIdle);
+    });
+  }
+
+  function scheduleIdle(){
+    clearTimeout(idleTimer);
+    if(hovering) return;
+    idleTimer = setTimeout(() => {
+      if(!hovering) setIdle(true);
+    }, IDLE_MS);
+  }
+
+  function wake(){
+    setIdle(false);
+    scheduleIdle();
+  }
+
+  ['mousemove','pointerdown','touchstart','scroll','keydown'].forEach(ev => {
+    document.addEventListener(ev, wake, { passive: true });
+  });
+
+  function tick(){
+    attachVolume('seLsMini', 'seLsAudio', VOL_LS);
+    attachVolume('seRdMiniV66', 'seRdAudio', VOL_RD);
+  }
+
+  setInterval(tick, 900);
+  scheduleIdle();
 })();
 </script>
 </body>
