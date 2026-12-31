@@ -42689,90 +42689,151 @@ window.__fmtTaskDateTime = function (ts) {
 <script id="mahdharaLockMasteredBtnV66">
 /* MAHDHARA-LOCK-MASTERED-BTN-V66 */
 (function(){
-  function _isLinked(){
-    if (window.__mahdharaSupervisorMode) return false;
-    for (const k of ['mutqinan_student_linked_v1', 'mahdhara_linked_student_v1', 'mahdhara_linked_student']) {
-      try {
-        const raw = localStorage.getItem(k);
-        if (!raw) continue;
-        const o = JSON.parse(raw);
-        if (o && o.inviteCode && /^MHD-/i.test(String(o.inviteCode).trim())) return true;
-      } catch(e){}
-    }
-    return false;
+  const ERR_KEY = 'mutqinan_verse_errors_v1';
+
+  function _loadErrMap(){
+    try {
+      const o = JSON.parse(localStorage.getItem(ERR_KEY) || '{}');
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {};
+    } catch(e){ return {}; }
   }
 
-  function _isLockedBtnText(txt){
+  function _toEnDigits(s){
+    return String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  }
+
+  function _isMasteredBtnText(txt){
     const s = String(txt || '').replace(/[\u064B-\u0652]/g, '').trim();
-    return s.includes('أتقنت') || s.includes('اتقنت') || s.includes('تصفير السجل');
+    return s.includes('أتقنت') || s.includes('اتقنت');
   }
 
-  function _applyLock(){
-    const locked = _isLinked();
+  function _isResetBtnText(txt){
+    const s = String(txt || '').replace(/[\u064B-\u0652]/g, '').trim();
+    return s.includes('تصفير السجل');
+  }
+
+  function _rowKeyFromTr(tr){
+    const tds = tr ? tr.querySelectorAll('td') : null;
+    if (!tds || tds.length < 2) return '';
+    const mS = _toEnDigits(tds[0].textContent).match(/(\d+)\s*\./);
+    const mV = _toEnDigits(tds[1].textContent).match(/(\d+)/);
+    if (!mS || !mV) return '';
+    return Number(mS[1]) + ':' + Number(mV[1]);
+  }
+
+  function _applySheikhMarks(){
     const tbody = document.getElementById('verseErrorsTableBody');
     const summary = document.getElementById('verseErrorsSummaryBar');
-    const section = tbody ? tbody.closest('table')?.parentElement?.parentElement : null;
+    if (!tbody) return;
 
-    if (tbody) {
-      tbody.querySelectorAll('button').forEach(btn => {
-        if (!_isLockedBtnText(btn.textContent)) return;
-        if (locked) {
+    const map = _loadErrMap();
+    let sheikhCount = 0;
+    Object.values(map).forEach(v => { if (v && typeof v === 'object' && v.fromSheikh && Number(v.count || 0) > 0) sheikhCount++; });
+
+    tbody.querySelectorAll('tr').forEach(tr => {
+      const key = _rowKeyFromTr(tr);
+      const entry = key ? map[key] : null;
+      const isSheikh = !!(entry && typeof entry === 'object' && entry.fromSheikh);
+      const tds = tr.querySelectorAll('td');
+      const surahTd = tds[0];
+
+      if (isSheikh) {
+        tr.style.background = 'rgba(180, 83, 9, 0.12)';
+        tr.setAttribute('data-mhd-sheikh-row', '1');
+        if (surahTd && !surahTd.querySelector('[data-mhd-sheikh-badge="1"]')) {
+          const badge = document.createElement('span');
+          badge.setAttribute('data-mhd-sheikh-badge', '1');
+          badge.style.cssText = 'display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,.22);border:1px solid rgba(245,158,11,.55);color:#fde68a;font-size:.66rem;font-weight:800;vertical-align:middle;';
+          badge.textContent = '🕌 الشيخ';
+          surahTd.appendChild(badge);
+        }
+        tr.querySelectorAll('button').forEach(btn => {
+          if (!_isMasteredBtnText(btn.textContent)) return;
           btn.style.display = 'none';
           btn.disabled = true;
           btn.setAttribute('data-mhd-locked', '1');
-        } else if (btn.getAttribute('data-mhd-locked') === '1') {
+        });
+      } else {
+        if (tr.getAttribute('data-mhd-sheikh-row') === '1') {
+          tr.style.background = '';
+          tr.removeAttribute('data-mhd-sheikh-row');
+        }
+        const oldBadge = surahTd ? surahTd.querySelector('[data-mhd-sheikh-badge="1"]') : null;
+        if (oldBadge) oldBadge.remove();
+        tr.querySelectorAll('button[data-mhd-locked="1"]').forEach(btn => {
           btn.style.display = '';
           btn.disabled = false;
           btn.removeAttribute('data-mhd-locked');
-        }
-      });
-    }
-
-    const scope = section || document;
-    scope.querySelectorAll('button').forEach(btn => {
-      const s = String(btn.textContent || '').replace(/[\u064B-\u0652]/g, '').trim();
-      if (!s.includes('تصفير السجل')) return;
-      if (locked) {
-        btn.style.display = 'none';
-        btn.disabled = true;
-        btn.setAttribute('data-mhd-locked', '1');
-      } else if (btn.getAttribute('data-mhd-locked') === '1') {
-        btn.style.display = '';
-        btn.disabled = false;
-        btn.removeAttribute('data-mhd-locked');
+        });
       }
     });
 
     if (summary && summary.parentElement) {
       let note = document.getElementById('mhdErrLockNoteV66');
-      if (locked) {
+      if (sheikhCount > 0) {
         if (!note) {
           note = document.createElement('div');
           note.id = 'mhdErrLockNoteV66';
-          note.style.cssText = 'margin:6px 0 8px;padding:7px 12px;border-radius:10px;background:rgba(180,83,9,.22);border:1px solid rgba(245,158,11,.45);color:#fde68a;font-size:.76rem;font-weight:700;text-align:center;';
-          note.textContent = '🔒 أنت مرتبط بالمحضرة — اعتماد إتقان الآيات وحذف الأخطاء بيد الشيخ.';
+          note.style.cssText = 'margin:6px 0 8px;padding:7px 12px;border-radius:10px;background:rgba(180,83,9,.18);border:1px solid rgba(245,158,11,.4);color:#fde68a;font-size:.74rem;font-weight:700;text-align:center;';
           summary.parentElement.insertBefore(note, summary);
         }
+        note.textContent = '🕌 الآيات المميّزة بشارة (الشيخ) لا يمكن حذفها أو تصفيرها من الطالب — اعتماد إتقانها بيد الشيخ فقط.';
       } else if (note) {
         note.remove();
       }
     }
   }
 
+  // منع النقر على زر أُتقنت للصفوف المرسلة من الشيخ + حماية تصفير السجل
   document.addEventListener('click', function(ev){
-    if (!_isLinked()) return;
     const btn = ev.target && ev.target.closest ? ev.target.closest('button') : null;
     if (!btn) return;
-    if (btn.getAttribute('data-mhd-locked') === '1' || (btn.closest('#verseErrorsTableBody') && _isLockedBtnText(btn.textContent))) {
+
+    if (btn.getAttribute('data-mhd-locked') === '1') {
       ev.preventDefault();
       ev.stopPropagation();
+      return;
+    }
+
+    const tr = btn.closest('#verseErrorsTableBody tr');
+    if (tr && _isMasteredBtnText(btn.textContent)) {
+      const key = _rowKeyFromTr(tr);
+      const map = _loadErrMap();
+      if (key && map[key] && map[key].fromSheikh) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
+    }
+
+    if (_isResetBtnText(btn.textContent)) {
+      const map = _loadErrMap();
+      const hasSheikh = Object.values(map).some(v => v && typeof v === 'object' && v.fromSheikh && Number(v.count || 0) > 0);
+      if (!hasSheikh) return;
+
+      ev.preventDefault();
+      ev.stopPropagation();
+      const personalCount = Object.values(map).filter(v => v && typeof v === 'object' && !v.fromSheikh && Number(v.count || 0) > 0).length;
+      if (personalCount === 0) {
+        if (typeof window.showToast === 'function') window.showToast('🕌 جميع الأخطاء الحالية من الشيخ — لا يمكن تصفيرها.');
+        else alert('جميع الأخطاء الحالية مسجّلة من الشيخ، ولا يمكن تصفيرها من الطالب.');
+        return;
+      }
+      if (!confirm('سيتم تصفير أخطائك الشخصية فقط (' + personalCount + ') مع الاحتفاظ بأخطاء الشيخ. هل تريد المتابعة؟')) return;
+      const kept = {};
+      Object.keys(map).forEach(k => { if (map[k] && map[k].fromSheikh) kept[k] = map[k]; });
+      localStorage.setItem(ERR_KEY, JSON.stringify(kept));
+      if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection();
+      if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
+      if (typeof window.showToast === 'function') window.showToast('✅ تم تصفير الأخطاء الشخصية والاحتفاظ بأخطاء الشيخ.');
+      setTimeout(_applySheikhMarks, 50);
     }
   }, true);
 
-  const obs = new MutationObserver(_applyLock);
+  const obs = new MutationObserver(_applySheikhMarks);
   if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-  setInterval(_applyLock, 1200);
-  setTimeout(_applyLock, 400);
+  setInterval(_applySheikhMarks, 1200);
+  setTimeout(_applySheikhMarks, 400);
 })();
 </script>
 </body>
