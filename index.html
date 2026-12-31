@@ -38670,7 +38670,7 @@ window.__fmtTaskDateTime = function (ts) {
     var rt = window.__seRtdb;
     var tasksRef = rt.ref(rt.db, 'mahdhara_students_cloud/' + code + '/tasks');
     _unsub = rt.onValue(tasksRef, function (snap) {
-      var list = (snap && snap.exists() && Array.isArray(snap.val())) ? snap.val() : [];
+      var list = ((snap && snap.exists() && Array.isArray(snap.val())) ? snap.val() : []).filter(function (x) { return x && x.type !== 'verse_errors_snapshot'; });
       localStorage.setItem(TASKS_KEY, JSON.stringify(list));
 
       var seen = getSeenIds();
@@ -42430,7 +42430,7 @@ window.__fmtTaskDateTime = function (ts) {
           const ay = m ? Number(m[2]) : 0;
           const sName = (sn >= 1 && sn <= 114) ? SURAH_NAMES_AR[sn - 1] : k;
           if (v && typeof v === 'object') {
-            pushItem(v.surahNum || sn, v.surahName || v.surah || sName, v.ayah || ay, v.count || v.errors || 1);
+            pushItem(v.surahNum || sn, v.surahName || v.surah || sName, v.verse || v.ayah || ay, v.count || v.errors || 1);
           } else if (typeof v === 'number' && v > 0) {
             pushItem(sn, sName, ay, v);
           }
@@ -42451,21 +42451,41 @@ window.__fmtTaskDateTime = function (ts) {
       const list = Array.isArray(snap.val()) ? snap.val() : [];
       const remoteSnap = list.find(x => x && x.type === SNAP_TYPE);
 
-      if (remoteSnap && remoteSnap.fromSheikh && (remoteSnap.updatedAt || 0) > _lastPullTs && Array.isArray(remoteSnap.items)) {
-        _lastPullTs = remoteSnap.updatedAt || Date.now();
+      if (remoteSnap && remoteSnap.fromSheikh && Array.isArray(remoteSnap.items)) {
+        const dNow = new Date();
+        const todayIso = dNow.getFullYear() + '-' + String(dNow.getMonth() + 1).padStart(2, '0') + '-' + String(dNow.getDate()).padStart(2, '0');
         let obj = {};
         try { obj = JSON.parse(localStorage.getItem(ERR_KEY) || '{}') || {}; } catch(e){ obj = {}; }
         if (typeof obj === 'object' && !Array.isArray(obj)) {
+          let dirty = false;
           remoteSnap.items.forEach(it => {
             if (!it || !it.sn || !it.a) return;
-            const key = it.sn + ':' + it.a;
+            const sNum = Number(it.sn) || 0;
+            const vNum = Number(it.a) || 0;
+            const cnt = Number(it.c) || 0;
+            if (!sNum || !vNum || cnt <= 0) return;
+            const sName = String(it.s || SURAH_NAMES_AR[sNum - 1] || ('سورة ' + sNum)).replace(/^\d+\.\s*/, '').trim();
+            const key = sNum + ':' + vNum;
             const prev = obj[key];
-            const prevCnt = (prev && typeof prev === 'object') ? (prev.count || 0) : (Number(prev) || 0);
-            if (it.c > prevCnt) obj[key] = it.c;
+            const prevIsObj = prev && typeof prev === 'object' && !Array.isArray(prev);
+            const prevCnt = prevIsObj ? (Number(prev.count) || 0) : (Number(prev) || 0);
+            if (!prevIsObj || cnt > prevCnt) {
+              obj[key] = {
+                surahNum: sNum,
+                surahName: sName,
+                verse: vNum,
+                count: Math.max(cnt, prevCnt),
+                lastErrorDate: (prevIsObj && prev.lastErrorDate && prevCnt >= cnt) ? prev.lastErrorDate : todayIso
+              };
+              dirty = true;
+            }
           });
-          localStorage.setItem(ERR_KEY, JSON.stringify(obj));
-          if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection();
-          if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
+          if (dirty) {
+            _lastPullTs = remoteSnap.updatedAt || Date.now();
+            localStorage.setItem(ERR_KEY, JSON.stringify(obj));
+            if (typeof window.__renderVerseErrorsSection === 'function') window.__renderVerseErrorsSection();
+            if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush();
+          }
         }
         return;
       }
