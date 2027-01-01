@@ -6044,7 +6044,7 @@ window.reendorseReturnedEntry = async function reendorseReturnedEntry(entryKeyOr
     if (typeof window.__refreshMahdharaApprovals === 'function') window.__refreshMahdharaApprovals();
 };
 
-window.renderEntryActionCell = function renderEntryActionCell(row, idx) { if (row && row.approvedBySheikh) return '<span data-se-approved="1" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.55);color:#6ee7b7;font-size:.72rem;font-weight:800;">✅ معتمد</span>'; if (typeof window.__seIsActiveMahdharaStudent === 'function' && !window.__seIsActiveMahdharaStudent()) return '';
+window.renderEntryActionCell = function renderEntryActionCell(row, idx) { if (row && row.approvedBySheikh) return '<span data-se-approved="1" style="display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(16,185,129,.18);border:1px solid rgba(16,185,129,.55);color:#6ee7b7;font-size:.72rem;font-weight:800;white-space:nowrap;">✅ معتمد من الشيخ</span>'; if (typeof window.__seIsActiveMahdharaStudent === 'function' && !window.__seIsActiveMahdharaStudent()) return '';
     const readJson = (key, fallback) => {
         try {
             const raw = localStorage.getItem(key);

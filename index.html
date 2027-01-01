@@ -874,7 +874,7 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
       /* SE_LOGOUT_TEMP_WIPE_BOTH_V66 */
     try {
       if (localStorage.getItem('se_student_device_mode_v66') === 'temp') {
-        ['mutqinan_student_linked_v1','mahdhara_linked_student_v1','mahdhara_linked_student','quran_entries','mutqinan_sheikh_tasks_v1','mutqinan_verse_errors_v1','mutqinan_returned_submission_v1','mutqinan_endorsed_entries_v1','se_applied_approved_entries_v66','se_err_snap_owner_code_v66','se_student_device_mode_v66'].forEach(function (k) { localStorage.removeItem(k); }); try { if (typeof resetDataDrawer === 'function') resetDataDrawer(true); else if (typeof window.resetDataDrawer === 'function') window.resetDataDrawer(true); } catch (_) {}
+        ['quran_username','mahdhara_title_v1','mutqinan_student_linked_v1','mahdhara_linked_student_v1','mahdhara_linked_student','quran_entries','mutqinan_sheikh_tasks_v1','mutqinan_verse_errors_v1','mutqinan_returned_submission_v1','mutqinan_endorsed_entries_v1','se_applied_approved_entries_v66','se_err_snap_owner_code_v66','se_student_device_mode_v66'].forEach(function (k) { localStorage.removeItem(k); }); try { if (typeof resetDataDrawer === 'function') resetDataDrawer(true); else if (typeof window.resetDataDrawer === 'function') window.resetDataDrawer(true); } catch (_) {}
       } else {
         localStorage.removeItem('se_student_device_mode_v66');
       }
@@ -1349,7 +1349,29 @@ function ensureArchiveBtn() {
       var subs = JSON.parse(localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '[]');
       if (Array.isArray(subs)) {
         var _stCode = (st && st.inviteCode) ? String(st.inviteCode).trim().toUpperCase() : ""; var _stPhone = (st && st.phone) ? String(st.phone).trim() : ""; var filtered = subs.filter(function (s) { if (!s) return false; if (s.studentId && s.studentId === studentId) return false; if (_stCode && String(s.inviteCode || "").trim().toUpperCase() === _stCode) return false; if (_stPhone && String(s.phone || "").trim() === _stPhone) return false; return true; });
-        if (typeof window.__saveMahdharaSubmissions === 'function') { window.__saveMahdharaSubmissions(filtered); } else if (typeof saveSubmissions === 'function') { saveSubmissions(filtered); } else { localStorage.setItem('mutqinan_mahdhara_submissions_v1', JSON.stringify(filtered)); } try { if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush(); } catch (_) {}
+        if (typeof window.__saveMahdharaSubmissions === 'function') { window.__saveMahdharaSubmissions(filtered); } else if (typeof saveSubmissions === 'function') { saveSubmissions(filtered); } else { localStorage.setItem('mutqinan_mahdhara_submissions_v1', JSON.stringify(filtered)); } try {
+        var _rtA = window.__seRtdb;
+        var _stusA = JSON.parse(localStorage.getItem(STU_KEY) || '[]') || [];
+        var _stA = _stusA.find(function (s) { return s && String(s.id || '') === sid; });
+        var _codeA = String((_stA && (_stA.inviteCode || _stA.code)) || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (_rtA && _rtA.db && _rtA.ref && _rtA.set && _codeA) {
+          var _onlyMe = {};
+          Object.keys(att).forEach(function (dk) {
+            var dayO = att[dk];
+            if (!dayO || typeof dayO !== 'object') return;
+            Object.keys(dayO).forEach(function (pk) {
+              var stVal = dayO[pk] && dayO[pk][sid];
+              if (stVal) {
+                if (!_onlyMe[dk]) _onlyMe[dk] = {};
+                if (!_onlyMe[dk][pk]) _onlyMe[dk][pk] = {};
+                _onlyMe[dk][pk][sid] = stVal;
+              }
+            });
+          });
+          _rtA.set(_rtA.ref(_rtA.db, 'mahdhara_students_cloud/' + _codeA + '/attendance'), _onlyMe);
+        }
+      } catch (_) {}
+      try { if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush(); } catch (_) {}
       }
     } catch (_) {}
 
@@ -19764,7 +19786,7 @@ window.__fmtTaskDateTime = function (ts) {
     }
 
     var tasks = getTasks().filter(function (t) {
-      return t && t.type !== 'verse_errors_snapshot' && t.type !== 'sheikh_approved_entry' && t.type !== 'sheikh_removed_student';
+      return t && t.type !== 'verse_errors_snapshot' && t.type !== 'sheikh_approved_entry' && t.type !== 'sheikh_removed_student' && t.type !== 'period_change_request';
     });
     var pendingCount = tasks.filter(function (t) { return t && t.status !== 'done'; }).length;
     if (pendingCount <= 0) {
@@ -22598,7 +22620,7 @@ window.__fmtTaskDateTime = function (ts) {
 (function(){
   try {
     if (localStorage.getItem('se_student_device_mode_v66') === 'temp' && !sessionStorage.getItem('se_stu_temp_alive_v66')) {
-      ['mutqinan_student_linked_v1','mahdhara_linked_student_v1','mahdhara_linked_student','quran_entries','mutqinan_sheikh_tasks_v1','mutqinan_verse_errors_v1','mutqinan_returned_submission_v1','mutqinan_endorsed_entries_v1','se_applied_approved_entries_v66','se_err_snap_owner_code_v66','se_student_device_mode_v66'].forEach(function (k) {
+      ['quran_username','mahdhara_title_v1','mutqinan_student_linked_v1','mahdhara_linked_student_v1','mahdhara_linked_student','quran_entries','mutqinan_sheikh_tasks_v1','mutqinan_verse_errors_v1','mutqinan_returned_submission_v1','mutqinan_endorsed_entries_v1','se_applied_approved_entries_v66','se_err_snap_owner_code_v66','se_student_device_mode_v66'].forEach(function (k) {
         localStorage.removeItem(k);
       });
     }
@@ -22974,6 +22996,121 @@ window.__fmtTaskDateTime = function (ts) {
       }
     } catch (_) {}
   }, 1200);
+})();
+</script>
+<script id="seAutoAttendOnApproveV66">
+(function () {
+  if (window.__seAutoAttendOnApproveV66) return;
+  window.__seAutoAttendOnApproveV66 = true;
+
+  var ATT_KEY = 'mutqinan_mahdhara_attendance_v1';
+  var STU_KEY = 'mutqinan_mahdhara_students_v1';
+  var SUB_KEY = 'mutqinan_mahdhara_submissions_v1';
+
+  window.__seMarkPresentOnApproveV66 = function (studentId, dateIso) {
+    try {
+      var sid = String(studentId || '').trim();
+      if (!sid) return false;
+      var d = String(dateIso || '').slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+        var now = new Date();
+        d = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      }
+
+      var att = JSON.parse(localStorage.getItem(ATT_KEY) || '{}') || {};
+      if (!att[d] || typeof att[d] !== 'object') att[d] = {};
+
+      var periods = Object.keys(att[d]);
+      for (var i = 0; i < periods.length; i++) {
+        var pObj = att[d][periods[i]];
+        if (pObj && pObj[sid]) return false;
+      }
+
+      var per = 'morning';
+      try {
+        var stus = JSON.parse(localStorage.getItem(STU_KEY) || '[]') || [];
+        var st = stus.find(function (s) { return s && String(s.id || '') === sid; });
+        if (st) {
+          var rawPer = String(st.period || st.attendancePeriod || 'morning').trim();
+          per = (rawPer === 'evening') ? 'evening' : 'morning';
+        }
+      } catch (_) {}
+
+      if (!att[d][per] || typeof att[d][per] !== 'object') att[d][per] = {};
+      att[d][per][sid] = 'present';
+      localStorage.setItem(ATT_KEY, JSON.stringify(att));
+
+      try {
+        var _rtA = window.__seRtdb;
+        var _stusA = JSON.parse(localStorage.getItem(STU_KEY) || '[]') || [];
+        var _stA = _stusA.find(function (s) { return s && String(s.id || '') === sid; });
+        var _codeA = String((_stA && (_stA.inviteCode || _stA.code)) || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (_rtA && _rtA.db && _rtA.ref && _rtA.set && _codeA) {
+          var _onlyMe = {};
+          Object.keys(att).forEach(function (dk) {
+            var dayO = att[dk];
+            if (!dayO || typeof dayO !== 'object') return;
+            Object.keys(dayO).forEach(function (pk) {
+              var stVal = dayO[pk] && dayO[pk][sid];
+              if (stVal) {
+                if (!_onlyMe[dk]) _onlyMe[dk] = {};
+                if (!_onlyMe[dk][pk]) _onlyMe[dk][pk] = {};
+                _onlyMe[dk][pk][sid] = stVal;
+              }
+            });
+          });
+          _rtA.set(_rtA.ref(_rtA.db, 'mahdhara_students_cloud/' + _codeA + '/attendance'), _onlyMe);
+        }
+      } catch (_) {}
+      try { if (typeof window.__schedulePrivatePush === 'function') window.__schedulePrivatePush(); } catch (_) {}
+      try { if (typeof window.renderMahdharaAttendance === 'function') window.renderMahdharaAttendance(); } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
+  };
+
+  function wrapReview() {
+    var orig = window.reviewSubmissionWithNote;
+    if (typeof orig !== 'function' || orig.__seAutoAttWrapped) return;
+    var wrapped = async function (subId, status) {
+      var res = await orig.apply(this, arguments);
+      if (status === 'approved') {
+        try {
+          var subs = JSON.parse(localStorage.getItem(SUB_KEY) || '[]') || [];
+          var sub = subs.find(function (x) { return x && x.id === subId; });
+          if (sub && sub.studentId) {
+            window.__seMarkPresentOnApproveV66(sub.studentId, sub.date);
+          }
+        } catch (_) {}
+      }
+      return res;
+    };
+    wrapped.__seAutoAttWrapped = true;
+    window.reviewSubmissionWithNote = wrapped;
+  }
+
+  wrapReview();
+  document.addEventListener('DOMContentLoaded', wrapReview);
+  setTimeout(wrapReview, 1500);
+  setTimeout(wrapReview, 4000);
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest('#seDecApproveBtn') : null;
+    if (!btn) return;
+    setTimeout(function () {
+      try {
+        var subs = JSON.parse(localStorage.getItem(SUB_KEY) || '[]') || [];
+        var approved = subs.filter(function (x) { return x && x.status === 'approved' && x.studentId; });
+        if (!approved.length) return;
+        approved.sort(function (a, b) {
+          return Number(b.reviewedAt || b.updatedAt || b.createdAt || 0) - Number(a.reviewedAt || a.updatedAt || a.createdAt || 0);
+        });
+        var latest = approved[0];
+        window.__seMarkPresentOnApproveV66(latest.studentId, latest.date);
+      } catch (_) {}
+    }, 350);
+  }, true);
 })();
 </script>
 </body>
