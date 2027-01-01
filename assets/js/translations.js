@@ -4025,6 +4025,21 @@ window.setSalawatChartRange = function setSalawatChartRange(range) {
 };
 
 function renderCharts(...args) {
+            try {
+                const _seForceChart = (args && args.length > 0 && args[0] === true);
+                const _seChartSig = [
+                    (document.documentElement ? document.documentElement.className : ''),
+                    (localStorage.getItem('quran_entries') || '').length + ':' + (localStorage.getItem('quran_entries') || '').slice(-120),
+                    (localStorage.getItem('salawat_log') || '').length + ':' + (localStorage.getItem('salawat_log') || '').slice(-60),
+                    (localStorage.getItem('app_lang') || ''),
+                    String(window.__seChartFilterSig || '')
+                ].join('|');
+                if (!_seForceChart && window.__seLastChartSigV66 === _seChartSig && window.__seLastChartAtV66 && (Date.now() - window.__seLastChartAtV66) < 60000) {
+                    return;
+                }
+                window.__seLastChartSigV66 = _seChartSig;
+                window.__seLastChartAtV66 = Date.now();
+            } catch (_) {}
   if (typeof Chart === "undefined") {
     window.addEventListener("load", () => {
       try { if (typeof Chart !== "undefined") renderCharts(...args); } catch (_) {}
