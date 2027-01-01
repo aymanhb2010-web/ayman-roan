@@ -14,6 +14,7 @@
           'mutashabiha_data.json'
         ];
         var ready = false;
+        var userInteracted = false;
         var resolvers = [];
         var gate = new Promise(function (res) { resolvers.push(res); });
         function unlock() {
@@ -24,26 +25,28 @@
             window.removeEventListener(ev, unlock, { passive: true });
           });
         }
-        ['pointerdown', 'touchstart', 'scroll', 'keydown'].forEach(function (ev) {
-          window.addEventListener(ev, unlock, { passive: true, once: true });
+        function markInteract() {
+          userInteracted = true;
+          unlock();
+        }
+        ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+          window.addEventListener(ev, markInteract, { passive: true, once: true });
         });
+        window.addEventListener('scroll', unlock, { passive: true, once: true });
         window.addEventListener('load', function () {
           setTimeout(unlock, 3000);
         }, { once: true });
         setTimeout(unlock, 6000);
 
         function isMahdharaUiOpen() {
+          if (userInteracted) return true;
           try {
+            if (sessionStorage.getItem('se_sup_was_open_v66') === '1') return true;
+            if (sessionStorage.getItem('se_stu_hub_open_v66') === '1') return true;
             var sup = document.getElementById('supervisorDashboardSection');
             if (sup && !sup.classList.contains('hidden')) return true;
             var hub = document.getElementById('mhdStudentHubBdV66');
             if (hub && hub.style.display !== 'none' && !hub.classList.contains('hidden')) return true;
-            var sl = document.getElementById('supervisorLoginModal');
-            if (sl && !sl.classList.contains('hidden')) return true;
-            var se = document.getElementById('studentEnrollmentModal');
-            if (se && !se.classList.contains('hidden')) return true;
-            if (sessionStorage.getItem('se_sup_was_open_v66') === '1') return true;
-            if (sessionStorage.getItem('se_stu_hub_open_v66') === '1') return true;
           } catch (_) {}
           return false;
         }
