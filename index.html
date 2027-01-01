@@ -27212,9 +27212,9 @@ window.toggleStudentResetLock = function (studentId) {
         const nowClock = new Date().toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn', { hour: '2-digit', minute: '2-digit' });
 
         const periods = [
-            ['morning', 'صباحي (حفظ)'],
-            ['mid', 'وسط (مراجعة)'],
-            ['evening', 'مسائي (استدراك)']
+            ['morning', 'صباحي'],
+            
+            ['evening', 'مسائي']
         ];
 
         const getPeriod = (s) => s.period || s.attendancePeriod || 'morning';
@@ -27311,7 +27311,7 @@ window.toggleStudentResetLock = function (studentId) {
         const date = window.__mahdharaAttDate || getMahdharaTodayKey();
         const att = loadAttendanceSafe();
         const dayMap = (att[date] && att[date][activeMahdharaPeriod]) || {};
-        const pLabels = { morning: 'صباحي (حفظ)', mid: 'وسط (مراجعة)', evening: 'مسائي (استدراك)' };
+        const pLabels = { morning: 'صباحي', mid: 'مسائي', evening: 'مسائي' };
         const pName = pLabels[activeMahdharaPeriod] || activeMahdharaPeriod;
         const students = (typeof loadStudents === 'function' ? loadStudents() : [])
             .filter(s => (s.period || s.attendancePeriod || 'morning') === activeMahdharaPeriod);
@@ -28395,7 +28395,7 @@ window.jumpToAppSection = window.jumpToAppSection || function (target) {
     if (!target) return;
     const raw = String(target).replace(/^#/, '').trim();
     const map = { charts: 'chartsSection', cards: 'surahCardsSection', table: 'entriesSection' };
-    document.getElementById(map[raw] || raw)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    /* SE_FIX_JUMP_TO_SECTION_V66 */ const _tEl = document.getElementById(map[raw] || raw); if (_tEl) { const _y = Math.max(0, _tEl.getBoundingClientRect().top + window.scrollY - 18); window.scrollTo({ top: _y, behavior: 'smooth' }); }
 };
 </script>
 <script>
@@ -38363,7 +38363,7 @@ window.__fmtTaskDateTime = function (ts) {
   async function renderSupervisorTaskList() {
     var box = document.getElementById('sheikhTaskList');
     if (!box) return;
-    var tasks = (await fetchTasksByCode(_curStu.code)).filter(function(x){ return x && x.type !== 'verse_errors_snapshot' && x.type !== 'sheikh_approved_entry'; });
+    var tasks = (await fetchTasksByCode(_curStu.code)).filter(function(x){ return x && x.type !== 'verse_errors_snapshot' && x.type !== 'sheikh_approved_entry' && x.type !== 'period_change_request'; });
     if (!tasks.length) {
       box.innerHTML = '<div class="text-slate-500 text-[11px] py-2 text-center">لا توجد مهام مرسلة بعد</div>';
       return;
@@ -39063,7 +39063,7 @@ window.__fmtTaskDateTime = function (ts) {
     var rt = window.__seRtdb;
     var tasksRef = rt.ref(rt.db, 'mahdhara_students_cloud/' + code + '/tasks');
     _unsub = rt.onValue(tasksRef, function (snap) {
-      var list = ((snap && snap.exists() && Array.isArray(snap.val())) ? snap.val() : []).filter(function (x) { return x && x.type !== 'verse_errors_snapshot' && x.type !== 'sheikh_approved_entry'; });
+      var list = ((snap && snap.exists() && Array.isArray(snap.val())) ? snap.val() : []).filter(function (x) { return x && x.type !== 'verse_errors_snapshot' && x.type !== 'sheikh_approved_entry' && x.type !== 'period_change_request'; });
       localStorage.setItem(TASKS_KEY, JSON.stringify(list));
 
       var seen = getSeenIds();
@@ -44039,7 +44039,7 @@ window.__fmtTaskDateTime = function (ts) {
     try {
       const raw = JSON.parse(localStorage.getItem('mutqinan_sheikh_tasks_v1') || '[]');
       if (Array.isArray(raw)) {
-        tasks = raw.filter(x => x && x.type !== 'verse_errors_snapshot' && x.type !== 'sheikh_approved_entry');
+        tasks = raw.filter(x => x && x.type !== 'verse_errors_snapshot' && x.type !== 'sheikh_approved_entry' && x.type !== 'period_change_request');
         /* SE_HIDE_APPROVED_TASKS_V66 */
         try {
           const _qeAll = JSON.parse(localStorage.getItem('quran_entries') || '[]');
@@ -45040,6 +45040,275 @@ window.__fmtTaskDateTime = function (ts) {
       if (document.getElementById('mhdStudentHubBdV66')) sessionStorage.setItem(STU_OPEN, '1');
     } catch (_) {}
   }, 1500);
+})();
+</script>
+<script id="sePeriodRequestFlowV66">
+/* SE_PERIOD_REQUEST_FLOW_V66 */
+(function(){
+  const PERIODS = [
+    ['morning', '☀️ صباحي'],
+    ['evening', '🌙 مسائي']
+  ];
+  const P_LABEL = { morning: 'صباحي', evening: 'مسائي' };
+  let _supCacheReqs = [];
+  let _supLastFetch = 0;
+
+  function _readJson(k, fb){
+    try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : fb; } catch (_) { return fb; }
+  }
+  function _getLinked(){
+    const l = _readJson('mutqinan_student_linked_v1', null);
+    return (l && (l.studentId || l.inviteCode)) ? l : null;
+  }
+  function _esc(s){
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ===== واجهة الطالب داخل تبويب "حضوري وأدائي" =====
+  function _injectStudentPeriodCard(){
+    const hub = document.getElementById('mhdStudentHubBdV66');
+    if (!hub) return;
+    const linked = _getLinked();
+    if (!linked) return;
+
+    const perfTab = hub.querySelector('[data-hub-tab="perf"]');
+    const isPerfActive = perfTab && (perfTab.style.borderColor || '').indexOf('56, 189, 248') >= 0 || (perfTab && perfTab.getAttribute('data-active') === '1');
+    const bodyWrap = hub.querySelector('[data-hub-tab]') ? hub.querySelector('[data-hub-tab]').parentElement.nextElementSibling : null;
+    if (!bodyWrap) return;
+
+    const isPerfContent = (bodyWrap.textContent || '').indexOf('حضور') >= 0 && (bodyWrap.textContent || '').indexOf('لا توجد مهام') < 0 && !hub.querySelector('[data-mhd-open-s]');
+    if (!isPerfContent && !isPerfActive) {
+      const oldC = document.getElementById('seStuPeriodCardV66');
+      if (oldC) oldC.remove();
+      return;
+    }
+
+    if (document.getElementById('seStuPeriodCardV66')) return;
+
+    /* SE_PERIOD_LOCAL_MIRROR_V66 */
+    const _mirrorReq = _readJson('se_stu_period_req_v66', null);
+    const tasks = _readJson('mutqinan_sheikh_tasks_v1', []);
+    const reqs = Array.isArray(tasks) ? tasks.filter(x => x && x.type === 'period_change_request') : [];
+    if (_mirrorReq && _mirrorReq.type === 'period_change_request') reqs.push(_mirrorReq);
+    reqs.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+    const latest = reqs[0] || null;
+    let selected = (latest && latest.requestedPeriod) || 'morning';
+
+    const card = document.createElement('div');
+    card.id = 'seStuPeriodCardV66';
+    card.style.cssText = 'padding:12px;border-radius:14px;background:rgba(15,23,42,.92);border:1px solid rgba(56,189,248,.35);display:flex;flex-direction:column;gap:8px;margin-bottom:4px;';
+
+    let statusHtml = '';
+    if (latest && latest.status === 'pending') {
+      statusHtml = '<div style="font-size:.72rem;color:#fde68a;background:rgba(120,53,15,.45);border:1px solid rgba(251,191,36,.4);border-radius:8px;padding:4px 8px;">⏳ بانتظار موافقة الشيخ على فترة: <b>' + _esc(P_LABEL[latest.requestedPeriod] || latest.requestedPeriod) + '</b></div>';
+    } else if (latest && latest.status === 'approved') {
+      statusHtml = '<div style="font-size:.72rem;color:#6ee7b7;background:rgba(6,78,59,.45);border:1px solid rgba(16,185,129,.45);border-radius:8px;padding:4px 8px;">✅ فترتك المعتمدة: <b>' + _esc(P_LABEL[latest.requestedPeriod] || latest.requestedPeriod) + '</b></div>';
+    } else if (latest && latest.status === 'rejected') {
+      statusHtml = '<div style="font-size:.72rem;color:#fecdd3;background:rgba(136,19,55,.45);border:1px solid rgba(251,113,133,.45);border-radius:8px;padding:4px 8px;">✕ لم يُعتمد طلب فترة (' + _esc(P_LABEL[latest.requestedPeriod] || latest.requestedPeriod) + ') — يمكنك اختيار فترة أخرى</div>';
+    }
+
+    card.innerHTML =
+      '<div style="font-size:.82rem;font-weight:800;color:#e0f2fe;">🕒 فترتي في الحلقة</div>' +
+      statusHtml +
+      '<div id="seStuPeriodPillsV66" style="display:flex;gap:6px;flex-wrap:wrap;">' +
+        PERIODS.map(p => '<button type="button" data-p="' + p[0] + '" style="flex:1;min-width:95px;padding:7px 8px;border-radius:9px;font-size:.73rem;font-weight:800;cursor:pointer;border:1px solid ' + (selected === p[0] ? '#38bdf8' : 'rgba(148,163,184,.28)') + ';background:' + (selected === p[0] ? 'rgba(14,165,233,.28)' : '#0b1220') + ';color:' + (selected === p[0] ? '#e0f2fe' : '#94a3b8') + ';">' + p[1] + '</button>').join('') +
+      '</div>' +
+      '<button type="button" id="seStuPeriodSendBtnV66" ' + ((latest && latest.status === 'pending') ? 'disabled ' : '') + 'style="width:100%;padding:8px 10px;border-radius:10px;font-size:.78rem;font-weight:800;' + ((latest && latest.status === 'pending') ? 'border:1px solid rgba(251,191,36,.45);background:rgba(120,53,15,.45);color:#fde68a;cursor:default;' : 'border:1px solid rgba(16,185,129,.6);background:linear-gradient(135deg,#059669,#047857);color:#fff;cursor:pointer;') + '">' + ((latest && latest.status === 'pending') ? '⏳ بانتظار موافقة الشيخ' : '📤 إرسال طلب الفترة للشيخ') + '</button>';
+
+    bodyWrap.prepend(card);
+
+    const pills = card.querySelectorAll('[data-p]');
+    pills.forEach(pb => {
+      pb.onclick = () => {
+        selected = pb.getAttribute('data-p');
+        pills.forEach(x => {
+          const on = x.getAttribute('data-p') === selected;
+          x.style.borderColor = on ? '#38bdf8' : 'rgba(148,163,184,.28)';
+          x.style.background = on ? 'rgba(14,165,233,.28)' : '#0b1220';
+          /* SE_PERIOD_BTN_PENDING_V66 */ x.style.color = on ? '#e0f2fe' : '#94a3b8';
+        });
+        const _sb = card.querySelector('#seStuPeriodSendBtnV66');
+        if (_sb) {
+          const _isSamePend = Boolean(latest && latest.status === 'pending' && latest.requestedPeriod === selected);
+          _sb.disabled = _isSamePend;
+          _sb.textContent = _isSamePend ? '⏳ بانتظار موافقة الشيخ' : '📤 إرسال طلب الفترة للشيخ';
+          _sb.style.cursor = _isSamePend ? 'default' : 'pointer';
+          _sb.style.background = _isSamePend ? 'rgba(120,53,15,.45)' : 'linear-gradient(135deg,#059669,#047857)';
+          _sb.style.borderColor = _isSamePend ? 'rgba(251,191,36,.45)' : 'rgba(16,185,129,.6)';
+          _sb.style.color = _isSamePend ? '#fde68a' : '#fff';
+        }
+      };
+    });
+
+    card.querySelector('#seStuPeriodSendBtnV66').onclick = async () => {
+      const btn = card.querySelector('#seStuPeriodSendBtnV66');
+      btn.disabled = true;
+      btn.textContent = '⏳ جاري الإرسال...';
+      try {
+        const code = String(linked.inviteCode || '').trim().toUpperCase();
+        const rt = window.__seRtdb;
+        let curTasks = _readJson('mutqinan_sheikh_tasks_v1', []);
+        if (!Array.isArray(curTasks)) curTasks = [];
+        curTasks = curTasks.filter(x => !(x && x.type === 'period_change_request' && x.status === 'pending'));
+        const newReq = {
+          id: 'preq_' + Date.now(),
+          type: 'period_change_request',
+          requestedPeriod: selected,
+          studentId: linked.studentId || '',
+          inviteCode: code,
+          studentName: linked.name || linked.studentName || code,
+          status: 'pending',
+          createdAt: Date.now()
+        };
+        curTasks.unshift(newReq);
+        localStorage.setItem('se_stu_period_req_v66', JSON.stringify(newReq)); localStorage.setItem('mutqinan_sheikh_tasks_v1', JSON.stringify(curTasks));
+        if (rt && rt.db && rt.ref && rt.set && code) {
+          await rt.set(rt.ref(rt.db, 'mahdhara_students_cloud/' + code + '/tasks'), curTasks);
+        }
+        if (typeof window.showToast === 'function') window.showToast('✅ تم إرسال طلب الفترة (' + (P_LABEL[selected] || selected) + ') للشيخ');
+        btn.disabled = true; btn.textContent = '⏳ بانتظار موافقة الشيخ'; btn.style.cursor = 'default'; btn.style.background = 'rgba(120,53,15,.45)'; btn.style.borderColor = 'rgba(251,191,36,.45)'; btn.style.color = '#fde68a'; card.remove(); setTimeout(_injectStudentPeriodCard, 60);
+      } catch (_) {
+        btn.disabled = false;
+        btn.textContent = '📤 إرسال طلب الفترة للشيخ';
+      }
+    };
+  }
+
+  // ===== واجهة الشيخ أعلى تبويب "الطلاب والأكواد" =====
+  async function _fetchSupPeriodReqs(){
+    const now = Date.now();
+    if (now - _supLastFetch < 5000) return;
+    _supLastFetch = now;
+    const rt = window.__seRtdb;
+    if (!rt || !rt.db || !rt.ref || !rt.get) return;
+    const students = (typeof loadStudents === 'function') ? loadStudents() : _readJson('mutqinan_mahdhara_students_v1', []);
+    if (!Array.isArray(students) || !students.length) { _supCacheReqs = []; return; }
+
+    const found = [];
+    for (const st of students) {
+      const code = String(st && st.inviteCode || '').trim().toUpperCase();
+      if (!code) continue;
+      try {
+        const snap = await rt.get(rt.ref(rt.db, 'mahdhara_students_cloud/' + code + '/tasks'));
+        const arr = snap && snap.exists() ? snap.val() : null;
+        if (!Array.isArray(arr)) continue;
+        arr.forEach(t => {
+          if (t && t.type === 'period_change_request' && t.status === 'pending') {
+            found.push({ req: t, code, studentId: st.id, studentName: st.name || t.studentName || code, tasks: arr });
+          }
+        });
+      } catch (_) {}
+    }
+    _supCacheReqs = found;
+  }
+
+  window.__decidePeriodReqV66 = async function(reqId, code, decision){
+    const hit = _supCacheReqs.find(x => x.req.id === reqId && x.code === code);
+    if (!hit) return;
+    try {
+      // تحديث قائمة المهام في السحابة
+      const updatedTasks = hit.tasks.map(t => t && t.id === reqId ? Object.assign({}, t, { status: decision, reviewedAt: Date.now() }) : t);
+      const rt = window.__seRtdb;
+      if (rt && rt.db && rt.ref && rt.set) {
+        await rt.set(rt.ref(rt.db, 'mahdhara_students_cloud/' + code + '/tasks'), updatedTasks);
+      }
+      // تحديث فترة الطالب عند الاعتماد
+      if (decision === 'approved') {
+        const list = (typeof loadStudents === 'function') ? loadStudents() : _readJson('mutqinan_mahdhara_students_v1', []);
+        if (Array.isArray(list)) {
+          const next = list.map(s => {
+            if (!s) return s;
+            if (s.id === hit.studentId || String(s.inviteCode || '').trim().toUpperCase() === code) {
+              return Object.assign({}, s, { period: hit.req.requestedPeriod, attendancePeriod: hit.req.requestedPeriod });
+            }
+            return s;
+          });
+          if (typeof saveStudents === 'function') saveStudents(next);
+          else localStorage.setItem('mutqinan_mahdhara_students_v1', JSON.stringify(next));
+        }
+        if (typeof window.showToast === 'function') window.showToast('✅ تم اعتماد فترة (' + (P_LABEL[hit.req.requestedPeriod] || hit.req.requestedPeriod) + ') للطالب ' + hit.studentName);
+      } else {
+        if (typeof window.showToast === 'function') window.showToast('تم رفض طلب الفترة للطالب ' + hit.studentName);
+      }
+      _supCacheReqs = _supCacheReqs.filter(x => !(x.req.id === reqId && x.code === code));
+      _renderSupPeriodBar();
+    } catch (_) {}
+  };
+
+  function _renderSupPeriodBar(){
+    const box = document.getElementById('mahdharaTabContent');
+    if (!box) return;
+    const isStudentsTab = true;
+    const oldBar = document.getElementById('seSupPeriodReqsBarV66');
+    if (!isStudentsTab || !_supCacheReqs.length) {
+      if (oldBar) oldBar.remove();
+      return;
+    }
+
+    const html =
+      '<div style="font-size:12px;font-weight:800;color:#fde68a;margin-bottom:6px;">🕒 طلبات اختيار الفترة (' + _supCacheReqs.length + ')</div>' +
+      _supCacheReqs.map(x =>
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:#0f172a;border:1px solid rgba(251,191,36,.35);margin-bottom:6px;">' +
+          '<div style="font-size:12px;color:#f8fafc;"><b>' + _esc(x.studentName) + '</b> <span style="color:#94a3b8;">(' + _esc(x.code) + ')</span> ← <b style="color:#7dd3fc;">' + _esc(P_LABEL[x.req.requestedPeriod] || x.req.requestedPeriod) + '</b></div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" onclick="window.__decidePeriodReqV66(\'' + _esc(x.req.id) + '\',\'' + _esc(x.code) + '\',\'approved\')" style="padding:4px 10px;border-radius:8px;background:#059669;color:#fff;font-size:11px;font-weight:800;border:none;cursor:pointer;">✅ اعتماد</button>' +
+            '<button type="button" onclick="window.__decidePeriodReqV66(\'' + _esc(x.req.id) + '\',\'' + _esc(x.code) + '\',\'rejected\')" style="padding:4px 10px;border-radius:8px;background:#881337;color:#fecdd3;font-size:11px;font-weight:800;border:1px solid #fb7185;cursor:pointer;">✕ رفض</button>' +
+          '</div>' +
+        '</div>'
+      ).join('');
+
+    let bar = oldBar;
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'seSupPeriodReqsBarV66';
+      bar.style.cssText = 'padding:10px 12px;border-radius:12px;background:rgba(120,53,15,.28);border:1px solid rgba(251,191,36,.45);margin-bottom:10px;';
+      box.prepend(bar);
+    }
+    if (bar.getAttribute('data-sig') !== String(_supCacheReqs.map(x => x.req.id).join(',')) || !bar.innerHTML) {
+      bar.setAttribute('data-sig', String(_supCacheReqs.map(x => x.req.id).join(',')));
+      bar.innerHTML = html;
+    }
+  }
+
+  /* SE_PERIOD_STU_LIVE_POLL_V66 */
+  let _stuPeriodLastPoll = 0;
+  async function _pollStuPeriodDecision(){
+    const card = document.getElementById('seStuPeriodCardV66');
+    if (!card) return;
+    const now = Date.now();
+    if (now - _stuPeriodLastPoll < 5000) return;
+    _stuPeriodLastPoll = now;
+    try {
+      const l = _getLinked();
+      const code = l && l.inviteCode ? String(l.inviteCode).trim().toUpperCase() : '';
+      const rt = window.__seRtdb;
+      if (!code || !rt || !rt.db || !rt.ref || !rt.get) return;
+      const snap = await rt.get(rt.ref(rt.db, 'mahdhara_students_cloud/' + code + '/tasks'));
+      const arr = snap && snap.exists() ? snap.val() : null;
+      if (!Array.isArray(arr)) return;
+      const reqs = arr.filter(x => x && x.type === 'period_change_request');
+      reqs.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+      const cloudLatest = reqs[0] || null;
+      if (!cloudLatest) return;
+      const curMirror = _readJson('se_stu_period_req_v66', null);
+      const changed = !curMirror || curMirror.id !== cloudLatest.id || curMirror.status !== cloudLatest.status || curMirror.requestedPeriod !== cloudLatest.requestedPeriod;
+      if (changed) {
+        localStorage.setItem('se_stu_period_req_v66', JSON.stringify(cloudLatest));
+        card.remove();
+        _injectStudentPeriodCard();
+      }
+    } catch (_) {}
+  }
+
+  setInterval(function(){
+    try { _injectStudentPeriodCard(); _pollStuPeriodDecision(); } catch (_) {}
+    try {
+      const sec = document.getElementById('supervisorDashboardSection');
+      if (sec && !sec.classList.contains('hidden')) {
+        _fetchSupPeriodReqs().then(_renderSupPeriodBar);
+      }
+    } catch (_) {}
+  }, 1200);
 })();
 </script>
 </body>
