@@ -22720,13 +22720,21 @@ window.__fmtTaskDateTime = function (ts) {
     }
   }, true);
 
-  setInterval(function(){
+    const _seKeepBootAt = Date.now();
+  function _syncKeepFlags(){
     try {
       const sec = document.getElementById('supervisorDashboardSection');
       if (sec && !sec.classList.contains('hidden')) sessionStorage.setItem(SUP_OPEN, '1');
+      else if (Date.now() - _seKeepBootAt > 4000) {
+        sessionStorage.removeItem(SUP_OPEN);
+        document.documentElement.classList.remove('se-sup-reopen-v66');
+      }
       if (document.getElementById('mhdStudentHubBdV66')) sessionStorage.setItem(STU_OPEN, '1');
+      else if (Date.now() - _seKeepBootAt > 4000) sessionStorage.removeItem(STU_OPEN);
     } catch (_) {}
-  }, 1500);
+  }
+  setInterval(_syncKeepFlags, 1200);
+  window.addEventListener('beforeunload', _syncKeepFlags);
 })();
 </script>
 <script id="sePeriodRequestFlowV66">
