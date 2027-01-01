@@ -1,6 +1,50 @@
 ﻿<!DOCTYPE html>
 <html lang="ar" dir="rtl" class="dark overflow-x-hidden theme-dark">
 <head>
+    <script id="sePerfDeferFetchV66">
+      (function () {
+        if (window.__sePerfDeferFetchV66) return;
+        window.__sePerfDeferFetchV66 = true;
+        var origFetch = window.fetch;
+        if (!origFetch) return;
+        var heavy = [
+          'quran_mutashabihat.json',
+          'mp3quran.net/api/v3/reciters',
+          'api.alquran.cloud/v1/edition',
+          'mutashabiha_data.json'
+        ];
+        var ready = false;
+        var resolvers = [];
+        var gate = new Promise(function (res) { resolvers.push(res); });
+        function unlock() {
+          if (ready) return;
+          ready = true;
+          while (resolvers.length) { resolvers.shift()(); }
+          ['pointerdown', 'touchstart', 'scroll', 'keydown'].forEach(function (ev) {
+            window.removeEventListener(ev, unlock, { passive: true });
+          });
+        }
+        ['pointerdown', 'touchstart', 'scroll', 'keydown'].forEach(function (ev) {
+          window.addEventListener(ev, unlock, { passive: true, once: true });
+        });
+        window.addEventListener('load', function () {
+          setTimeout(unlock, 3000);
+        }, { once: true });
+        setTimeout(unlock, 6000);
+        window.fetch = function (input, init) {
+          var url = '';
+          try { url = (typeof input === 'string') ? input : (input && input.url ? input.url : ''); } catch (_) {}
+          if (!ready && url) {
+            for (var i = 0; i < heavy.length; i++) {
+              if (url.indexOf(heavy[i]) !== -1) {
+                return gate.then(function () { return origFetch.call(window, input, init); });
+              }
+            }
+          }
+          return origFetch.call(window, input, init);
+        };
+      })();
+    </script>
     <link rel="preload" href="./naskh-regular-2.0.ttf" as="font" type="font/ttf" crossorigin>
 <script id="sePerfThrottleV66">
 /* SE_PERF_THROTTLE_V66 */
@@ -2033,7 +2077,7 @@ html.restoring-smart-v66 body > *:not(#smartAddonsModal) { visibility: hidden !i
         <div class="flex items-center gap-3 w-full lg:w-auto justify-start">
             <div class="glowing-logo-wrapper app-icon-glow flex-shrink-0">
                 <div class="app-icon-img-box">
-                    <img src="./logo-192.jpg" alt="Logo AS" width="96" height="96" fetchpriority="high" decoding="async" class="w-24 h-24 rounded-xl object-cover block">
+                    <img src="./preview.png" alt="Logo AS" width="96" height="96" fetchpriority="high" decoding="async" class="w-24 h-24 rounded-xl object-cover block">
                 </div>
             </div>
             <div>
@@ -2801,7 +2845,7 @@ html.restoring-smart-v66 body > *:not(#smartAddonsModal) { visibility: hidden !i
     <div class="text-center sm:text-right flex flex-col sm:flex-row items-center gap-3 flex-shrink-0 max-w-full">
         <div class="glowing-logo-wrapper app-icon-glow flex-shrink-0">
             <div class="app-icon-img-box">
-                <img src="./logo-192.jpg" alt="Logo AS" width="64" height="64" class="w-16 h-16 lg:w-20 lg:h-20 rounded-2xl object-cover block">
+                <img src="./preview.png" alt="Logo AS" width="64" height="64" class="w-16 h-16 lg:w-20 lg:h-20 rounded-2xl object-cover block">
             </div>
         </div>
         <div class="space-y-1">
@@ -11544,9 +11588,9 @@ if (typeof clearGiftAndReload === "undefined") {
 })();
 </script>
 
-<script src="assets/js/supervisor-engine.js"></script>
+<script src="assets/js/supervisor-engine.js" defer></script>
 
-<script src="assets/js/mahdhara-entries-guard.js"></script>
+<script src="assets/js/mahdhara-entries-guard.js" defer></script>
 <script>
 (() => {
     const SUBS_KEY = 'mutqinan_mahdhara_submissions_v1';
