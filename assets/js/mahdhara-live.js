@@ -822,5 +822,5 @@
     }
   }
 
-  setInterval(_ensureHistoryTab, 900);
+  setInterval(_ensureHistoryTab, 3000);
 })();
