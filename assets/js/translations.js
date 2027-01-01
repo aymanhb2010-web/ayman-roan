@@ -4040,6 +4040,7 @@ function renderCharts(...args) {
                     (localStorage.getItem('salawat_log') || '').length + ':' + (localStorage.getItem('salawat_log') || '').slice(-60),
                     (localStorage.getItem('app_lang') || '')
                 ].join('|');
+                if (!_seForceChart && window.__seLastChartAtV66 && (Date.now() - window.__seLastChartAtV66) < 250) { return; }
                 if (!_seForceChart && !_seUserJustActed && window.__seLastChartSigV66 === _seChartSig && window.__seLastChartAtV66 && (Date.now() - window.__seLastChartAtV66) < 60000) {
                     return;
                 }
