@@ -354,14 +354,15 @@ mask-composite: exclude;
 
 @keyframes reminderBeamSlide {
   0% {
-    background-position: 160% 0;
+    background-position: 50% 0;
     opacity: 0.35;
   }
   50% {
+    background-position: 50% 0;
     opacity: 1;
   }
   100% {
-    background-position: -160% 0;
+    background-position: 50% 0;
     opacity: 0.35;
   }
 }

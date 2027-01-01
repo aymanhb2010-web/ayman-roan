@@ -1950,6 +1950,24 @@ html.restoring-smart-v66 body > *:not(#smartAddonsModal) { visibility: hidden !i
 <!-- SE_ZERO_FLASH_SUP_HEAD_V66 -->
 <script>try{if(sessionStorage.getItem('se_sup_was_open_v66')==='1'){document.documentElement.classList.add('se-sup-reopen-v66');}}catch(_){}</script>
 <style>html.se-sup-reopen-v66 #supervisorDashboardSection{display:flex !important;visibility:visible !important;opacity:1 !important;}html.se-sup-reopen-v66 #supervisorLoginModal{display:none !important;}</style>
+<style id="sePauseAnimHiddenV66">
+html.se-page-hidden *,
+html.se-page-hidden *::before,
+html.se-page-hidden *::after {
+  animation-play-state: paused !important;
+}
+</style>
+<script id="sePauseAnimHiddenJsV66">
+(function () {
+  function syncAnimState() {
+    if (document.documentElement) {
+      document.documentElement.classList.toggle('se-page-hidden', !!document.hidden);
+    }
+  }
+  document.addEventListener('visibilitychange', syncAnimState, { passive: true });
+  syncAnimState();
+})();
+</script>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">
