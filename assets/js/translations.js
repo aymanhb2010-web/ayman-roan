@@ -5663,6 +5663,12 @@ window.openExpandedChartModal = function openExpandedChartModal(sourceCanvasId, 
   modal.style.zIndex = '100000';
   document.body.classList.add('overflow-hidden');
 
+    try {
+        const _expSig = String(sourceChart && sourceChart.config && sourceChart.config.type || '') + '|' + JSON.stringify((sourceChart && sourceChart.data && sourceChart.data.labels) || []) + '|' + JSON.stringify(((sourceChart && sourceChart.data && sourceChart.data.datasets) || []).map(d => d && d.data));
+        const _expJustActed = window.__seLastUserChartActV66 && (Date.now() - window.__seLastUserChartActV66 < 1200);
+        if (!_expJustActed && window.expandedChartInstance && window.__seLastExpSigV66 === _expSig) return;
+        window.__seLastExpSigV66 = _expSig;
+    } catch (_) {}
     if (window.expandedChartInstance) {
         window.expandedChartInstance.destroy();
         window.expandedChartInstance = null;
@@ -5687,6 +5693,7 @@ window.openExpandedChartModal = function openExpandedChartModal(sourceCanvasId, 
     };
 
     const clonedOptions = {
+        animation: false,
         responsive: true,
         maintainAspectRatio: false,
         cutout: sourceChart.config.options && sourceChart.config.options.cutout,
