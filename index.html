@@ -22399,7 +22399,7 @@ window.__fmtTaskDateTime = function (ts) {
     _applyFont(content);
   }
 
-  setInterval(_ensureBar, 550);
+  setInterval(_ensureBar, 3500);
 })();
 </script>
 <script id="mahdharaHomeSectionV66" src="./assets/js/mahdhara-hub.js" defer></script>
@@ -22610,7 +22610,7 @@ window.__fmtTaskDateTime = function (ts) {
     }
   }
 
-  setInterval(_syncBtns, 800);
+  setInterval(_syncBtns, 3500);
   setTimeout(_syncBtns, 200);
   window.addEventListener('storage', _syncBtns);
 })();
@@ -23000,7 +23000,7 @@ window.__fmtTaskDateTime = function (ts) {
     try {
       const sec = document.getElementById('supervisorDashboardSection');
       if (sec && !sec.classList.contains('hidden')) {
-        _fetchSupPeriodReqs().then(_renderSupPeriodBar);
+        if (!window.__seLastSupPerFetch || Date.now() - window.__seLastSupPerFetch > 15000) { window.__seLastSupPerFetch = Date.now(); _fetchSupPeriodReqs().then(_renderSupPeriodBar); }
       }
     } catch (_) {}
   }, 1200);
