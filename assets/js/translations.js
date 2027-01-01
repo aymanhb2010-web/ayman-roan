@@ -4026,15 +4026,21 @@ window.setSalawatChartRange = function setSalawatChartRange(range) {
 
 function renderCharts(...args) {
             try {
+                if (!window.__seChartActBoundV66) {
+                    window.__seChartActBoundV66 = true;
+                    var _markAct = function () { window.__seLastUserChartActV66 = Date.now(); };
+                    document.addEventListener('click', _markAct, true);
+                    document.addEventListener('change', _markAct, true);
+                }
                 const _seForceChart = (args && args.length > 0 && args[0] === true);
+                const _seUserJustActed = window.__seLastUserChartActV66 && (Date.now() - window.__seLastUserChartActV66 < 1800);
                 const _seChartSig = [
                     (document.documentElement ? document.documentElement.className : ''),
                     (localStorage.getItem('quran_entries') || '').length + ':' + (localStorage.getItem('quran_entries') || '').slice(-120),
                     (localStorage.getItem('salawat_log') || '').length + ':' + (localStorage.getItem('salawat_log') || '').slice(-60),
-                    (localStorage.getItem('app_lang') || ''),
-                    String(window.__seChartFilterSig || '')
+                    (localStorage.getItem('app_lang') || '')
                 ].join('|');
-                if (!_seForceChart && window.__seLastChartSigV66 === _seChartSig && window.__seLastChartAtV66 && (Date.now() - window.__seLastChartAtV66) < 60000) {
+                if (!_seForceChart && !_seUserJustActed && window.__seLastChartSigV66 === _seChartSig && window.__seLastChartAtV66 && (Date.now() - window.__seLastChartAtV66) < 60000) {
                     return;
                 }
                 window.__seLastChartSigV66 = _seChartSig;
