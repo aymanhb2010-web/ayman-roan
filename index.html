@@ -31,9 +31,41 @@
           setTimeout(unlock, 3000);
         }, { once: true });
         setTimeout(unlock, 6000);
+
+        function isMahdharaUiOpen() {
+          try {
+            var sup = document.getElementById('supervisorDashboardSection');
+            if (sup && !sup.classList.contains('hidden')) return true;
+            var hub = document.getElementById('mhdStudentHubBdV66');
+            if (hub && hub.style.display !== 'none' && !hub.classList.contains('hidden')) return true;
+            var sl = document.getElementById('supervisorLoginModal');
+            if (sl && !sl.classList.contains('hidden')) return true;
+            var se = document.getElementById('studentEnrollmentModal');
+            if (se && !se.classList.contains('hidden')) return true;
+            if (sessionStorage.getItem('se_sup_was_open_v66') === '1') return true;
+            if (sessionStorage.getItem('se_stu_hub_open_v66') === '1') return true;
+          } catch (_) {}
+          return false;
+        }
+
         window.fetch = function (input, init) {
           var url = '';
-          try { url = (typeof input === 'string') ? input : (input && input.url ? input.url : ''); } catch (_) {}
+          var method = 'GET';
+          try {
+            url = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+            if (init && init.method) method = String(init.method).toUpperCase();
+            else if (input && input.method) method = String(input.method).toUpperCase();
+          } catch (_) {}
+
+          if (url && url.indexOf('/rest/v1/mahdhara_state') !== -1 && method === 'GET') {
+            if (!isMahdharaUiOpen()) {
+              return Promise.resolve(new Response('[]', {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+              }));
+            }
+          }
+
           if (!ready && url) {
             for (var i = 0; i < heavy.length; i++) {
               if (url.indexOf(heavy[i]) !== -1) {
