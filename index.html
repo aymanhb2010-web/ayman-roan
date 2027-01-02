@@ -3292,13 +3292,7 @@ window.syncBackToTopBtn();
         <button type="button" onclick="toggleQuranAutoScroll()" id="btnAutoScrollToggle" class="bg-teal-950/80 hover:bg-teal-900 text-teal-300 px-2.5 py-1 rounded-lg font-bold transition text-xs flex items-center gap-1 whitespace-nowrap" title="تمرير تلقائي لصفحة المصحف">
             <span>📜</span><span id="autoScrollBtnLabel">تمرير تلقائي</span>
         </button>
-        <select id="quranAutoScrollSpeed" onchange="changeQuranAutoScrollSpeed(this.value)" aria-label="سرعة التمرير التلقائي" class="bg-slate-800 border border-slate-600 text-teal-200 font-bold rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer">
-            <option value="12">بطيء جداً</option>
-            <option value="22" selected>هادئ 1x</option>
-            <option value="36">متوسط 1.5x</option>
-            <option value="54">سريع 2x</option>
-            <option value="78">سريع جداً 3x</option>
-        </select>
+        <input id="quranAutoScrollSpeed" type="number" min="1" max="150" step="1" value="12" oninput="changeQuranAutoScrollSpeed(this.value)" onchange="changeQuranAutoScrollSpeed(this.value)" aria-label="سرعة التمرير التلقائي" class="w-14 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1 text-center text-teal-200 font-bold text-xs focus:outline-none">
     </div>
 </div>
             
@@ -3350,13 +3344,7 @@ window.syncBackToTopBtn();
         <button type="button" onclick="toggleQuranAutoScroll()" id="btnFloatAutoScroll" class="bg-teal-950/90 hover:bg-teal-900 border border-teal-500/50 text-teal-300 px-2.5 py-1 rounded-lg text-xs font-bold transition whitespace-nowrap cursor-pointer">
             📜 تمرير
         </button>
-        <select id="floatAutoScrollSpeed" onchange="changeQuranAutoScrollSpeed(this.value)" aria-label="سرعة التمرير" class="bg-slate-900 border border-slate-700 text-teal-200 font-bold rounded-lg px-2 py-1 text-xs focus:outline-none cursor-pointer">
-            <option value="12">بطيء جداً</option>
-            <option value="22" selected>1x</option>
-            <option value="36">1.5x</option>
-            <option value="54">2x</option>
-            <option value="78">3x</option>
-        </select>
+        <input id="floatAutoScrollSpeed" type="number" min="1" max="150" step="1" value="12" oninput="changeQuranAutoScrollSpeed(this.value)" onchange="changeQuranAutoScrollSpeed(this.value)" aria-label="سرعة التمرير" class="w-14 bg-slate-800 border border-slate-600 rounded-lg px-1.5 py-1 text-center text-teal-200 font-bold text-xs focus:outline-none">
     </div>
 
     <div class="hidden sm:block w-px h-5 bg-slate-700 shrink-0"></div>
@@ -13228,9 +13216,11 @@ if (typeof clearGiftAndReload === "undefined") {
       <button id="btnFloatFontPlus" type="button" title="تكبير الخط" style="background:#1e293b;color:#f8fafc;border:1px solid #334155;border-radius:999px;min-width:34px;height:30px;padding:0 8px;font-weight:800;font-size:13px;cursor:pointer;">A+</button>
       <span style="width:1px;height:18px;background:rgba(148,163,184,0.3);margin:0 2px;"></span>
       <button id="btnFloatAutoScroll" type="button" title="تشغيل/إيقاف التمرير التلقائي" style="background:#0f766e;color:#f8fafc;border:1px solid rgba(45,212,191,0.45);border-radius:999px;height:30px;padding:0 12px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;">📜 تمرير</button>
+      <input id="capsuleAutoScrollSpeed" type="number" min="1" max="150" step="1" value="12" title="سرعة التمرير" aria-label="سرعة التمرير" style="width:48px;height:28px;background:#0f172a;color:#99f6e4;border:1px solid rgba(45,212,191,0.45);border-radius:999px;text-align:center;font-weight:800;font-size:12px;outline:none;padding:0 4px;">
     `;
 
     document.body.appendChild(bar);
+    const _capSpd=bar.querySelector('#capsuleAutoScrollSpeed');if(_capSpd){try{_capSpd.value=String(localStorage.getItem('mutanafisoon_quran_scroll_speed')||12);}catch(_){}const _syncCap=function(v){var n=Math.max(1,Math.min(150,Number(v)||12));if(typeof window.changeQuranAutoScrollSpeed==='function')window.changeQuranAutoScrollSpeed(n);['quranAutoScrollSpeed','floatAutoScrollSpeed','capsuleAutoScrollSpeed'].forEach(function(id){var el=document.getElementById(id);if(el&&String(el.value)!==String(n))el.value=String(n);});};_capSpd.oninput=function(){_syncCap(_capSpd.value);};_capSpd.onchange=function(){_syncCap(_capSpd.value);};['quranAutoScrollSpeed','floatAutoScrollSpeed'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){if(_capSpd&&String(_capSpd.value)!==String(el.value))_capSpd.value=String(el.value);});});}
 
     bar.querySelector("#btnFloatFontMinus").onclick = () => {
       fontSize = Math.max(MIN_SIZE, detectCurrentFontSize() - 2);
@@ -21412,6 +21402,7 @@ window.__fmtTaskDateTime = function (ts) {
       '<button type="button" class="se-lsm-btn" id="seLsMiniOpen" title="فتح نافذة الدروس">↗</button>' +
       '<button type="button" class="se-lsm-btn is-stop" id="seLsMiniStop" title="إيقاف الصوت وإغلاق">×</button>';
     document.body.appendChild(bar);
+    const _capSpd=bar.querySelector('#capsuleAutoScrollSpeed');if(_capSpd){try{_capSpd.value=String(localStorage.getItem('mutanafisoon_quran_scroll_speed')||12);}catch(_){}const _syncCap=function(v){var n=Math.max(1,Math.min(150,Number(v)||12));if(typeof window.changeQuranAutoScrollSpeed==='function')window.changeQuranAutoScrollSpeed(n);['quranAutoScrollSpeed','floatAutoScrollSpeed','capsuleAutoScrollSpeed'].forEach(function(id){var el=document.getElementById(id);if(el&&String(el.value)!==String(n))el.value=String(n);});};_capSpd.oninput=function(){_syncCap(_capSpd.value);};_capSpd.onchange=function(){_syncCap(_capSpd.value);};['quranAutoScrollSpeed','floatAutoScrollSpeed'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){if(_capSpd&&String(_capSpd.value)!==String(el.value))_capSpd.value=String(el.value);});});}
 
     const openFn = () => {
       if(typeof window.openQuranLessons === 'function'){
@@ -21635,6 +21626,7 @@ window.__fmtTaskDateTime = function (ts) {
       '<button type="button" class="se-rdm-btn" id="seRdMiniOpenV66" title="فتح نافذة الإذاعات">↗</button>' +
       '<button type="button" class="se-rdm-btn is-stop" id="seRdMiniStopV66" title="إيقاف البث وإغلاق">×</button>';
     document.body.appendChild(bar);
+    const _capSpd=bar.querySelector('#capsuleAutoScrollSpeed');if(_capSpd){try{_capSpd.value=String(localStorage.getItem('mutanafisoon_quran_scroll_speed')||12);}catch(_){}const _syncCap=function(v){var n=Math.max(1,Math.min(150,Number(v)||12));if(typeof window.changeQuranAutoScrollSpeed==='function')window.changeQuranAutoScrollSpeed(n);['quranAutoScrollSpeed','floatAutoScrollSpeed','capsuleAutoScrollSpeed'].forEach(function(id){var el=document.getElementById(id);if(el&&String(el.value)!==String(n))el.value=String(n);});};_capSpd.oninput=function(){_syncCap(_capSpd.value);};_capSpd.onchange=function(){_syncCap(_capSpd.value);};['quranAutoScrollSpeed','floatAutoScrollSpeed'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){if(_capSpd&&String(_capSpd.value)!==String(el.value))_capSpd.value=String(el.value);});});}
 
     const openFn = () => {
       if(typeof window.openQuranRadio === 'function'){
