@@ -6391,7 +6391,7 @@ https://114surah.com`;
     // 🔒 مزامنة خاصة حية لحسابك فقط (users/<UID>/state)
     // =========================================================
     const OWNER_EMAIL = ''; /* GOOGLE-SIGNIN-OPEN-TO-ALL-V66 */
-    const PRIVATE_SYNC_KEYS = ['quran_entries', 'mutqinan_tiwal_planner_v1'];
+    const PRIVATE_SYNC_KEYS = ['quran_entries', 'mutqinan_tiwal_planner_v1', 'mutqinan_tiwal_days_v1', 'mutqinan_tiwal_days_mode_v1', 'mutqinan_tiwal_goal_unit_v1', 'mutqinan_tiwal_goal_value_v1', 'mutqinan_tiwal_order_mode_v1', 'mutanafisun_mutafallit_days', 'mutanafisun_plan_days', 'mutanafisun_plan_unit'];
     const PRIVATE_AUTH_FLAG_KEY = 'mutanafisun_google_authed';
     const PRIVATE_DELETED_KEY = 'mutanafisun_private_deleted_keys_v1';
     const PRIVATE_REV_KEY = 'mutanafisun_private_rev_v1';
@@ -6663,7 +6663,7 @@ https://114surah.com`;
                         clearEntriesFromDeleted(currentEntries, deletedSet);
                         isApplyingPrivateRemote = true;
                         origSetItem('quran_entries', JSON.stringify(currentEntries));
-                        origSetItem(JSON.stringify(currentPlanner));
+                        origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(currentPlanner));
                         if (Array.isArray(window.entries)) { window.entries.length = 0; currentEntries.forEach(it => window.entries.push(it)); }
                         if (typeof renderAll === 'function') { try { renderAll(); } catch (_) {} }
                         if (typeof renderTiwalReviewGrid === 'function') { try { renderTiwalReviewGrid(); } catch (_) {} }
@@ -6776,7 +6776,7 @@ https://114surah.com`;
             );
             remoteRev = Math.max(remoteRev, incomingRev);
             origSetItem('quran_entries', JSON.stringify(mergedEntries));
-            origSetItem(JSON.stringify(mergedPlanner));
+            origSetItem('mutqinan_tiwal_planner_v1', JSON.stringify(mergedPlanner));
             /* TIWAL-SYNC-SETTINGS-V66 */
             if (remote.mutqinan_tiwal_days_v1) origSetItem('mutqinan_tiwal_days_v1', String(remote.mutqinan_tiwal_days_v1));
             /* TIWAL-SYNC-EXTRA-V66-PULL */
