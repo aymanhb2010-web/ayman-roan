@@ -5494,7 +5494,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.updateCloudReview = async function(amount, syncedTotal) {
         const delta = Number(amount);
-        if (!canApplyCloudDelta(delta, false)) return;
+        if (isApplyingPrivateRemote || (window.__seSuppressCloudDeltaUntil || 0) > Date.now()) { if (typeof syncedTotal !== 'undefined') localStorage.setItem('mutanafisun_synced_review', String(syncedTotal)); return; } if (!canApplyCloudDelta(delta, false)) return;
         try {
             await ensureAnonAuth();
             await runTransaction(totalReviewRef, (currentVal) => {
@@ -5510,7 +5510,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.updateCloudKhatmat = async function(amount) {
         const delta = Number(amount);
-        if (!canApplyCloudDelta(delta, false)) return;
+        if (isApplyingPrivateRemote || (window.__seSuppressCloudDeltaUntil || 0) > Date.now()) return; if (!canApplyCloudDelta(delta, false)) return;
         try {
             await ensureAnonAuth();
             await runTransaction(totalKhatmatRef, (currentVal) => {
@@ -6750,7 +6750,7 @@ https://114surah.com`;
         const incomingRev = Number(remote.rev || remote.updatedAt || 0);
         if (privatePushInFlight || privatePushQueued || window.__mahdharaActiveMirrorStudentId) return null;
         if (Date.now() - lastLocalMutationAt < 400 && incomingRev <= localRev) return null;
-        isApplyingPrivateRemote = true;
+        isApplyingPrivateRemote = true; window.__seSuppressCloudDeltaUntil = Date.now() + 8000;
         try {
             const localEntries = safeJsonParse(localStorage.getItem('quran_entries'), []);
             const remoteArr = Array.isArray(remote.quran_entries) ? remote.quran_entries : [];
