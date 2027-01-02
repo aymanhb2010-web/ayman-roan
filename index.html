@@ -1970,6 +1970,15 @@ html.se-page-hidden *::after {
   syncAnimState();
 })();
 </script>
+<style id="seClsReserveSafeV70">
+@media (max-width: 640px) {
+  .hero-hadith-naskh { min-height: 88px !important; }
+  #mainActionButtonsBar { min-height: 156px; align-content: flex-start; }
+}
+@media (min-width: 641px) {
+  #mainActionButtonsBar { min-height: 88px; align-content: flex-start; }
+}
+</style>
 </head>
 
 <body class="min-h-screen p-4 md:p-8 bg-slate-950 text-slate-100 overflow-x-hidden w-full max-w-[100vw]">

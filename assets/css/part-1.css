@@ -2665,3 +2665,25 @@ body.hide-ayah-mutashabih-badges .ayah-mutashabih-badge {
     visibility: hidden !important;
   }
 }
+
+/* SE_GPU_COMPOSITED_V70 */
+@keyframes app-icon-gradient-shift {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 1; }
+}
+@keyframes quranBorderFlow {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes khatmahReviewFlow {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes totalKhatmahBorderPulse {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+@keyframes pwaIconNudgeGlow {
+  0%, 100% { opacity: 0.88; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
