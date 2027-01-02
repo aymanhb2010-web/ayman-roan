@@ -5333,22 +5333,22 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <!-- Firebase Real-Time & Total Counters & Sync -->
-<script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, onValue, push, onDisconnect, runTransaction, set, get, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-    import {
-        getAuth,
-        setPersistence,
-        indexedDBLocalPersistence,
-        browserLocalPersistence,
-        signInAnonymously,
-        onAuthStateChanged,
-        GoogleAuthProvider,
-        signInWithPopup,
-        signInWithRedirect,
-        getRedirectResult,
-        signOut
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+<script type="module" id="seDeferFirebaseV71">
+(function(){var __seFbDone=false;async function __seBootFirebase(){if(__seFbDone)return;__seFbDone=true;["pointerdown","touchstart","scroll","keydown","click"].forEach(function(e){window.removeEventListener(e,__seBootFirebase,{passive:true});});const[{initializeApp},{getDatabase,ref,onValue,push,onDisconnect,runTransaction,set,get,remove},{getAuth,setPersistence,indexedDBLocalPersistence,browserLocalPersistence,signInAnonymously,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,getRedirectResult,signOut}]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js"),import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js")]);
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     const firebaseConfig = {
         apiKey: "AIzaSyDl-b2dQKa7Zr178a5zWEPfj2lFzzptCMA",
@@ -5920,7 +5920,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, delayMs);
     }
 
-    window.addEventListener('load', () => {
+    ((fn)=>document.readyState==="complete"?setTimeout(fn,0):window.addEventListener("load",fn))(() => {
         scheduleRealtimeListeners(1200);
     }, { once: true });
 
@@ -6675,8 +6675,8 @@ https://114surah.com`;
                 /* USERNAME-SYNC-V66 */
                 /* MUTAFALLIT-SYNC-V66 */
                 mutanafisun_mutafallit_days: localStorage.getItem('mutanafisun_mutafallit_days') || '',
-                quran_username: localStorage.getItem('quran_username') || '',
-                mutanafisun_own_names: localStorage.getItem('mutanafisun_own_names') || '',
+                quran_username: (localStorage.getItem('quran_username') || '').trim() || (window.__seLastRemoteUsername || ''),
+                mutanafisun_own_names: (localStorage.getItem('mutanafisun_own_names') || '') || (window.__seLastRemoteOwnNames || ''),
                 quran_multi_bookmarks_v66: localStorage.getItem('quran_multi_bookmarks_v66') || '',
                 quran_bookmark_surah: localStorage.getItem('quran_bookmark_surah') || '',
                 quran_bookmark_ayah: localStorage.getItem('quran_bookmark_ayah') || '',
@@ -6782,12 +6782,12 @@ https://114surah.com`;
             }, 80);
             try { if (remote.mutanafisun_mutafallit_days) origSetItem('mutanafisun_mutafallit_days', String(remote.mutanafisun_mutafallit_days)); } catch (_) {}
             /* quota guard: mutqinan_tiwal_planner_v1 is sanitized & merged cleanly above */
-            if (remote.quran_username && String(remote.quran_username).trim()) {
-                origSetItem('quran_username', String(remote.quran_username).trim());
-                const unIn = document.getElementById('userNameInput') || document.getElementById('userName');
-                if (unIn && unIn.value !== String(remote.quran_username).trim()) unIn.value = String(remote.quran_username).trim();
-            }
-            if (remote.mutanafisun_own_names && String(remote.mutanafisun_own_names).length > 2) origSetItem('mutanafisun_own_names', String(remote.mutanafisun_own_names));
+            const __seOwnFrom = String(remote.mutanafisun_own_names || localStorage.getItem('mutanafisun_own_names') || ''); let __seOwnBest = ''; try { const __oa = JSON.parse(__seOwnFrom); if (Array.isArray(__oa) && __oa.length) { const __cl = __oa.map(function(x){ return String(x || '').trim(); }).filter(function(x){ return x.length >= 2; }); __seOwnBest = __cl[0] || ''; } } catch (_) {} const __seRemU = (remote.quran_username && String(remote.quran_username).trim()) || ''; if (__seRemU) window.__seLastRemoteUsername = __seRemU; const __sePullName = __seRemU || (localStorage.getItem('quran_username') || '').trim() || __seOwnBest;
+            if (__sePullName) {
+                origSetItem('quran_username', __sePullName);
+                try { if (typeof username !== 'undefined') username = __sePullName; } catch (_) {}
+                const unIn = document.getElementById('usernameInput') || document.getElementById('userNameInput') || document.getElementById('userName'); if (unIn && unIn.value !== __sePullName) unIn.value = __sePullName; try { if (typeof updateReaderBadgeUI === 'function') updateReaderBadgeUI(__sePullName); } catch (_) {} }
+            if (remote.mutanafisun_own_names && String(remote.mutanafisun_own_names).length > 2) { window.__seLastRemoteOwnNames = String(remote.mutanafisun_own_names); origSetItem('mutanafisun_own_names', String(remote.mutanafisun_own_names)); }
             if (remote.quran_multi_bookmarks_v66 && String(remote.quran_multi_bookmarks_v66).length > 2) origSetItem('quran_multi_bookmarks_v66', String(remote.quran_multi_bookmarks_v66));
             if (remote.quran_bookmark_surah) origSetItem('quran_bookmark_surah', String(remote.quran_bookmark_surah));
             if (remote.quran_bookmark_ayah) origSetItem('quran_bookmark_ayah', String(remote.quran_bookmark_ayah));
@@ -7073,6 +7073,7 @@ https://114surah.com`;
             pullAndMergePrivateState(true);
         }
     });
+}window.__seBootFirebase=__seBootFirebase;if(/[?&](code|state|authuser)=/.test(location.search)){__seBootFirebase();}else{["pointerdown","touchstart","scroll","keydown","click"].forEach(function(e){window.addEventListener(e,__seBootFirebase,{once:true,passive:true});});setTimeout(__seBootFirebase,12000);}})();
 </script>
 
     <!-- 1. قالب بطاقة السور (المستقل) -->
