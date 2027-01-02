@@ -4986,7 +4986,7 @@ if (cnt === 0) {
             if (adhanToastTimeout) clearTimeout(adhanToastTimeout);
             adhanToastTimeout = setTimeout(() => {
                 hideAdhanToast();
-            }, 60000);
+            }, playSound ? 600000 : 60000);
         }
 
         if (playSound) {
@@ -4995,6 +4995,7 @@ if (cnt === 0) {
             let audioFileName = 'https://114surah.com/athanMAK.mp3';
             if (audioType === 'madinah') audioFileName = 'https://114surah.com/athanMAD.mp3';
             if (audioType === 'riyadh') audioFileName = 'https://114surah.com/athanRiyadh.mp3';
+            if (window.__seAthanExtraMap && window.__seAthanExtraMap[audioType]) audioFileName = window.__seAthanExtraMap[audioType];
 
             stopAthanAudio();
             currentAthanAudio = new Audio(audioFileName);
@@ -18830,6 +18831,7 @@ window.openHaramainLive=openHr;new MutationObserver(ensureBtn).observe(document.
 
   var CITY_KEY = 'mutanafisun_prayer_city_v1';
 
+  window.__seAthanExtraMap = (typeof EXTRA_MAP !== 'undefined') ? EXTRA_MAP : {};
   function injectExtraAthanOptions() {
     var sel = document.getElementById('athanAudioSelect');
     if (!sel || sel.getAttribute('data-extra-athan-added') === '1') return;
