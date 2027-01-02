@@ -1,4 +1,4 @@
-const APP_VERSION = 'mutanafisun-pwa-v7.0';
+const APP_VERSION = 'mutanafisun-pwa-v7.1';
 const CORE_CACHE = `${APP_VERSION}-core`;
 const RUNTIME_CACHE = `${APP_VERSION}-runtime`;
 
