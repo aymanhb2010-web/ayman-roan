@@ -140,7 +140,7 @@
     </script>
 
     <!-- Chart.js & SheetJS & html2canvas -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+    <script id="seDeferChartJsV71">(function(){var done=false;function loadC(){if(done)return;done=true;var s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/chart.js";s.async=true;s.onload=function(){try{if(typeof window.renderCharts==="function")window.renderCharts();}catch(e){}try{window.dispatchEvent(new Event("se-chartjs-loaded"));}catch(e){}};document.head.appendChild(s);["pointerdown","touchstart","scroll","keydown"].forEach(function(ev){window.removeEventListener(ev,loadC,{passive:true});});}["pointerdown","touchstart","scroll","keydown"].forEach(function(ev){window.addEventListener(ev,loadC,{passive:true,once:true});});setTimeout(loadC,13000);})();</script>
 
     <!-- App Icon / Favicon -->
     <link rel="icon" type="image/png" href="./preview.png">
@@ -3030,7 +3030,7 @@ html.se-page-hidden *::after {
         document.body.classList.contains('supervisor-dashboard-open') ||
         document.body.classList.contains('student-portal-open');
     const scrollY = window.scrollY || document.documentElement.scrollTop || 0;
-    const shouldShow = !modalOpen && scrollY > 260;
+    const shouldShow = !modalOpen && scrollY > 260; if (window.__seBttLast === shouldShow) return; window.__seBttLast = shouldShow;
 
     btn.classList.toggle('opacity-0', !shouldShow);
     btn.classList.toggle('pointer-events-none', !shouldShow);
@@ -3044,9 +3044,9 @@ html.se-page-hidden *::after {
     btn.style.transform = shouldShow ? 'translateY(0)' : 'translateY(0.75rem)';
 };
 
-window.addEventListener('scroll', window.syncBackToTopBtn, { passive: true });
-document.addEventListener('DOMContentLoaded', window.syncBackToTopBtn);
-window.syncBackToTopBtn();
+var __seBttR=0; window.addEventListener('scroll', function(){ if(__seBttR) return; __seBttR=1; requestAnimationFrame(function(){ __seBttR=0; window.syncBackToTopBtn(); }); }, { passive: true });
+document.addEventListener('DOMContentLoaded', function(){ requestAnimationFrame(window.syncBackToTopBtn); }, { once: true });
+requestAnimationFrame(window.syncBackToTopBtn);
 
 
     function toggleAboutModal(show) {
@@ -3598,12 +3598,12 @@ window.syncBackToTopBtn();
       return;
     }
 
-    scrollWrap.classList.remove('overflow-x-auto');
-    scrollWrap.classList.add('overflow-hidden');
-    scrollWrap.scrollLeft = 0;
-
     var width = Math.max(260, scrollWrap.clientWidth || 600);
     var height = Math.max(150, scrollWrap.clientHeight || 190);
+
+    scrollWrap.classList.remove('overflow-x-auto');
+    scrollWrap.classList.add('overflow-hidden');
+    if (scrollWrap.scrollLeft !== 0) scrollWrap.scrollLeft = 0;
     var dpr = window.devicePixelRatio || 1;
 
     track.style.width = '100%';
@@ -20105,7 +20105,7 @@ window.__fmtTaskDateTime = function (ts) {
     window.Chart = WrappedChart;
   }
   installChartGuard();
-  window.addEventListener('load', installChartGuard);
+  window.addEventListener('load', installChartGuard); window.addEventListener('se-chartjs-loaded', installChartGuard);
 })();
 </script>
 
