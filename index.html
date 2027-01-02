@@ -3045,8 +3045,8 @@ html.se-page-hidden *::after {
 };
 
 var __seBttR=0; window.addEventListener('scroll', function(){ if(__seBttR) return; __seBttR=1; requestAnimationFrame(function(){ __seBttR=0; window.syncBackToTopBtn(); }); }, { passive: true });
-document.addEventListener('DOMContentLoaded', function(){ requestAnimationFrame(window.syncBackToTopBtn); }, { once: true });
-requestAnimationFrame(window.syncBackToTopBtn);
+setTimeout(function(){ requestAnimationFrame(window.syncBackToTopBtn); }, 6000);
+
 
 
     function toggleAboutModal(show) {
@@ -16165,9 +16165,9 @@ html.theme-sepia #quranSubHeader .bg-emerald-600 {
     };
 
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => setTimeout(applyAnim, 150)).catch(applyAnim);
+      document.fonts.ready.then(() => setTimeout(applyAnim, 2500)).catch(applyAnim);
     } else {
-      setTimeout(applyAnim, 150);
+      setTimeout(applyAnim, 2500);
     }
   }
 
