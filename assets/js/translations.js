@@ -2360,7 +2360,7 @@ window.syncFuturRangeButtons = function syncFuturRangeButtons(activeMode) {
                     var dt = Math.min(0.05, (ts - lastTime) / 1000);
                     lastTime = ts;
 
-                    window._futurLiveShiftPx += dt * 85;
+                    window._futurLiveShiftPx += dt * 95;
 
                     if (typeof window.renderFuturEcg === 'function') {
                         window.renderFuturEcg(window._futurHeatmapMode || 30, true, ts);
