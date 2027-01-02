@@ -1,874 +1,14 @@
-(function () {
-    const SUPERVISOR_PIN_DEFAULT = '2026'; // يُستخدم فقط كترحيل لمرة واحدة إذا وُجدت جلسة قديمة بدون هاش
-    const KEY_LOCK = 'mutqinan_supervisor_session_lock_v1';
-    const KEY_LOCAL = 'mutqinan_supervisor_local_session_v1';
-
-    const KEY_MAHDHARA_STUDENTS = 'mutqinan_mahdhara_students_v1';
-    const KEY_MAHDHARA_ATTENDANCE = 'mutqinan_mahdhara_attendance_v1';
-    const KEY_MAHDHARA_SUBMISSIONS = 'mutqinan_mahdhara_submissions_v1';
-    const KEY_STUDENT_LINK = 'mutqinan_student_linked_v1';
-
-    const PASS_HASH_KEY = 'mahdhara_supervisor_pass_hash';
-    const PASS_UPDATED_KEY = 'mahdhara_supervisor_pass_updated_at';
-    const SUPERVISOR_NAME_KEY = 'mahdhara_supervisor_name_v1';
-
-    // إعدادات المزامنة السحابية مع Supabase (نفس مشروع الآراء)
-    const SB_STATE_TABLE = 'mahdhara_state';
-    const SB_STATE_ID = 'default';
-    let _cloudPullInFlight = false;
-    let _cloudPushTimer = null;
-
-    const SB_REST_URL = 'https://vwostqcwpffpfmummagy.supabase.co/rest/v1/mahdhara_state';
-    const SB_ANON_KEY = 'sb_publishable_q1gPuUk-Y0dwJ6URpFuseg_WVe2561l';
-
-    async function ensureMahdharaClientReady() {
-        if (window.__opinionsSb) return window.__opinionsSb;
-        try {
-            if (typeof window.__ensureSupabaseLoaded === 'function') {
-                await window.__ensureSupabaseLoaded();
-            }
-        } catch (_) {}
-        try {
-            if (!window.__opinionsSb && typeof window.initOpinionsSb === 'function') {
-                window.initOpinionsSb();
-            }
-        } catch (_) {}
-        return window.__opinionsSb || null;
-    }
-
-    function getMahdharaSb() {
-        return window.__opinionsSb || null;
-    }
-
-    function hasActiveAddStudentDraft() {
-        const form = document.getElementById('mahdharaAddStudentForm');
-        if (!form || form.classList.contains('hidden')) return false;
-        const active = document.activeElement;
-        if (active && form.contains(active)) return true;
-        return Array.from(form.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"]'))
-            .some((el) => el.id !== 'mahdharaStudentAge' && (el.value || '').trim().length > 0);
-    }
-
-    function ensureDraftFlushOnBlur() {
-        if (window.__mahdharaDraftFlushBound) return;
-        window.__mahdharaDraftFlushBound = true;
-        document.addEventListener('focusout', () => {
-            setTimeout(() => {
-                if (!window.__mahdharaPendingRender) return;
-                if (hasActiveAddStudentDraft()) return;
-                window.__mahdharaPendingRender = false;
-                if (typeof isSessionValid === 'function' && isSessionValid()) {
-                    const dashboard = document.getElementById('supervisorDashboardSection');
-                    if (dashboard && !dashboard.classList.contains('hidden')) {
-                        renderMahdharaDashboard();
-                    }
-                }
-            }, 150);
-        }, true);
-    }
-
-    async function pullMahdharaFromCloud(silent = true) {
-        if (_cloudPullInFlight) return false;
-        _cloudPullInFlight = true;
-        try {
-            const sb = await ensureMahdharaClientReady();
-            let data = null;
-
-            if (sb) {
-                const res = await sb
-                    .from(SB_STATE_TABLE)
-                    .select('students, attendance, submissions, session_lock, updated_at')
-                    .eq('id', SB_STATE_ID)
-                    .maybeSingle();
-                if (res.error) throw res.error;
-                data = res.data;
-            } else {
-                const r = await fetch(
-                    `${SB_REST_URL}?id=eq.${encodeURIComponent(SB_STATE_ID)}&select=students,attendance,submissions,session_lock,updated_at`,
-                    {
-                        headers: {
-                            apikey: SB_ANON_KEY,
-                            Authorization: `Bearer ${SB_ANON_KEY}`
-                        }
-                    }
-                );
-                if (!r.ok) throw new Error(`HTTP ${r.status}`);
-                const rows = await r.json();
-                data = Array.isArray(rows) ? rows[0] : null;
-            }
-
-            if (!data) return false;
-
-            if (Array.isArray(data.students)) {
-                writeJSON(KEY_MAHDHARA_STUDENTS, data.students);
-            }
-            if (data.attendance && typeof data.attendance === 'object') {
-                writeJSON(KEY_MAHDHARA_ATTENDANCE, data.attendance);
-            }
-            if (Array.isArray(data.submissions)) {
-                if (!window.__mahdharaRevertHoldUntil || Date.now() > window.__mahdharaRevertHoldUntil) {
-                    writeJSON(KEY_MAHDHARA_SUBMISSIONS, data.submissions);
-                }
-            }
-            writeJSON(KEY_LOCK, data.session_lock || null);
-
-            syncSupervisorUI();
-            renderStudentPortal();
-            if (isSessionValid()) {
-                const dashboard = document.getElementById('supervisorDashboardSection');
-                if (dashboard && !dashboard.classList.contains('hidden')) {
-                    if (hasActiveAddStudentDraft()) {
-                        window.__mahdharaPendingRender = true;
-                        ensureDraftFlushOnBlur();
-                    } else {
-                        renderMahdharaDashboard();
-                    }
-                }
-            }
-            return true;
-        } catch (err) {
-            if (!silent) console.warn('Mahdhara cloud pull failed:', err);
-            return false;
-        } finally {
-            _cloudPullInFlight = false;
-        }
-    }
-
-    async function pushMahdharaToCloud(partialPatch) {
-        try {
-            const payload = Object.assign({
-                id: SB_STATE_ID,
-                students: loadStudents(),
-                attendance: loadAttendance(),
-                submissions: loadSubmissions(),
-                session_lock: readJSON(KEY_LOCK),
-                updated_at: new Date().toISOString()
-            }, partialPatch || {});
-
-            const sb = await ensureMahdharaClientReady();
-            if (sb) {
-                const { error } = await sb
-                    .from(SB_STATE_TABLE)
-                    .upsert(payload, { onConflict: 'id' });
-
-                if (error) {
-                    console.warn('Mahdhara cloud push error:', error.message);
-                    return false;
-                }
-                return true;
-            }
-
-            const r = await fetch(`${SB_REST_URL}?on_conflict=id`, {
-                method: 'POST',
-                headers: {
-                    apikey: SB_ANON_KEY,
-                    Authorization: `Bearer ${SB_ANON_KEY}`,
-                    'Content-Type': 'application/json',
-                    Prefer: 'resolution=merge-duplicates,return=minimal'
-                },
-                body: JSON.stringify(payload)
-            });
-
-            if (!r.ok) {
-                console.warn('Mahdhara REST push failed:', r.status, await r.text());
-                return false;
-            }
-            return true;
-        } catch (err) {
-            console.warn('Mahdhara cloud push failed:', err);
-            return false;
-        }
-    }
-
-    function scheduleCloudPush(partialPatch) {
-        clearTimeout(_cloudPushTimer);
-        _cloudPushTimer = setTimeout(() => {
-            pushMahdharaToCloud(partialPatch);
-        }, 180);
-    }
-
-    let activeMahdharaTab = 'students';
-    let activeMahdharaPeriod = 'morning';
-
-    function generateSessionId() {
-        return 'sess_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-    }
-
-    function getDeviceLabel() {
-        const ua = navigator.userAgent || '';
-        const os = /Windows/i.test(ua) ? 'Windows' : /Android/i.test(ua) ? 'Android' : /iPhone|iPad/i.test(ua) ? 'iOS' : /Mac/i.test(ua) ? 'macOS' : 'Device';
-        const br = /Edg/i.test(ua) ? 'Edge' : /Chrome/i.test(ua) ? 'Chrome' : /Firefox/i.test(ua) ? 'Firefox' : /Safari/i.test(ua) ? 'Safari' : 'Browser';
-        return `${br} - ${os}`;
-    }
-
-    function readJSON(key) {
-        try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) { return null; }
-    }
-
-    function writeJSON(key, val) {
-        if (val === null) localStorage.removeItem(key);
-        else localStorage.setItem(key, JSON.stringify(val));
-    }
-
-    function isSessionValid() {
-        const localSess = readJSON(KEY_LOCAL);
-        const lockSess = readJSON(KEY_LOCK);
-        return Boolean(localSess && lockSess && localSess.activeSessionId && localSess.activeSessionId === lockSess.activeSessionId);
-    }
-
-    function todayKey() {
-        const now = new Date();
-        const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
-        const d = String(now.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-    }
-
-    function normalizePhone(raw) {
-        let digits = String(raw || '')
-            .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
-            .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776))
-            .replace(/\D+/g, '');
-        if (digits.startsWith('00966')) digits = digits.slice(5);
-        else if (digits.startsWith('966')) digits = digits.slice(3);
-        if (digits.startsWith('5') && digits.length === 9) digits = '0' + digits;
-        return digits;
-    }
-
-    function normalizeMahdharaPhone(raw) {
-        return normalizePhone(raw);
-    }
-
-    function isValidSaudiPhone(phone) {
-        return /^05\d{8}$/.test(phone);
-    }
-
-    function findStudentByIdentifier(identifier, studentsList) {
-        const raw = String(identifier || '').trim();
-        if (!raw) return null;
-        const phone = normalizePhone(raw);
-        const upper = raw.toUpperCase();
-        const list = Array.isArray(studentsList) ? studentsList : loadStudents();
-        return list.find((s) =>
-            (phone && normalizePhone(s.phone) === phone) ||
-            String(s.inviteCode || '').toUpperCase() === upper
-        ) || null;
-    }
-
-    function generateStudentCode() {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let part = '';
-        for (let i = 0; i < 6; i++) {
-            part += chars[Math.floor(Math.random() * chars.length)];
-        }
-        return `MHD-${part}`;
-    }
-
-    function loadStudents() {
-        const data = readJSON(KEY_MAHDHARA_STUDENTS);
-        return Array.isArray(data) ? data : [];
-    }
-
-    function saveStudents(list) {
-        writeJSON(KEY_MAHDHARA_STUDENTS, list);
-        scheduleCloudPush({ students: list });
-    }
-
-    function appendStudentStatusLog(student, action, note = '', actor = '') {
-        if (!student || typeof student !== 'object') return student;
-        const history = Array.isArray(student.statusHistory) ? student.statusHistory.slice() : [];
-        history.unshift({
-            id: 'hst_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            action, // 'registered' | 'linked' | 'revoked' | 'activated' | 'regenerated'
-            note,
-            actor,
-            at: new Date().toISOString()
-        });
-        student.statusHistory = history.slice(0, 30);
-        return student;
-    }
-
-    function formatStudentLogLabel(action) {
-        if (action === 'registered') return 'تسجيل الطالب وأول نشاط';
-        if (action === 'linked') return 'تم القبول والربط بالمحضرة';
-        if (action === 'revoked') return 'تم إيقاف الحساب من المشرف';
-        if (action === 'activated') return 'تم فتح الإيقاف وتفعيل الحساب';
-        if (action === 'regenerated') return 'تم تجديد الكود وتفعيله';
-        return 'تحديث حالة';
-    }
-
-    function formatStudentLogTime(iso) {
-        if (!iso) return '—';
-        const d = new Date(iso);
-        if (Number.isNaN(d.getTime())) return '—';
-        return `${d.toISOString().slice(0, 10)} · ${d.toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn', { hour: '2-digit', minute: '2-digit' })}`;
-    }
-
-    function getStudentStatusHistory(student) {
-        const raw = Array.isArray(student?.statusHistory) ? student.statusHistory.slice() : [];
-        const hasRegistered = raw.some((h) => h && h.action === 'registered');
-        if (!hasRegistered && student?.createdAt) {
-            raw.push({
-                id: 'reg_' + (student.id || ''),
-                action: 'registered',
-                note: student.inviteCode ? `الكود: ${student.inviteCode}` : '',
-                actor: 'المشرف',
-                at: student.createdAt
-            });
-        }
-        return raw;
-    }
-
-    function loadAttendance() {
-        const data = readJSON(KEY_MAHDHARA_ATTENDANCE);
-        return (data && typeof data === 'object') ? data : {};
-    }
-
-    /* SE_AUTO_ATTENDANCE_V66 */
-window.__saveMahdharaAttendance = saveAttendance;
-window.__syncAutoAttendanceFromSubsV66 = function (targetDate) {
-    try {
-        const toLocalIso = (ts) => {
-            if (!ts) return '';
-            const d = new Date(ts);
-            if (isNaN(d.getTime())) return '';
-            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-        };
-        const nowD = new Date();
-        const dateStr = targetDate || (nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0'));
-        const stus = typeof loadStudents === 'function' ? loadStudents() : JSON.parse(localStorage.getItem('mutqinan_mahdhara_students_v1') || '[]');
-        const subs = typeof loadSubmissions === 'function' ? loadSubmissions() : JSON.parse(localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '[]');
-        if (!Array.isArray(stus) || !Array.isArray(subs) || !subs.length) return false;
-        const att = typeof loadAttendance === 'function' ? loadAttendance() : (JSON.parse(localStorage.getItem('mutqinan_mahdhara_attendance_v1') || '{}') || {});
-        let changed = false;
-        subs.forEach(sb => {
-            if (!sb || !sb.studentId) return;
-            const dSub = toLocalIso(sb.submittedAt);
-            const dRev = toLocalIso(sb.reviewedAt);
-            const dEntry = String(sb.date || '').trim();
-            if (dSub !== dateStr && dRev !== dateStr && dEntry !== dateStr) return;
-            const st = stus.find(s => s && s.id === sb.studentId);
-            if (!st) return;
-            const period = st.period || st.attendancePeriod || 'morning';
-            if (!att[dateStr] || typeof att[dateStr] !== 'object') att[dateStr] = {};
-            if (!att[dateStr][period] || typeof att[dateStr][period] !== 'object') att[dateStr][period] = {};
-            if (!att[dateStr][period][st.id]) {
-                att[dateStr][period][st.id] = 'present';
-                changed = true;
-            }
-        });
-        if (changed) {
-            if (typeof saveAttendance === 'function') saveAttendance(att);
-            else localStorage.setItem('mutqinan_mahdhara_attendance_v1', JSON.stringify(att));
-        }
-        return changed;
-    } catch (_) { return false; }
-};
-function saveAttendance(obj) {
-        writeJSON(KEY_MAHDHARA_ATTENDANCE, obj);
-        scheduleCloudPush({ attendance: obj });
-    }
-
-    function loadSubmissions() {
-        const data = readJSON(KEY_MAHDHARA_SUBMISSIONS);
-        return Array.isArray(data) ? data : [];
-    }
-
-    window.__saveMahdharaSubmissions = saveSubmissions;
-function saveSubmissions(list) {
-        window.__saveMahdharaSubmissions = saveSubmissions;
-        writeJSON(KEY_MAHDHARA_SUBMISSIONS, list);
-        scheduleCloudPush({ submissions: list });
-    }
-
-    /* === REVERT-IIFE-BRIDGE-V66 === */
-    window.__mahdharaRevertSubmission = function (subId) {
-        const list = loadSubmissions();
-        const target = list.find(x => x && x.id === subId);
-        if (!target) return { ok: false };
-        target.status = 'pending';
-        delete target.reviewedAt;
-        target.revertedAt = Date.now();
-        window.__mahdharaRevertHoldUntil = Date.now() + 6000;
-        saveSubmissions(list);
-        try { if (window.__seShownCertKeys && typeof window.__seShownCertKeys.clear === 'function') window.__seShownCertKeys.clear(); } catch (_) {}
-        try {
-            const stObj = (typeof loadStudents === 'function' ? loadStudents() : []).find(s => s && s.id === target.studentId) || null;
-            const code = (stObj && stObj.inviteCode) || target.inviteCode || '';
-            if (window.__seRtdb && code) {
-                const stuSubs = list.filter(x => x && x.studentId === target.studentId);
-                window.__seRtdb.set(window.__seRtdb.ref(window.__seRtdb.db, 'mahdhara_students_cloud/' + code + '/submissions'), stuSubs).catch(() => {});
-                window.__seRtdb.set(window.__seRtdb.ref(window.__seRtdb.db, 'mahdhara_students_cloud/' + code + '/updatedAt'), Date.now()).catch(() => {});
-            }
-        } catch (_) {}
-        return { ok: true, subId: subId, status: target.status };
-    };
-
-    function escHtml(s) {
-        return String(s || '').replace(/[&<>"']/g, (c) => ({
-            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-        }[c]));
-    }
-
-    // ===== إدارة رمز المشرف (SHA-256) =====
-    window.hashSupervisorSecret = async function (value) {
-        const clean = String(value || '').trim();
-        const enc = new TextEncoder().encode(clean);
-        const buf = await crypto.subtle.digest('SHA-256', enc);
-        return Array.from(new Uint8Array(buf))
-            .map((b) => b.toString(16).padStart(2, '0'))
-            .join('');
-    };
-
-    window.setSupervisorPasscode = async function (currentPass, newPass, confirmPass) {
-        const nextClean = String(newPass || '').trim();
-        if (nextClean.length < 6) {
-            return { ok: false, message: 'الرمز الجديد يجب أن يكون 6 خانات على الأقل.' };
-        }
-        if (nextClean !== String(confirmPass || '').trim()) {
-            return { ok: false, message: 'تأكيد الرمز غير متطابق.' };
-        }
-        const existingHash = localStorage.getItem(PASS_HASH_KEY);
-        if (existingHash) {
-            const currentHash = await window.hashSupervisorSecret(currentPass);
-            if (currentHash !== existingHash) {
-                return { ok: false, message: 'الرمز الحالي غير صحيح.' };
-            }
-        }
-        const nextHash = await window.hashSupervisorSecret(nextClean);
-        localStorage.setItem(PASS_HASH_KEY, nextHash); try { if (window.__seRtdb && window.__seRtdb.db) { const _d = (location.pathname.split('/').filter(Boolean)[0] || 'main').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40) || 'main'; window.__seRtdb.set(window.__seRtdb.ref(window.__seRtdb.db, 'mahdhara_live_history_cloud/' + _d + '_pin'), nextHash).catch(()=>{}); } } catch(_e){}
-        localStorage.setItem(PASS_UPDATED_KEY, new Date().toISOString());
-        return { ok: true, message: 'تم حفظ رمز المشرف بنجاح.' };
-    };
-
-    window.verifySupervisorPasscode = async function (inputPass) {
-        const existingHash = localStorage.getItem(PASS_HASH_KEY);
-        if (!existingHash) return false;
-        const inputHash = await window.hashSupervisorSecret(inputPass);
-        return inputHash === existingHash;
-    };
-
-    window.promptChangeSupervisorPasscode = async function () {
-        if (!isSessionValid()) return;
-        const hasHash = Boolean(localStorage.getItem(PASS_HASH_KEY));
-        let currentPin = '';
-        if (hasHash) {
-            const entered = prompt('أدخل الرمز الحالي للمشرف:');
-            if (entered === null) return;
-            currentPin = entered;
-        }
-        const newPin = prompt('أدخل الرمز الجديد (6 خانات على الأقل):');
-        if (newPin === null) return;
-        const confirmPin = prompt('أعد إدخال الرمز الجديد للتأكيد:');
-        if (confirmPin === null) return;
-
-        const res = await window.setSupervisorPasscode(currentPin, newPin, confirmPin);
-        if (typeof showToast === 'function') {
-            showToast(res.message, res.ok ? 'success' : 'warning');
-        } else {
-            alert(res.message);
-        }
-    };
-
-    window.syncSupervisorLoginModalMode = async function () {
-        const modal = document.getElementById('supervisorLoginModal');
-        if (!modal) return;
-        const hasHash = Boolean(localStorage.getItem(PASS_HASH_KEY));
-        const label = document.getElementById('supervisorPinLabel');
-        const pinInput = document.getElementById('supervisorPinInput');
-        const confirmInput = document.getElementById('supervisorPinConfirmInput');
-        const confirmWrap = document.getElementById('supervisorPinConfirmWrap');
-        const submitBtn =
-            document.getElementById('supervisorLoginSubmitBtn') ||
-            [...modal.querySelectorAll('button')].find((b) => /دخول|إنشاء/.test(b.textContent));
-
-        if (pinInput) {
-            pinInput.value = '';
-            pinInput.setAttribute('autocomplete', hasHash ? 'current-password' : 'new-password');
-            pinInput.placeholder = hasHash ? 'أدخل رمز الدخول الخاص بك' : 'أنشئ رمزاً جديداً (6 خانات فأكثر)';
-        }
-        if (confirmInput) confirmInput.value = '';
-        if (label) label.textContent = hasHash ? 'رمز الدخول (PIN)' : 'إنشاء رمز دخول جديد (PIN)';
-        if (confirmWrap) confirmWrap.classList.toggle('hidden', hasHash);
-        if (submitBtn) submitBtn.textContent = hasHash ? 'دخول' : 'إنشاء الرمز والدخول';
-    };
-
-    window.updateMahdharaStudentAge = function () {
-        const type = document.getElementById('mahdharaStudentBirthType')?.value || 'gregorian';
-        const birthInput = document.getElementById('mahdharaStudentBirthDate');
-        const out = document.getElementById('mahdharaStudentAge');
-        if (!birthInput || !out) return;
-
-        const raw = birthInput.value.trim();
-        birthInput.setCustomValidity('');
-        if (!raw) { out.value = ''; return; }
-
-        const m = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
-        if (!m) {
-            out.value = '';
-            birthInput.setCustomValidity('أدخل تاريخ الميلاد بصيغة YYYY-MM-DD');
-            return;
-        }
-
-        const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
-        if (mo < 1 || mo > 12 || d < 1 || d > 31) {
-            out.value = '';
-            birthInput.setCustomValidity('تحقق من الشهر واليوم في تاريخ الميلاد');
-            return;
-        }
-
-        const now = new Date();
-        if (type === 'gregorian') {
-            let age = now.getFullYear() - y;
-            const mDiff = (now.getMonth() + 1) - mo;
-            if (mDiff < 0 || (mDiff === 0 && now.getDate() < d)) age--;
-            if (age < 0 || age > 125) {
-                out.value = '';
-                birthInput.setCustomValidity('تاريخ الميلاد الميلادي خارج النطاق المنطقي');
-                return;
-            }
-            out.value = `${age} سنة`;
-        } else {
-            const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
-                year: 'numeric', month: 'numeric', day: 'numeric'
-            }).formatToParts(now);
-            const hYear = Number(parts.find((p) => p.type === 'year')?.value);
-            const hMonth = Number(parts.find((p) => p.type === 'month')?.value);
-            const hDay = Number(parts.find((p) => p.type === 'day')?.value);
-            let age = hYear - y;
-            if (hMonth < mo || (hMonth === mo && hDay < d)) age--;
-            if (age < 0 || age > 125) {
-                out.value = '';
-                birthInput.setCustomValidity('تاريخ الميلاد الهجري خارج النطاق المنطقي');
-                return;
-            }
-            out.value = `${age} سنة (هجري)`;
-        }
-    };
-
-    window.validateMahdharaStudentForm = function (form) {
-        const nameEl = form.querySelector('#mahdharaStudentName');
-        const phoneEl = form.querySelector('#mahdharaStudentPhone');
-        const birthEl = form.querySelector('#mahdharaStudentBirthDate');
-
-        [nameEl, phoneEl, birthEl].forEach((el) => el && el.setCustomValidity(''));
-
-        if (!nameEl?.value.trim()) {
-            nameEl?.setCustomValidity('اسم الطالب إجباري');
-            nameEl?.reportValidity();
-            return false;
-        }
-
-        const phone = normalizeMahdharaPhone(phoneEl?.value || '');
-        if (!isValidSaudiPhone(phone)) {
-            phoneEl?.setCustomValidity('رقم الجوال إجباري ويجب أن يكون بصيغة 05XXXXXXXX');
-            phoneEl?.reportValidity();
-            return false;
-        }
-
-        window.updateMahdharaStudentAge();
-        if (!birthEl?.value.trim()) {
-            birthEl?.setCustomValidity('تاريخ الميلاد إجباري لحساب العمر');
-            birthEl?.reportValidity();
-            return false;
-        }
-
-        return form.reportValidity();
-    };
-
-    let editingMahdharaStudentId = '';
-
-    window.cancelMahdharaStudentEdit = function () {
-        editingMahdharaStudentId = '';
-        const form = document.getElementById('mahdharaAddStudentForm');
-        if (!form) return;
-        form.reset();
-        const ageEl = document.getElementById('mahdharaStudentAge');
-        if (ageEl) ageEl.value = '';
-        const submitBtn = form.querySelector('button[type="submit"]');
-        if (submitBtn) submitBtn.textContent = '+ إضافة وتوليد كود';
-        document.getElementById('mahdharaCancelEditBtn')?.remove();
-    };
-
-    window.editMahdharaStudent = function (studentId) {
-        if (!isSessionValid()) return;
-        const student = loadStudents().find((s) => s.id === studentId);
-        if (!student) return;
-
-        editingMahdharaStudentId = student.id;
-
-        const form = document.getElementById('mahdharaAddStudentForm');
-        if (form && form.classList.contains('hidden')) {
-            form.classList.remove('hidden');
-            const toggleBtn = form.previousElementSibling?.querySelector('button');
-            if (toggleBtn) toggleBtn.textContent = '➖';
-        }
-
-        document.getElementById('mahdharaStudentName').value = student.name || '';
-        document.getElementById('mahdharaStudentGroup').value = student.group || '';
-        document.getElementById('mahdharaStudentPhone').value = student.phone || '';
-        document.getElementById('mahdharaStudentEmail').value = student.email || '';
-        document.getElementById('mahdharaStudentBirthType').value = student.birthType || 'gregorian';
-        document.getElementById('mahdharaStudentBirthDate').value = student.birthDate || '';
-        document.getElementById('mahdharaStudentCity').value = student.city || '';
-        document.getElementById('mahdharaStudentDistrict').value = student.district || '';
-        document.getElementById('mahdharaStudentTrack').value = student.track || 'حفظ جديد';
-        document.getElementById('mahdharaStudentTarget').value = student.target || '';
-        window.updateMahdharaStudentAge();
-
-        const submitBtn = form?.querySelector('button[type="submit"]');
-        if (submitBtn) {
-            submitBtn.textContent = '💾 حفظ تعديلات الطالب';
-            if (!document.getElementById('mahdharaCancelEditBtn')) {
-                const cancelBtn = document.createElement('button');
-                cancelBtn.type = 'button';
-                cancelBtn.id = 'mahdharaCancelEditBtn';
-                cancelBtn.textContent = 'إلغاء التعديل';
-                cancelBtn.onclick = window.cancelMahdharaStudentEdit;
-                cancelBtn.className = 'sm:col-span-2 lg:col-span-4 w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-lg px-3 py-2 whitespace-nowrap cursor-pointer';
-                submitBtn.insertAdjacentElement('afterend', cancelBtn);
-            }
-        }
-
-        form?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    };
-
-    window.addMahdharaStudent = function (event) {
-        event.preventDefault();
-        if (!isSessionValid()) return;
-
-        const form = event.currentTarget;
-        if (typeof window.validateMahdharaStudentForm === 'function' && !window.validateMahdharaStudentForm(form)) {
-            return;
-        }
-
-        const name = (document.getElementById('mahdharaStudentName')?.value || '').trim();
-        const group = (document.getElementById('mahdharaStudentGroup')?.value || '').trim();
-        const phone = normalizeMahdharaPhone(document.getElementById('mahdharaStudentPhone')?.value || '');
-        const email = (document.getElementById('mahdharaStudentEmail')?.value || '').trim();
-        const birthType = document.getElementById('mahdharaStudentBirthType')?.value || 'gregorian';
-        const birthDate = (document.getElementById('mahdharaStudentBirthDate')?.value || '').trim();
-        const age = (document.getElementById('mahdharaStudentAge')?.value || '').trim();
-        const city = (document.getElementById('mahdharaStudentCity')?.value || '').trim();
-        const district = (document.getElementById('mahdharaStudentDistrict')?.value || '').trim();
-        const studentStatus = (document.getElementById('mahdharaStudentStatus')?.value || 'مستجد').trim();
-        const track = (document.getElementById('mahdharaStudentTrack')?.value || 'حفظ جديد').trim();
-        const target = (document.getElementById('mahdharaStudentTarget')?.value || '').trim();
-
-        const students = loadStudents();
-        const editingId = String(editingMahdharaStudentId || '');
-        const isDuplicate = students.some((s) =>
-            normalizeMahdharaPhone(s.phone) === phone && String(s.id || '') !== editingId
-        );
-        if (isDuplicate) {
-            const phoneEl = document.getElementById('mahdharaStudentPhone');
-            phoneEl?.setCustomValidity('رقم الجوال مسجل مسبقاً لطالب آخر');
-            phoneEl?.reportValidity();
-            return;
-        }
-
-        if (editingId) {
-            const idx = students.findIndex((s) => String(s.id || '') === editingId);
-            if (idx !== -1) {
-                students[idx] = Object.assign({}, students[idx], {
-                    name, group, phone, email, birthType, birthDate, age, city, district, studentStatus, track, target
-                });
-            }
-            editingMahdharaStudentId = '';
-        } else {
-            const actor = readJSON(KEY_LOCAL)?.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
-            const newStudent = appendStudentStatusLog({
-                id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                name, group, phone, email, birthType, birthDate, age, city, district, studentStatus, track, target,
-                inviteCode: generateStudentCode(),
-                codeStatus: 'active',
-                createdAt: new Date().toISOString()
-            }, 'registered', 'أول نشاط', actor);
-            students.unshift(newStudent);
-        }
-
-        saveStudents(students);
-        if (typeof window.cancelMahdharaStudentEdit === 'function') {
-            window.cancelMahdharaStudentEdit();
-        } else {
-            form.reset();
-        }
-        window.__mahdharaPendingRender = false;
-        renderMahdharaDashboard();
-    };
-
-    let selectedPerformanceStudentId = '';
-    window._mahdharaActiveChartStudentId = '';
-
-    window.selectPerformanceStudent = function (studentId) {
-        selectedPerformanceStudentId = String(studentId || '');
-        renderMahdharaDashboard();
-    };
-
-    window.openStudentChartsSnapshot = function () {
-        const selectedId = selectedPerformanceStudentId || '';
-        window._mahdharaActiveChartStudentId = selectedId;
-
-        const dashboard = document.getElementById('supervisorDashboardSection');
-        if (dashboard && !dashboard.classList.contains('hidden')) {
-            dashboard.classList.add('hidden');
-            document.body.classList.remove('overflow-hidden', 'mahdhara-modal-open');
-        }
-
-        const charts = document.getElementById('chartsSection');
-        if (!charts) return;
-
-        document.body.classList.add('mahdhara-student-preview', 'pt-16');
-        document.body.style.paddingTop = '68px';
-
-        const student = loadStudents().find((s) => s.id === selectedId);
-        let bar = document.getElementById('mahdharaChartStudentBar');
-        if (!bar) {
-            bar = document.createElement('div');
-            bar.id = 'mahdharaChartStudentBar';
-            document.body.appendChild(bar);
-        } else if (bar.parentElement !== document.body) {
-            document.body.appendChild(bar);
-        }
-
-        bar.setAttribute('dir', 'rtl');
-        bar.className = 'fixed top-3 inset-x-4 sm:inset-x-6 z-[9990] max-w-5xl mx-auto px-4 py-2.5 rounded-xl bg-slate-950/95 border border-amber-500/50 shadow-2xl backdrop-blur-md flex flex-wrap items-center justify-between gap-2 text-xs';
-        bar.style.cssText = [
-            'position:fixed', 'top:12px', 'left:50%', 'transform:translateX(-50%)',
-            'width:min(1024px,calc(100vw - 24px))', 'z-index:2147483000',
-            'display:flex', 'flex-wrap:wrap', 'align-items:center', 'justify-content:space-between',
-            'gap:8px', 'padding:10px 16px', 'border-radius:12px',
-            'background:rgba(2,6,23,0.96)', 'border:1px solid rgba(245,158,11,0.55)',
-            'box-shadow:0 20px 45px rgba(0,0,0,0.65)', 'backdrop-filter:blur(10px)', 'font-size:12px'
-        ].join(';');
-
-        bar.innerHTML = `
+(function(){const ht="2026",V="mutqinan_supervisor_session_lock_v1",D="mutqinan_supervisor_local_session_v1",re="mutqinan_mahdhara_students_v1",ge="mutqinan_mahdhara_attendance_v1",se="mutqinan_mahdhara_submissions_v1",ye="mutqinan_student_linked_v1",Z="mahdhara_supervisor_pass_hash",Ke="mahdhara_supervisor_pass_updated_at",J="mahdhara_supervisor_name_v1",ke="mahdhara_state",ve="default";let xe=!1,Te=null;const Le="https://vwostqcwpffpfmummagy.supabase.co/rest/v1/mahdhara_state",de="sb_publishable_q1gPuUk-Y0dwJ6URpFuseg_WVe2561l";async function Pe(){if(window.__opinionsSb)return window.__opinionsSb;try{typeof window.__ensureSupabaseLoaded=="function"&&await window.__ensureSupabaseLoaded()}catch{}try{!window.__opinionsSb&&typeof window.initOpinionsSb=="function"&&window.initOpinionsSb()}catch{}return window.__opinionsSb||null}function We(){return window.__opinionsSb||null}function U(){const e=document.getElementById("mahdharaAddStudentForm");if(!e||e.classList.contains("hidden"))return!1;const t=document.activeElement;return t&&e.contains(t)?!0:Array.from(e.querySelectorAll('input[type="text"], input[type="tel"], input[type="email"]')).some(n=>n.id!=="mahdharaStudentAge"&&(n.value||"").trim().length>0)}function Q(){window.__mahdharaDraftFlushBound||(window.__mahdharaDraftFlushBound=!0,document.addEventListener("focusout",()=>{setTimeout(()=>{if(window.__mahdharaPendingRender&&!U()&&(window.__mahdharaPendingRender=!1,typeof S=="function"&&S())){const e=document.getElementById("supervisorDashboardSection");e&&!e.classList.contains("hidden")&&I()}},150)},!0))}async function X(e=!0){if(xe)return!1;xe=!0;try{const t=await Pe();let n=null;if(t){const a=await t.from(ke).select("students, attendance, submissions, session_lock, updated_at").eq("id",ve).maybeSingle();if(a.error)throw a.error;n=a.data}else{const a=await fetch(`${Le}?id=eq.${encodeURIComponent(ve)}&select=students,attendance,submissions,session_lock,updated_at`,{headers:{apikey:de,Authorization:`Bearer ${de}`}});if(!a.ok)throw new Error(`HTTP ${a.status}`);const r=await a.json();n=Array.isArray(r)?r[0]:null}if(!n)return!1;if(Array.isArray(n.students)&&k(re,n.students),n.attendance&&typeof n.attendance=="object"&&k(ge,n.attendance),Array.isArray(n.submissions)&&(!window.__mahdharaRevertHoldUntil||Date.now()>window.__mahdharaRevertHoldUntil)&&k(se,n.submissions),k(V,n.session_lock||null),oe(),N(),S()){const a=document.getElementById("supervisorDashboardSection");a&&!a.classList.contains("hidden")&&(U()?(window.__mahdharaPendingRender=!0,Q()):I())}return!0}catch(t){return e||console.warn("Mahdhara cloud pull failed:",t),!1}finally{xe=!1}}async function ie(e){try{const t=Object.assign({id:ve,students:f(),attendance:F(),submissions:Y(),session_lock:B(V),updated_at:new Date().toISOString()},e||{}),n=await Pe();if(n){const{error:r}=await n.from(ke).upsert(t,{onConflict:"id"});return r?(console.warn("Mahdhara cloud push error:",r.message),!1):!0}const a=await fetch(`${Le}?on_conflict=id`,{method:"POST",headers:{apikey:de,Authorization:`Bearer ${de}`,"Content-Type":"application/json",Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(t)});return a.ok?!0:(console.warn("Mahdhara REST push failed:",a.status,await a.text()),!1)}catch(t){return console.warn("Mahdhara cloud push failed:",t),!1}}function Se(e){clearTimeout(Te),Te=setTimeout(()=>{ie(e)},180)}let R="students",C="morning";function Ge(){return"sess_"+Date.now()+"_"+Math.random().toString(36).slice(2,10)}function De(){const e=navigator.userAgent||"",t=/Windows/i.test(e)?"Windows":/Android/i.test(e)?"Android":/iPhone|iPad/i.test(e)?"iOS":/Mac/i.test(e)?"macOS":"Device";return`${/Edg/i.test(e)?"Edge":/Chrome/i.test(e)?"Chrome":/Firefox/i.test(e)?"Firefox":/Safari/i.test(e)?"Safari":"Browser"} - ${t}`}function B(e){try{return JSON.parse(localStorage.getItem(e)||"null")}catch{return null}}function k(e,t){t===null?localStorage.removeItem(e):localStorage.setItem(e,JSON.stringify(t))}function S(){const e=B(D),t=B(V);return!!(e&&t&&e.activeSessionId&&e.activeSessionId===t.activeSessionId)}function _e(){const e=new Date,t=e.getFullYear(),n=String(e.getMonth()+1).padStart(2,"0"),a=String(e.getDate()).padStart(2,"0");return`${t}-${n}-${a}`}function ne(e){let t=String(e||"").replace(/[٠-٩]/g,n=>String(n.charCodeAt(0)-1632)).replace(/[۰-۹]/g,n=>String(n.charCodeAt(0)-1776)).replace(/\D+/g,"");return t.startsWith("00966")?t=t.slice(5):t.startsWith("966")&&(t=t.slice(3)),t.startsWith("5")&&t.length===9&&(t="0"+t),t}function Ie(e){return ne(e)}function Ze(e){return/^05\d{8}$/.test(e)}function ft(e,t){const n=String(e||"").trim();if(!n)return null;const a=ne(n),r=n.toUpperCase();return(Array.isArray(t)?t:f()).find(o=>a&&ne(o.phone)===a||String(o.inviteCode||"").toUpperCase()===r)||null}function Re(){const e="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";let t="";for(let n=0;n<6;n++)t+=e[Math.floor(Math.random()*e.length)];return`MHD-${t}`}function f(){const e=B(re);return Array.isArray(e)?e:[]}function q(e){k(re,e),Se({students:e})}function le(e,t,n="",a=""){if(!e||typeof e!="object")return e;const r=Array.isArray(e.statusHistory)?e.statusHistory.slice():[];return r.unshift({id:"hst_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),action:t,note:n,actor:a,at:new Date().toISOString()}),e.statusHistory=r.slice(0,30),e}function Qe(e){return e==="registered"?"تسجيل الطالب وأول نشاط":e==="linked"?"تم القبول والربط بالمحضرة":e==="revoked"?"تم إيقاف الحساب من المشرف":e==="activated"?"تم فتح الإيقاف وتفعيل الحساب":e==="regenerated"?"تم تجديد الكود وتفعيله":"تحديث حالة"}function Ne(e){if(!e)return"—";const t=new Date(e);return Number.isNaN(t.getTime())?"—":`${t.toISOString().slice(0,10)} · ${t.toLocaleTimeString("ar-SA-u-ca-gregory-nu-latn",{hour:"2-digit",minute:"2-digit"})}`}function et(e){const t=Array.isArray(e?.statusHistory)?e.statusHistory.slice():[];return!t.some(a=>a&&a.action==="registered")&&e?.createdAt&&t.push({id:"reg_"+(e.id||""),action:"registered",note:e.inviteCode?`الكود: ${e.inviteCode}`:"",actor:"المشرف",at:e.createdAt}),t}function F(){const e=B(ge);return e&&typeof e=="object"?e:{}}window.__saveMahdharaAttendance=ce,window.__syncAutoAttendanceFromSubsV66=function(e){try{const t=l=>{if(!l)return"";const c=new Date(l);return isNaN(c.getTime())?"":c.getFullYear()+"-"+String(c.getMonth()+1).padStart(2,"0")+"-"+String(c.getDate()).padStart(2,"0")},n=new Date,a=e||n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0"),r=typeof f=="function"?f():JSON.parse(localStorage.getItem("mutqinan_mahdhara_students_v1")||"[]"),s=typeof Y=="function"?Y():JSON.parse(localStorage.getItem("mutqinan_mahdhara_submissions_v1")||"[]");if(!Array.isArray(r)||!Array.isArray(s)||!s.length)return!1;const o=typeof F=="function"?F():JSON.parse(localStorage.getItem("mutqinan_mahdhara_attendance_v1")||"{}")||{};let d=!1;return s.forEach(l=>{if(!l||!l.studentId)return;const c=t(l.submittedAt),b=t(l.reviewedAt),u=String(l.date||"").trim();if(c!==a&&b!==a&&u!==a)return;const h=r.find(y=>y&&y.id===l.studentId);if(!h)return;const g=h.period||h.attendancePeriod||"morning";(!o[a]||typeof o[a]!="object")&&(o[a]={}),(!o[a][g]||typeof o[a][g]!="object")&&(o[a][g]={}),o[a][g][h.id]||(o[a][g][h.id]="present",d=!0)}),d&&(typeof ce=="function"?ce(o):localStorage.setItem("mutqinan_mahdhara_attendance_v1",JSON.stringify(o))),d}catch{return!1}};function ce(e){k(ge,e),Se({attendance:e})}function Y(){const e=B(se);return Array.isArray(e)?e:[]}window.__saveMahdharaSubmissions=ee;function ee(e){window.__saveMahdharaSubmissions=ee,k(se,e),Se({submissions:e})}window.__mahdharaRevertSubmission=function(e){const t=Y(),n=t.find(a=>a&&a.id===e);if(!n)return{ok:!1};n.status="pending",delete n.reviewedAt,n.revertedAt=Date.now(),window.__mahdharaRevertHoldUntil=Date.now()+6e3,ee(t);try{window.__seShownCertKeys&&typeof window.__seShownCertKeys.clear=="function"&&window.__seShownCertKeys.clear()}catch{}try{const a=(typeof f=="function"?f():[]).find(s=>s&&s.id===n.studentId)||null,r=a&&a.inviteCode||n.inviteCode||"";if(window.__seRtdb&&r){const s=t.filter(o=>o&&o.studentId===n.studentId);window.__seRtdb.set(window.__seRtdb.ref(window.__seRtdb.db,"mahdhara_students_cloud/"+r+"/submissions"),s).catch(()=>{}),window.__seRtdb.set(window.__seRtdb.ref(window.__seRtdb.db,"mahdhara_students_cloud/"+r+"/updatedAt"),Date.now()).catch(()=>{})}}catch{}return{ok:!0,subId:e,status:n.status}};function p(e){return String(e||"").replace(/[&<>"']/g,t=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[t])}window.hashSupervisorSecret=async function(e){const t=String(e||"").trim(),n=new TextEncoder().encode(t),a=await crypto.subtle.digest("SHA-256",n);return Array.from(new Uint8Array(a)).map(r=>r.toString(16).padStart(2,"0")).join("")},window.setSupervisorPasscode=async function(e,t,n){const a=String(t||"").trim();if(a.length<6)return{ok:!1,message:"الرمز الجديد يجب أن يكون 6 خانات على الأقل."};if(a!==String(n||"").trim())return{ok:!1,message:"تأكيد الرمز غير متطابق."};const r=localStorage.getItem(Z);if(r&&await window.hashSupervisorSecret(e)!==r)return{ok:!1,message:"الرمز الحالي غير صحيح."};const s=await window.hashSupervisorSecret(a);localStorage.setItem(Z,s);try{if(window.__seRtdb&&window.__seRtdb.db){const o=(location.pathname.split("/").filter(Boolean)[0]||"main").replace(/[^a-zA-Z0-9_-]/g,"_").slice(0,40)||"main";window.__seRtdb.set(window.__seRtdb.ref(window.__seRtdb.db,"mahdhara_live_history_cloud/"+o+"_pin"),s).catch(()=>{})}}catch{}return localStorage.setItem(Ke,new Date().toISOString()),{ok:!0,message:"تم حفظ رمز المشرف بنجاح."}},window.verifySupervisorPasscode=async function(e){const t=localStorage.getItem(Z);return t?await window.hashSupervisorSecret(e)===t:!1},window.promptChangeSupervisorPasscode=async function(){if(!S())return;const e=!!localStorage.getItem(Z);let t="";if(e){const s=prompt("أدخل الرمز الحالي للمشرف:");if(s===null)return;t=s}const n=prompt("أدخل الرمز الجديد (6 خانات على الأقل):");if(n===null)return;const a=prompt("أعد إدخال الرمز الجديد للتأكيد:");if(a===null)return;const r=await window.setSupervisorPasscode(t,n,a);typeof showToast=="function"?showToast(r.message,r.ok?"success":"warning"):alert(r.message)},window.syncSupervisorLoginModalMode=async function(){const e=document.getElementById("supervisorLoginModal");if(!e)return;const t=!!localStorage.getItem(Z),n=document.getElementById("supervisorPinLabel"),a=document.getElementById("supervisorPinInput"),r=document.getElementById("supervisorPinConfirmInput"),s=document.getElementById("supervisorPinConfirmWrap"),o=document.getElementById("supervisorLoginSubmitBtn")||[...e.querySelectorAll("button")].find(d=>/دخول|إنشاء/.test(d.textContent));a&&(a.value="",a.setAttribute("autocomplete",t?"current-password":"new-password"),a.placeholder=t?"أدخل رمز الدخول الخاص بك":"أنشئ رمزاً جديداً (6 خانات فأكثر)"),r&&(r.value=""),n&&(n.textContent=t?"رمز الدخول (PIN)":"إنشاء رمز دخول جديد (PIN)"),s&&s.classList.toggle("hidden",t),o&&(o.textContent=t?"دخول":"إنشاء الرمز والدخول")},window.updateMahdharaStudentAge=function(){const e=document.getElementById("mahdharaStudentBirthType")?.value||"gregorian",t=document.getElementById("mahdharaStudentBirthDate"),n=document.getElementById("mahdharaStudentAge");if(!t||!n)return;const a=t.value.trim();if(t.setCustomValidity(""),!a){n.value="";return}const r=a.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);if(!r){n.value="",t.setCustomValidity("أدخل تاريخ الميلاد بصيغة YYYY-MM-DD");return}const s=Number(r[1]),o=Number(r[2]),d=Number(r[3]);if(o<1||o>12||d<1||d>31){n.value="",t.setCustomValidity("تحقق من الشهر واليوم في تاريخ الميلاد");return}const l=new Date;if(e==="gregorian"){let c=l.getFullYear()-s;const b=l.getMonth()+1-o;if((b<0||b===0&&l.getDate()<d)&&c--,c<0||c>125){n.value="",t.setCustomValidity("تاريخ الميلاد الميلادي خارج النطاق المنطقي");return}n.value=`${c} سنة`}else{const c=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{year:"numeric",month:"numeric",day:"numeric"}).formatToParts(l),b=Number(c.find(y=>y.type==="year")?.value),u=Number(c.find(y=>y.type==="month")?.value),h=Number(c.find(y=>y.type==="day")?.value);let g=b-s;if((u<o||u===o&&h<d)&&g--,g<0||g>125){n.value="",t.setCustomValidity("تاريخ الميلاد الهجري خارج النطاق المنطقي");return}n.value=`${g} سنة (هجري)`}},window.validateMahdharaStudentForm=function(e){const t=e.querySelector("#mahdharaStudentName"),n=e.querySelector("#mahdharaStudentPhone"),a=e.querySelector("#mahdharaStudentBirthDate");if([t,n,a].forEach(s=>s&&s.setCustomValidity("")),!t?.value.trim())return t?.setCustomValidity("اسم الطالب إجباري"),t?.reportValidity(),!1;const r=Ie(n?.value||"");return Ze(r)?(window.updateMahdharaStudentAge(),a?.value.trim()?e.reportValidity():(a?.setCustomValidity("تاريخ الميلاد إجباري لحساب العمر"),a?.reportValidity(),!1)):(n?.setCustomValidity("رقم الجوال إجباري ويجب أن يكون بصيغة 05XXXXXXXX"),n?.reportValidity(),!1)};let ue="";window.cancelMahdharaStudentEdit=function(){ue="";const e=document.getElementById("mahdharaAddStudentForm");if(!e)return;e.reset();const t=document.getElementById("mahdharaStudentAge");t&&(t.value="");const n=e.querySelector('button[type="submit"]');n&&(n.textContent="+ إضافة وتوليد كود"),document.getElementById("mahdharaCancelEditBtn")?.remove()},window.editMahdharaStudent=function(e){if(!S())return;const t=f().find(r=>r.id===e);if(!t)return;ue=t.id;const n=document.getElementById("mahdharaAddStudentForm");if(n&&n.classList.contains("hidden")){n.classList.remove("hidden");const r=n.previousElementSibling?.querySelector("button");r&&(r.textContent="➖")}document.getElementById("mahdharaStudentName").value=t.name||"",document.getElementById("mahdharaStudentGroup").value=t.group||"",document.getElementById("mahdharaStudentPhone").value=t.phone||"",document.getElementById("mahdharaStudentEmail").value=t.email||"",document.getElementById("mahdharaStudentBirthType").value=t.birthType||"gregorian",document.getElementById("mahdharaStudentBirthDate").value=t.birthDate||"",document.getElementById("mahdharaStudentCity").value=t.city||"",document.getElementById("mahdharaStudentDistrict").value=t.district||"",document.getElementById("mahdharaStudentTrack").value=t.track||"حفظ جديد",document.getElementById("mahdharaStudentTarget").value=t.target||"",window.updateMahdharaStudentAge();const a=n?.querySelector('button[type="submit"]');if(a&&(a.textContent="💾 حفظ تعديلات الطالب",!document.getElementById("mahdharaCancelEditBtn"))){const r=document.createElement("button");r.type="button",r.id="mahdharaCancelEditBtn",r.textContent="إلغاء التعديل",r.onclick=window.cancelMahdharaStudentEdit,r.className="sm:col-span-2 lg:col-span-4 w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-lg px-3 py-2 whitespace-nowrap cursor-pointer",a.insertAdjacentElement("afterend",r)}n?.scrollIntoView({behavior:"smooth",block:"center"})},window.addMahdharaStudent=function(e){if(e.preventDefault(),!S())return;const t=e.currentTarget;if(typeof window.validateMahdharaStudentForm=="function"&&!window.validateMahdharaStudentForm(t))return;const n=(document.getElementById("mahdharaStudentName")?.value||"").trim(),a=(document.getElementById("mahdharaStudentGroup")?.value||"").trim(),r=Ie(document.getElementById("mahdharaStudentPhone")?.value||""),s=(document.getElementById("mahdharaStudentEmail")?.value||"").trim(),o=document.getElementById("mahdharaStudentBirthType")?.value||"gregorian",d=(document.getElementById("mahdharaStudentBirthDate")?.value||"").trim(),l=(document.getElementById("mahdharaStudentAge")?.value||"").trim(),c=(document.getElementById("mahdharaStudentCity")?.value||"").trim(),b=(document.getElementById("mahdharaStudentDistrict")?.value||"").trim(),u=(document.getElementById("mahdharaStudentStatus")?.value||"مستجد").trim(),h=(document.getElementById("mahdharaStudentTrack")?.value||"حفظ جديد").trim(),g=(document.getElementById("mahdharaStudentTarget")?.value||"").trim(),y=f(),j=String(ue||"");if(y.some(_=>Ie(_.phone)===r&&String(_.id||"")!==j)){const _=document.getElementById("mahdharaStudentPhone");_?.setCustomValidity("رقم الجوال مسجل مسبقاً لطالب آخر"),_?.reportValidity();return}if(j){const _=y.findIndex($=>String($.id||"")===j);_!==-1&&(y[_]=Object.assign({},y[_],{name:n,group:a,phone:r,email:s,birthType:o,birthDate:d,age:l,city:c,district:b,studentStatus:u,track:h,target:g})),ue=""}else{const _=B(D)?.name||localStorage.getItem(J)||"مشرف",$=le({id:"stu_"+Date.now()+"_"+Math.random().toString(36).slice(2,6),name:n,group:a,phone:r,email:s,birthType:o,birthDate:d,age:l,city:c,district:b,studentStatus:u,track:h,target:g,inviteCode:Re(),codeStatus:"active",createdAt:new Date().toISOString()},"registered","أول نشاط",_);y.unshift($)}q(y),typeof window.cancelMahdharaStudentEdit=="function"?window.cancelMahdharaStudentEdit():t.reset(),window.__mahdharaPendingRender=!1,I()};let ae="";window._mahdharaActiveChartStudentId="",window.selectPerformanceStudent=function(e){ae=String(e||""),I()},window.openStudentChartsSnapshot=function(){const e=ae||"";window._mahdharaActiveChartStudentId=e;const t=document.getElementById("supervisorDashboardSection");t&&!t.classList.contains("hidden")&&(t.classList.add("hidden"),document.body.classList.remove("overflow-hidden","mahdhara-modal-open"));const n=document.getElementById("chartsSection");if(!n)return;document.body.classList.add("mahdhara-student-preview","pt-16"),document.body.style.paddingTop="68px";const a=f().find(s=>s.id===e);let r=document.getElementById("mahdharaChartStudentBar");r?r.parentElement!==document.body&&document.body.appendChild(r):(r=document.createElement("div"),r.id="mahdharaChartStudentBar",document.body.appendChild(r)),r.setAttribute("dir","rtl"),r.className="fixed top-3 inset-x-4 sm:inset-x-6 z-[9990] max-w-5xl mx-auto px-4 py-2.5 rounded-xl bg-slate-950/95 border border-amber-500/50 shadow-2xl backdrop-blur-md flex flex-wrap items-center justify-between gap-2 text-xs",r.style.cssText=["position:fixed","top:12px","left:50%","transform:translateX(-50%)","width:min(1024px,calc(100vw - 24px))","z-index:2147483000","display:flex","flex-wrap:wrap","align-items:center","justify-content:space-between","gap:8px","padding:10px 16px","border-radius:12px","background:rgba(2,6,23,0.96)","border:1px solid rgba(245,158,11,0.55)","box-shadow:0 20px 45px rgba(0,0,0,0.65)","backdrop-filter:blur(10px)","font-size:12px"].join(";"),r.innerHTML=`
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#fde68a;font-weight:700;">
                 <span>معاينة أداء الطالب:</span>
-                <span style="color:#ffffff;">${escHtml(student ? student.name : 'غير محدد')}</span>
-                ${student ? `<span style="font-family:monospace;color:#fcd34d;">(${escHtml(student.inviteCode)})</span>` : ''}
+                <span style="color:#ffffff;">${p(a?a.name:"غير محدد")}</span>
+                ${a?`<span style="font-family:monospace;color:#fcd34d;">(${p(a.inviteCode)})</span>`:""}
                 <span style="font-size:11px;font-weight:400;color:#94a3b8;">· وضع معاينة السجلات</span>
             </div>
             <button type="button" onclick="returnToMahdharaPerformance()" style="padding:6px 12px;border-radius:8px;background:#f59e0b;color:#020617;font-weight:700;border:0;cursor:pointer;white-space:nowrap;">
                 ↩ رجوع للوحة المحضرة
             </button>
-        `;
-
-        charts.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-
-    window.returnToMahdharaPerformance = function () {
-        document.getElementById('mahdharaChartStudentBar')?.remove();
-        document.body.classList.remove('mahdhara-student-preview', 'pt-16');
-        document.body.style.paddingTop = '';
-
-        if (window._mahdharaActiveChartStudentId) {
-            selectedPerformanceStudentId = window._mahdharaActiveChartStudentId;
-        }
-        activeMahdharaTab = 'performance';
-        const dashboard = document.getElementById('supervisorDashboardSection');
-        if (dashboard && isSessionValid()) {
-            if (dashboard.parentElement !== document.body) {
-                document.body.appendChild(dashboard);
-            }
-            dashboard.classList.remove('hidden');
-            document.body.classList.add('overflow-hidden', 'mahdhara-modal-open');
-            renderMahdharaDashboard();
-            window.scrollTo(0, 0);
-            dashboard.scrollTop = 0;
-            const dashBody = document.getElementById('supervisorDashboardBody');
-            if (dashBody) dashBody.scrollTop = 0;
-        }
-    };
-
-    window.lookupPerformanceStudent = function (rawQuery) {
-        const q = String(rawQuery || '').trim().toLowerCase();
-        if (!q) return;
-        const normPhone = q.replace(/\D+/g, '');
-        const list = window.__mahdharaPerfStudents || [];
-        const match = list.find((s) =>
-            String(s.inviteCode || '').toLowerCase() === q ||
-            (normPhone && normPhone.length >= 6 && String(s.phone || '').replace(/\D+/g, '').endsWith(normPhone))
-        );
-        if (match && typeof selectPerformanceStudent === 'function') {
-            selectPerformanceStudent(match.id);
-        } else if (typeof showToast === 'function') {
-            showToast('لم يتم العثور على طالب بهذا الكود أو رقم الجوال', 'warning');
-        }
-    };
-
-    function readMahdharaJsonSafe(key, fallback) {
-        try {
-            const raw = localStorage.getItem(key);
-            return raw ? JSON.parse(raw) : fallback;
-        } catch (_) {
-            return fallback;
-        }
-    }
-
-    function loadSubmissionsSafe() {
-        if (typeof loadSubmissions === 'function') {
-            try {
-                const res = loadSubmissions();
-                if (Array.isArray(res)) return res;
-            } catch (_) {}
-        }
-        const parsed = readMahdharaJsonSafe('mutqinan_mahdhara_submissions_v1', []);
-        return Array.isArray(parsed) ? parsed : [];
-    }
-
-    function loadAttendanceSafe() {
-        if (typeof loadAttendance === 'function') {
-            try {
-                const res = loadAttendance();
-                if (res && typeof res === 'object') return res;
-            } catch (_) {}
-        }
-        const parsed = readMahdharaJsonSafe('mutqinan_mahdhara_attendance_v1', {});
-        return parsed && typeof parsed === 'object' ? parsed : {};
-    }
-
-    function getMahdharaTodayKey() {
-        if (typeof todayKey === 'function') return todayKey();
-        return new Date().toISOString().slice(0, 10);
-    }
-
-    function renderPerformanceTab(students) {
-        const box = document.getElementById('mahdharaTabContent');
-        if (!box) return;
-
-        window.__mahdharaPerfStudents = students;
-        window.mahdharaRenderPerformanceTab = renderPerformanceTab;
-
-        if (!students.length) {
-            box.innerHTML = '<div class="py-8 text-center text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl">أضف طالباً أولاً لعرض الأداء والسجلات.</div>';
-            return;
-        }
-
-        const allSubsGlobal = loadSubmissionsSafe();
-        const getSubmissionErrors = (sub) => {
-            if (sub && sub.supervisorErrors !== undefined && sub.supervisorErrors !== null && sub.supervisorErrors !== '') {
-                const supErr = Number(sub.supervisorErrors);
-                if (!Number.isNaN(supErr)) return Math.max(0, supErr);
-            }
-            const selfErr = Number(sub?.selfErrors || 0);
-            return Number.isNaN(selfErr) ? 0 : Math.max(0, selfErr);
-        };
-
-        const leaderboardRows = students.map((st, idx) => {
-            const mine = allSubsGlobal.filter((sub) =>
-                sub.studentId === st.id ||
-                (st.inviteCode && sub.inviteCode === st.inviteCode)
-            );
-            const approved = mine.filter((x) => x.status === 'approved').length;
-            const avgErrNum = mine.length
-                ? (mine.reduce((acc, x) => acc + getSubmissionErrors(x), 0) / mine.length)
-                : 0;
-            const score = Math.round(approved * 100 - avgErrNum * 10);
-            return { id: st.id, name: st.name || '—', totalSubs: mine.length, approved, avgErr: avgErrNum.toFixed(1), score, fallbackIdx: idx };
-        }).sort((a, b) => (b.score - a.score) || (b.approved - a.approved) || (a.fallbackIdx - b.fallbackIdx));
-
-        const leaderboardHtml = `
+        `,n.scrollIntoView({behavior:"smooth",block:"start"})},window.returnToMahdharaPerformance=function(){document.getElementById("mahdharaChartStudentBar")?.remove(),document.body.classList.remove("mahdhara-student-preview","pt-16"),document.body.style.paddingTop="",window._mahdharaActiveChartStudentId&&(ae=window._mahdharaActiveChartStudentId),R="performance";const e=document.getElementById("supervisorDashboardSection");if(e&&S()){e.parentElement!==document.body&&document.body.appendChild(e),e.classList.remove("hidden"),document.body.classList.add("overflow-hidden","mahdhara-modal-open"),I(),window.scrollTo(0,0),e.scrollTop=0;const t=document.getElementById("supervisorDashboardBody");t&&(t.scrollTop=0)}},window.lookupPerformanceStudent=function(e){const t=String(e||"").trim().toLowerCase();if(!t)return;const n=t.replace(/\D+/g,""),r=(window.__mahdharaPerfStudents||[]).find(s=>String(s.inviteCode||"").toLowerCase()===t||n&&n.length>=6&&String(s.phone||"").replace(/\D+/g,"").endsWith(n));r&&typeof selectPerformanceStudent=="function"?selectPerformanceStudent(r.id):typeof showToast=="function"&&showToast("لم يتم العثور على طالب بهذا الكود أو رقم الجوال","warning")};function je(e,t){try{const n=localStorage.getItem(e);return n?JSON.parse(n):t}catch{return t}}function Oe(){if(typeof Y=="function")try{const t=Y();if(Array.isArray(t))return t}catch{}const e=je("mutqinan_mahdhara_submissions_v1",[]);return Array.isArray(e)?e:[]}function pe(){if(typeof F=="function")try{const t=F();if(t&&typeof t=="object")return t}catch{}const e=je("mutqinan_mahdhara_attendance_v1",{});return e&&typeof e=="object"?e:{}}function me(){return typeof _e=="function"?_e():new Date().toISOString().slice(0,10)}function he(e){const t=document.getElementById("mahdharaTabContent");if(!t)return;if(window.__mahdharaPerfStudents=e,window.mahdharaRenderPerformanceTab=he,!e.length){t.innerHTML='<div class="py-8 text-center text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl">أضف طالباً أولاً لعرض الأداء والسجلات.</div>';return}const n=Oe(),a=i=>{if(i&&i.supervisorErrors!==void 0&&i.supervisorErrors!==null&&i.supervisorErrors!==""){const v=Number(i.supervisorErrors);if(!Number.isNaN(v))return Math.max(0,v)}const w=Number(i?.selfErrors||0);return Number.isNaN(w)?0:Math.max(0,w)},r=e.map((i,w)=>{const v=n.filter(A=>A.studentId===i.id||i.inviteCode&&A.inviteCode===i.inviteCode),M=v.filter(A=>A.status==="approved").length,G=v.length?v.reduce((A,Be)=>A+a(Be),0)/v.length:0,H=Math.round(M*100-G*10);return{id:i.id,name:i.name||"—",totalSubs:v.length,approved:M,avgErr:G.toFixed(1),score:H,fallbackIdx:w}}).sort((i,w)=>w.score-i.score||w.approved-i.approved||i.fallbackIdx-w.fallbackIdx),s=`
             <div data-mahdhara-leaderboard="1" class="rounded-2xl bg-slate-950/85 border border-amber-500/35 p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                     <div class="font-bold text-amber-300 text-sm">🏆 مقارنة التنافس بين الطلاب</div>
@@ -887,76 +27,75 @@ function saveSubmissions(list) {
                             </tr>
                         </thead>
                         <tbody>
-                            ${leaderboardRows.map((r, i) => `
-                                <tr onclick="selectPerformanceStudent('${escHtml(r.id)}')" class="border-b border-slate-800/70 hover:bg-slate-900/80 cursor-pointer transition ${selectedPerformanceStudentId === r.id ? 'bg-amber-500/10' : ''}">
-                                    <td class="p-2 text-center font-bold text-amber-300">${i + 1}</td>
-                                    <td class="p-2 font-bold text-white">${escHtml(r.name)}</td>
-                                    <td class="p-2 text-center font-mono">${r.totalSubs}</td>
-                                    <td class="p-2 text-center font-mono text-emerald-400">${r.approved}</td>
-                                    <td class="p-2 text-center font-mono text-amber-300">${r.avgErr}</td>
-                                    <td class="p-2 text-center font-mono text-cyan-300 font-bold">${r.score}</td>
+                            ${r.map((i,w)=>`
+                                <tr onclick="selectPerformanceStudent('${p(i.id)}')" class="border-b border-slate-800/70 hover:bg-slate-900/80 cursor-pointer transition ${ae===i.id?"bg-amber-500/10":""}">
+                                    <td class="p-2 text-center font-bold text-amber-300">${w+1}</td>
+                                    <td class="p-2 font-bold text-white">${p(i.name)}</td>
+                                    <td class="p-2 text-center font-mono">${i.totalSubs}</td>
+                                    <td class="p-2 text-center font-mono text-emerald-400">${i.approved}</td>
+                                    <td class="p-2 text-center font-mono text-amber-300">${i.avgErr}</td>
+                                    <td class="p-2 text-center font-mono text-cyan-300 font-bold">${i.score}</td>
                                 </tr>
-                            `).join('')}
+                            `).join("")}
                         </tbody>
                     </table>
                 </div>
             </div>
-        `;
-
-        const selected = students.find((s) => s.id === selectedPerformanceStudentId) || null;
-        const rankedRows = [...leaderboardRows].sort((a, b) =>
-            (b.approved - a.approved) || (b.score - a.score) || (Number(a.avgErr || 0) - Number(b.avgErr || 0)) || (a.fallbackIdx - b.fallbackIdx)
-        );
-        const chartMode = window.mahdharaChartStyle || 'multi';
-        const isLargeCohort = rankedRows.length > 25;
-        const viewMode = window.mahdharaChartMode || (isLargeCohort ? 'cohort' : 'compare');
-
-        const cohortBuckets = [
-            { label: '0 ن', min: -Infinity, max: 0, count: 0 },
-            { label: '1–199', min: 1, max: 199, count: 0 },
-            { label: '200–399', min: 200, max: 399, count: 0 },
-            { label: '400+', min: 400, max: Infinity, count: 0 }
-        ];
-        rankedRows.forEach((r) => {
-            const sc = Number(r.score || 0);
-            const b = cohortBuckets.find((x) => sc >= x.min && sc <= x.max);
-            if (b) b.count += 1;
-        });
-
-        const maxScore = Math.max(100, ...rankedRows.map((r) => Math.max(0, r.score)));
-        const medalBadge = (idx) => idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-
-        const renderRankedBars = () => `
+        `,o=e.find(i=>i.id===ae)||null,d=[...r].sort((i,w)=>w.approved-i.approved||w.score-i.score||Number(i.avgErr||0)-Number(w.avgErr||0)||i.fallbackIdx-w.fallbackIdx),l=window.mahdharaChartStyle||"multi",c=d.length>25,b=window.mahdharaChartMode||(c?"cohort":"compare"),u=[{label:"0 ن",min:-1/0,max:0,count:0},{label:"1–199",min:1,max:199,count:0},{label:"200–399",min:200,max:399,count:0},{label:"400+",min:400,max:1/0,count:0}];d.forEach(i=>{const w=Number(i.score||0),v=u.find(M=>w>=M.min&&w<=M.max);v&&(v.count+=1)});const h=Math.max(100,...d.map(i=>Math.max(0,i.score))),g=i=>i===0?"🥇":i===1?"🥈":i===2?"🥉":`#${i+1}`,$=`
+            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-amber-200">لوحة مقارنة التفوق والأنماط</div>
+                        <div class="text-[10px] text-slate-400">مرتبة من الأكثر تفوقاً إلى الأقل — اضغط على أي طالب أو عمود لعرض ملفه</div>
+                    </div>
+                    <div class="grid sm:flex sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto text-[10px] sm:text-[11px]" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                        <button type="button" onclick="window.mahdharaChartStyle='multi'; window.mahdharaChartMode='compare'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${l==="multi"&&b==="compare"?"bg-cyan-500/20 text-cyan-200 border-cyan-400/50":"bg-slate-900 text-slate-300 border-slate-700"}">مقارنة الأعمدة</button>
+                        <button type="button" onclick="window.mahdharaChartStyle='multi'; window.mahdharaChartMode='cohort'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${l==="multi"&&b==="cohort"?"bg-amber-500/20 text-amber-200 border-amber-400/50":"bg-slate-900 text-slate-300 border-slate-700"}">شرائح 100+ طالب</button>
+                        <button type="button" onclick="window.mahdharaChartStyle='ranked'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${l==="ranked"?"bg-amber-500/20 text-amber-200 border-amber-400/50":"bg-slate-900 text-slate-300 border-slate-700"}">ترتيب التفوق</button>
+                        <button type="button" onclick="window.mahdharaChartStyle='radar'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${l==="radar"?"bg-emerald-500/20 text-emerald-200 border-emerald-400/50":"bg-slate-900 text-slate-300 border-slate-700"}">رادار المهارات</button>
+                    </div>
+                </div>
+                ${l==="ranked"?`
             <div class="space-y-2.5">
-                ${rankedRows.map((r, idx) => {
-                    const total = Number(r.totalSubs || 0);
-                    const approved = Number(r.approved || 0);
-                    const pct = total ? Math.round((approved / total) * 100) : 0;
-                    const scoreW = Math.max(4, Math.min(100, Math.round((Math.max(0, r.score) / maxScore) * 100)));
-                    const barGrad = idx === 0 ? 'from-amber-400 via-emerald-400 to-cyan-400' : idx === 1 ? 'from-cyan-500 to-sky-400' : 'from-indigo-500/80 to-slate-500/80';
-                    return `
-                        <div onclick="selectPerformanceStudent('${escHtml(r.id)}')" class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 cursor-pointer transition space-y-1.5">
+                ${d.map((i,w)=>{const v=Number(i.totalSubs||0),M=Number(i.approved||0),G=v?Math.round(M/v*100):0,H=Math.max(4,Math.min(100,Math.round(Math.max(0,i.score)/h*100))),A=w===0?"from-amber-400 via-emerald-400 to-cyan-400":w===1?"from-cyan-500 to-sky-400":"from-indigo-500/80 to-slate-500/80";return`
+                        <div onclick="selectPerformanceStudent('${p(i.id)}')" class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 cursor-pointer transition space-y-1.5">
                             <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <div class="flex items-center gap-2 min-w-0">
-                                    <span class="font-bold">${medalBadge(idx)}</span>
-                                    <span class="font-bold text-white truncate">${escHtml(r.name)}</span>
-                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-500/30" dir="ltr">${approved}/${total} (${pct}%)</span>
+                                    <span class="font-bold">${g(w)}</span>
+                                    <span class="font-bold text-white truncate">${p(i.name)}</span>
+                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950/80 text-emerald-300 border border-emerald-500/30" dir="ltr">${M}/${v} (${G}%)</span>
                                 </div>
                                 <div class="flex items-center gap-3 font-mono text-[11px]">
-                                    <span class="text-amber-300">أخطاء: ${r.avgErr}</span>
-                                    <span class="text-cyan-300 font-bold">${r.score} ن</span>
+                                    <span class="text-amber-300">أخطاء: ${i.avgErr}</span>
+                                    <span class="text-cyan-300 font-bold">${i.score} ن</span>
                                 </div>
                             </div>
                             <div class="h-2.5 rounded-full bg-slate-800 overflow-hidden">
-                                <div class="h-full rounded-full bg-gradient-to-l ${barGrad} transition-all duration-300" style="width:${scoreW}%"></div>
+                                <div class="h-full rounded-full bg-gradient-to-l ${A} transition-all duration-300" style="width:${H}%"></div>
                             </div>
                         </div>
-                    `;
-                }).join('')}
+                    `}).join("")}
             </div>
-        `;
-
-        const renderMultiStyle = () => viewMode === 'cohort' ? `
+        `:l==="radar"?(()=>{const i=d.slice(0,3),w=["#34d399","#22d3ee","#fbbf24"],v=110,M=105,G=72,H=[{label:"النقاط",angle:-90},{label:"الاعتماد",angle:30},{label:"الدقة",angle:150}],A=(x,P)=>{const te=x*Math.PI/180;return[v+Math.cos(te)*G*P,M+Math.sin(te)*G*P]},Be=[.35,.7,1].map(x=>H.map(P=>A(P.angle,x).join(",")).join(" ")),pt=i.map((x,P)=>{const te=Math.max(.08,Math.min(1,Number(x.score||0)/h)),$e=x.totalSubs?Math.max(.08,Math.min(1,x.approved/x.totalSubs)):.08,Me=Math.max(.1,Math.min(1,1-Math.min(1,Number(x.avgErr||0)/5)));return`<polygon points="${[A(H[0].angle,te),A(H[1].angle,$e),A(H[2].angle,Me)].map(mt=>mt.join(",")).join(" ")}" fill="${w[P]}26" stroke="${w[P]}" stroke-width="2" />`}).join("");return`
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center bg-slate-900/70 border border-slate-800 rounded-xl p-3">
+                    <div class="flex justify-center">
+                        <svg viewBox="0 0 220 215" class="w-56 h-52 overflow-visible">
+                            ${Be.map(x=>`<polygon points="${x}" fill="none" stroke="#334155" stroke-width="1" />`).join("")}
+                            ${H.map(x=>{const[P,te]=A(x.angle,1),[$e,Me]=A(x.angle,1.24);return`<line x1="${v}" y1="${M}" x2="${P}" y2="${te}" stroke="#475569" stroke-dasharray="3 3" /><text x="${$e}" y="${Me}" fill="#cbd5e1" font-size="11" text-anchor="middle" dominant-baseline="middle">${x.label}</text>`}).join("")}
+                            ${pt}
+                        </svg>
+                    </div>
+                    <div class="space-y-2 text-xs">
+                        <div class="font-bold text-amber-200">مقارنة ثلاثية لأبرز الطلاب</div>
+                        ${i.map((x,P)=>`
+                            <div onclick="selectPerformanceStudent('${p(x.id)}')" class="flex items-center justify-between p-2 rounded-lg bg-slate-950/80 border border-slate-800 cursor-pointer">
+                                <span class="flex items-center gap-2 text-slate-200"><span class="w-2.5 h-2.5 rounded-full" style="background:${w[P]}"></span>${p(x.name)}</span>
+                                <span class="font-mono text-[11px] text-slate-300" dir="ltr">${x.score} ن · ${x.approved}/${x.totalSubs}</span>
+                            </div>
+                        `).join("")}
+                    </div>
+                </div>
+            `})():b==="cohort"?`
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
                 <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 space-y-2.5 min-w-0">
                     <div class="flex items-center justify-between gap-2 text-xs font-bold text-cyan-300"><span class="truncate">توزيع الفئات</span><span class="text-[10px] text-slate-400 whitespace-nowrap">100+ طالب</span></div>
@@ -971,7 +110,7 @@ function saveSubmissions(list) {
                     <div class="h-64 md:h-72"><canvas id="perfNeedsReviewCanvas"></canvas></div>
                 </div>
             </div>
-        ` : `
+        `:`
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
                 <div class="bg-slate-950/85 border border-slate-800 rounded-2xl p-3.5 space-y-2.5 min-w-0">
                     <div class="flex items-center justify-between gap-2 text-xs font-bold text-cyan-300"><span class="truncate">1. مقارنة النقاط</span><span class="text-[10px] text-slate-400 whitespace-nowrap">الأعلى أفضل</span></div>
@@ -986,496 +125,115 @@ function saveSubmissions(list) {
                     <div class="h-64 md:h-72"><canvas id="perfErrCanvas"></canvas></div>
                 </div>
             </div>
-        `;
-
-        const renderRadarShowcase = () => {
-            const top3 = rankedRows.slice(0, 3);
-            const palette = ['#34d399', '#22d3ee', '#fbbf24'];
-            const cx = 110, cy = 105, maxR = 72;
-            const axes = [{ label: 'النقاط', angle: -90 }, { label: 'الاعتماد', angle: 30 }, { label: 'الدقة', angle: 150 }];
-            const pt = (deg, ratio) => {
-                const rad = (deg * Math.PI) / 180;
-                return [cx + Math.cos(rad) * maxR * ratio, cy + Math.sin(rad) * maxR * ratio];
-            };
-            const rings = [0.35, 0.7, 1].map((lv) => axes.map((a) => pt(a.angle, lv).join(',')).join(' '));
-            const polys = top3.map((r, i) => {
-                const scoreRatio = Math.max(0.08, Math.min(1, Number(r.score || 0) / maxScore));
-                const appRatio = r.totalSubs ? Math.max(0.08, Math.min(1, r.approved / r.totalSubs)) : 0.08;
-                const accRatio = Math.max(0.1, Math.min(1, 1 - Math.min(1, Number(r.avgErr || 0) / 5)));
-                const pts = [pt(axes[0].angle, scoreRatio), pt(axes[1].angle, appRatio), pt(axes[2].angle, accRatio)].map((p) => p.join(',')).join(' ');
-                return `<polygon points="${pts}" fill="${palette[i]}26" stroke="${palette[i]}" stroke-width="2" />`;
-            }).join('');
-
-            return `
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 items-center bg-slate-900/70 border border-slate-800 rounded-xl p-3">
-                    <div class="flex justify-center">
-                        <svg viewBox="0 0 220 215" class="w-56 h-52 overflow-visible">
-                            ${rings.map((pts) => `<polygon points="${pts}" fill="none" stroke="#334155" stroke-width="1" />`).join('')}
-                            ${axes.map((a) => {
-                                const [x2, y2] = pt(a.angle, 1);
-                                const [lx, ly] = pt(a.angle, 1.24);
-                                return `<line x1="${cx}" y1="${cy}" x2="${x2}" y2="${y2}" stroke="#475569" stroke-dasharray="3 3" /><text x="${lx}" y="${ly}" fill="#cbd5e1" font-size="11" text-anchor="middle" dominant-baseline="middle">${a.label}</text>`;
-                            }).join('')}
-                            ${polys}
-                        </svg>
-                    </div>
-                    <div class="space-y-2 text-xs">
-                        <div class="font-bold text-amber-200">مقارنة ثلاثية لأبرز الطلاب</div>
-                        ${top3.map((r, i) => `
-                            <div onclick="selectPerformanceStudent('${escHtml(r.id)}')" class="flex items-center justify-between p-2 rounded-lg bg-slate-950/80 border border-slate-800 cursor-pointer">
-                                <span class="flex items-center gap-2 text-slate-200"><span class="w-2.5 h-2.5 rounded-full" style="background:${palette[i]}"></span>${escHtml(r.name)}</span>
-                                <span class="font-mono text-[11px] text-slate-300" dir="ltr">${r.score} ن · ${r.approved}/${r.totalSubs}</span>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-        };
-
-        const quickLookupHtml = `
+        `}
+                
             <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center gap-2">
                 <input type="text" id="mahdharaQuickLookup" placeholder="ابحث بالكود الفردي (مثل MHD-3PTWXE) أو رقم الجوال..." onkeydown="if(event.key==='Enter'){ window.lookupPerformanceStudent && window.lookupPerformanceStudent(this.value); }" class="flex-1 min-w-[220px] bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-amber-400" />
                 <button type="button" onclick="window.lookupPerformanceStudent && window.lookupPerformanceStudent(document.getElementById('mahdharaQuickLookup').value)" class="px-3 py-1.5 rounded-lg bg-amber-500/20 text-amber-200 border border-amber-400/40 text-xs font-bold hover:bg-amber-500/30 cursor-pointer">عرض الطالب</button>
             </div>
-        `;
-
-        const comparisonChartsHtml = `
-            <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 space-y-3">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="text-xs font-bold text-amber-200">لوحة مقارنة التفوق والأنماط</div>
-                        <div class="text-[10px] text-slate-400">مرتبة من الأكثر تفوقاً إلى الأقل — اضغط على أي طالب أو عمود لعرض ملفه</div>
-                    </div>
-                    <div class="grid sm:flex sm:flex-nowrap items-center gap-1.5 w-full sm:w-auto text-[10px] sm:text-[11px]" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
-                        <button type="button" onclick="window.mahdharaChartStyle='multi'; window.mahdharaChartMode='compare'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${chartMode === 'multi' && viewMode === 'compare' ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50' : 'bg-slate-900 text-slate-300 border-slate-700'}">مقارنة الأعمدة</button>
-                        <button type="button" onclick="window.mahdharaChartStyle='multi'; window.mahdharaChartMode='cohort'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${chartMode === 'multi' && viewMode === 'cohort' ? 'bg-amber-500/20 text-amber-200 border-amber-400/50' : 'bg-slate-900 text-slate-300 border-slate-700'}">شرائح 100+ طالب</button>
-                        <button type="button" onclick="window.mahdharaChartStyle='ranked'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${chartMode === 'ranked' ? 'bg-amber-500/20 text-amber-200 border-amber-400/50' : 'bg-slate-900 text-slate-300 border-slate-700'}">ترتيب التفوق</button>
-                        <button type="button" onclick="window.mahdharaChartStyle='radar'; window.mahdharaRenderPerformanceTab(window.__mahdharaPerfStudents || []);" class="px-2 sm:px-2.5 py-1 rounded-lg border cursor-pointer text-center whitespace-nowrap ${chartMode === 'radar' ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50' : 'bg-slate-900 text-slate-300 border-slate-700'}">رادار المهارات</button>
-                    </div>
-                </div>
-                ${chartMode === 'ranked' ? renderRankedBars() : chartMode === 'radar' ? renderRadarShowcase() : renderMultiStyle()}
-                ${quickLookupHtml}
+        
             </div>
-        `;
-
-        const mountChartsAfterRender = () => {
-            if (chartMode !== 'multi') return;
-            requestAnimationFrame(() => {
-                window.mountPerformanceChartJs && window.mountPerformanceChartJs(rankedRows, viewMode, cohortBuckets);
-            });
-        };
-
-        const selectorHtml = `
+        `,W=()=>{l==="multi"&&requestAnimationFrame(()=>{window.mountPerformanceChartJs&&window.mountPerformanceChartJs(d,b,u)})},T=`
             <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <label for="mahdharaPerformanceStudentSelect" class="font-bold text-amber-200">اختر الطالب لعرض الرسوم البيانية وسجلاته</label>
-                    ${selected ? `
+                    ${o?`
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="openStudentChartsSnapshot()" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-200 border border-cyan-400/40 hover:bg-cyan-500/25 cursor-pointer whitespace-nowrap">📈 فتح الرسوم البيانية</button>
                             <button type="button" onclick="selectPerformanceStudent('')" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer whitespace-nowrap">إلغاء الاختيار</button>
                         </div>
-                    ` : ''}
+                    `:""}
                 </div>
                 <select id="mahdharaPerformanceStudentSelect" onchange="selectPerformanceStudent(this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 outline-none focus:border-amber-400">
                     <option value="">— اختر طالباً —</option>
-                    ${students.map((s) => `<option value="${escHtml(s.id)}" ${selected && selected.id === s.id ? 'selected' : ''}>${escHtml(s.name)} (${escHtml(s.phone || '—')} · ${escHtml(s.inviteCode)})</option>`).join('')}
+                    ${e.map(i=>`<option value="${p(i.id)}" ${o&&o.id===i.id?"selected":""}>${p(i.name)} (${p(i.phone||"—")} · ${p(i.inviteCode)})</option>`).join("")}
                 </select>
             </div>
-        `;
-
-        if (!selected) {
-            box.innerHTML = `<div class="space-y-3">${leaderboardHtml}${comparisonChartsHtml}${selectorHtml}<div class="py-8 text-center text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl">لم يتم اختيار طالب بعد. اختر طالباً من القائمة أو اضغط على اسمه في جدول التنافس لعرض رسومه البيانية وسجلات الإقرار والحضور.</div></div>`;
-            mountChartsAfterRender();
-            return;
-        }
-
-        const allSubs = allSubsGlobal.filter((sub) => sub.studentId === selected.id || (selected.inviteCode && sub.inviteCode === selected.inviteCode));
-        const approvedCount = allSubs.filter((x) => x.status === 'approved').length;
-        const reviewCount = allSubs.filter((x) => x.status === 'needs_review').length;
-        const pendingCount = allSubs.filter((x) => x.status === 'pending').length;
-        const totalSubs = allSubs.length || 1;
-        const avgErrors = allSubs.length ? (allSubs.reduce((acc, x) => acc + getSubmissionErrors(x), 0) / allSubs.length).toFixed(1) : '0.0';
-
-        const attRaw = loadAttendanceSafe();
-        const attRows = [];
-        Object.keys(attRaw || {}).sort().reverse().forEach((dateKey) => {
-            const periods = attRaw[dateKey] || {};
-            Object.keys(periods).forEach((periodKey) => {
-                const st = periods[periodKey]?.[selected.id];
-                if (st) attRows.push({ dateKey, periodKey, status: st });
-            });
-        });
-
-        const presentCount = attRows.filter((r) => r.status === 'present').length;
-        const lateCount = attRows.filter((r) => r.status === 'late').length;
-        const absentCount = attRows.filter((r) => r.status === 'absent').length;
-        const excusedCount = attRows.filter((r) => r.status === 'excused').length;
-        const totalAtt = attRows.length || 1;
-        const attendanceRate = attRows.length ? Math.round((presentCount / attRows.length) * 100) : 0;
-
-        const statusBadge = (st) => st === 'approved'
-            ? '<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">معتمد (حافظ)</span>'
-            : st === 'needs_review'
-                ? '<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40">يحتاج مراجعة</span>'
-                : '<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">بانتظار الاعتماد</span>';
-
-        const attLabel = (st) => st === 'present' ? 'حاضر' : st === 'late' ? 'متأخر' : st === 'excused' ? 'مستأذن' : 'غائب';
-
-        const isActive = selected.codeStatus === 'active';
-        const statusCardTone = isActive
-            ? 'border-emerald-500/50 bg-emerald-950/15'
-            : 'border-rose-500/50 bg-rose-950/15';
-        const statusBadgeTone = isActive
-            ? 'bg-emerald-950 text-emerald-300 border-emerald-500/40'
-            : 'bg-rose-950 text-rose-300 border-rose-500/40';
-        const statusLogs = getStudentStatusHistory(selected);
-        const firstActiveIso = selected.createdAt || (statusLogs[statusLogs.length - 1]?.at) || '';
-
-        const statusHistoryHtml = `
-            <div class="rounded-xl border ${statusCardTone} p-3 space-y-2">
+        `;if(!o){t.innerHTML=`<div class="space-y-3">${s}${$}${T}<div class="py-8 text-center text-slate-400 bg-slate-950/60 border border-slate-800 rounded-xl">لم يتم اختيار طالب بعد. اختر طالباً من القائمة أو اضغط على اسمه في جدول التنافس لعرض رسومه البيانية وسجلات الإقرار والحضور.</div></div>`,W();return}const E=n.filter(i=>i.studentId===o.id||o.inviteCode&&i.inviteCode===o.inviteCode),O=E.filter(i=>i.status==="approved").length,Ve=E.filter(i=>i.status==="needs_review").length,Je=E.filter(i=>i.status==="pending").length,be=E.length||1,ot=E.length?(E.reduce((i,w)=>i+a(w),0)/E.length).toFixed(1):"0.0",Ue=pe(),L=[];Object.keys(Ue||{}).sort().reverse().forEach(i=>{const w=Ue[i]||{};Object.keys(w).forEach(v=>{const M=w[v]?.[o.id];M&&L.push({dateKey:i,periodKey:v,status:M})})});const Ce=L.filter(i=>i.status==="present").length,Xe=L.filter(i=>i.status==="late").length,Ye=L.filter(i=>i.status==="absent").length,ze=L.filter(i=>i.status==="excused").length,Ee=L.length||1,rt=L.length?Math.round(Ce/L.length*100):0,st=i=>i==="approved"?'<span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-500/40">معتمد (حافظ)</span>':i==="needs_review"?'<span class="px-2 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40">يحتاج مراجعة</span>':'<span class="px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40">بانتظار الاعتماد</span>',dt=i=>i==="present"?"حاضر":i==="late"?"متأخر":i==="excused"?"مستأذن":"غائب",Ae=o.codeStatus==="active",it=Ae?"border-emerald-500/50 bg-emerald-950/15":"border-rose-500/50 bg-rose-950/15",lt=Ae?"bg-emerald-950 text-emerald-300 border-emerald-500/40":"bg-rose-950 text-rose-300 border-rose-500/40",we=et(o),ct=o.createdAt||we[we.length-1]?.at||"",ut=`
+            <div class="rounded-xl border ${it} p-3 space-y-2">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2">
                         <span class="font-bold text-white text-xs">سجل حالات الحساب</span>
-                        <span class="px-2 py-0.5 rounded border text-[11px] font-bold ${statusBadgeTone}">${isActive ? 'نشط' : 'موقوف'}</span>
+                        <span class="px-2 py-0.5 rounded border text-[11px] font-bold ${lt}">${Ae?"نشط":"موقوف"}</span>
                     </div>
                     <div class="text-[11px] text-slate-300">
-                        أول نشاط (التسجيل): <span class="font-mono text-emerald-300" dir="ltr">${escHtml(formatStudentLogTime(firstActiveIso))}</span>
+                        أول نشاط (التسجيل): <span class="font-mono text-emerald-300" dir="ltr">${p(Ne(ct))}</span>
                     </div>
                 </div>
-                ${statusLogs.length ? `
+                ${we.length?`
                     <div class="space-y-1.5">
-                        ${statusLogs.slice(0, 10).map((h) => {
-                            const isStop = h.action === 'revoked';
-                            const rowTone = isStop
-                                ? 'border-rose-500/35 bg-rose-950/20 text-rose-200'
-                                : 'border-emerald-500/35 bg-emerald-950/20 text-emerald-200';
-                            return `
-                                <div class="flex items-center justify-between gap-2 text-[11px] rounded-lg border px-2.5 py-1.5 ${rowTone}">
-                                    <span>${escHtml(formatStudentLogLabel(h.action))}${h.actor ? ` · <span class="text-slate-300">${escHtml(h.actor)}</span>` : ''}</span>
-                                    <span class="font-mono text-slate-300 whitespace-nowrap" dir="ltr">${escHtml(formatStudentLogTime(h.at))}</span>
+                        ${we.slice(0,10).map(i=>`
+                                <div class="flex items-center justify-between gap-2 text-[11px] rounded-lg border px-2.5 py-1.5 ${i.action==="revoked"?"border-rose-500/35 bg-rose-950/20 text-rose-200":"border-emerald-500/35 bg-emerald-950/20 text-emerald-200"}">
+                                    <span>${p(Qe(i.action))}${i.actor?` · <span class="text-slate-300">${p(i.actor)}</span>`:""}</span>
+                                    <span class="font-mono text-slate-300 whitespace-nowrap" dir="ltr">${p(Ne(i.at))}</span>
                                 </div>
-                            `;
-                        }).join('')}
+                            `).join("")}
                     </div>
-                ` : '<div class="text-[11px] text-slate-400">لا توجد أحداث مسجلة بعد.</div>'}
+                `:'<div class="text-[11px] text-slate-400">لا توجد أحداث مسجلة بعد.</div>'}
             </div>
-        `;
-
-        box.innerHTML = `
+        `;t.innerHTML=`
             <div class="space-y-4 min-w-0">
-                ${leaderboardHtml}
-                ${comparisonChartsHtml}
-                ${selectorHtml}
+                ${s}
+                ${$}
+                ${T}
                 <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                        <div class="font-black text-white text-sm">${escHtml(selected.name)}</div>
-                        <div class="text-[11px] text-slate-400">الجوال: <span class="font-mono text-emerald-300" dir="ltr">${escHtml(selected.phone || '—')}</span> · الكود: <span class="font-mono text-amber-300">${escHtml(selected.inviteCode)}</span> · المسار: <span class="text-slate-200">${escHtml(selected.track)}</span></div>
+                        <div class="font-black text-white text-sm">${p(o.name)}</div>
+                        <div class="text-[11px] text-slate-400">الجوال: <span class="font-mono text-emerald-300" dir="ltr">${p(o.phone||"—")}</span> · الكود: <span class="font-mono text-amber-300">${p(o.inviteCode)}</span> · المسار: <span class="text-slate-200">${p(o.track)}</span></div>
                     </div>
-                    <div class="text-left"><div class="text-[11px] text-slate-400">متوسط الأخطاء (تقدير الشيخ)</div><div class="font-mono font-bold text-cyan-300 text-sm">${avgErrors}</div></div>
+                    <div class="text-left"><div class="text-[11px] text-slate-400">متوسط الأخطاء (تقدير الشيخ)</div><div class="font-mono font-bold text-cyan-300 text-sm">${ot}</div></div>
                 </div>
-                ${statusHistoryHtml}
+                ${ut}
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
-                        <div class="flex items-center justify-between font-bold text-slate-200"><span>توزيع الإقرارات (${allSubs.length})</span><span class="text-emerald-300">${Math.round((approvedCount / totalSubs) * 100)}% اعتماد</span></div>
+                        <div class="flex items-center justify-between font-bold text-slate-200"><span>توزيع الإقرارات (${E.length})</span><span class="text-emerald-300">${Math.round(O/be*100)}% اعتماد</span></div>
                         <div class="space-y-1.5 text-[11px]">
-                            <div class="flex justify-between"><span>معتمد (حافظ)</span><span class="font-mono text-emerald-300">${approvedCount}</span></div>
-                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${(approvedCount / totalSubs) * 100}%"></div></div>
-                            <div class="flex justify-between"><span>يحتاج مراجعة</span><span class="font-mono text-rose-300">${reviewCount}</span></div>
-                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-rose-500" style="width:${(reviewCount / totalSubs) * 100}%"></div></div>
-                            <div class="flex justify-between"><span>بانتظار الاعتماد</span><span class="font-mono text-amber-300">${pendingCount}</span></div>
-                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-500" style="width:${(pendingCount / totalSubs) * 100}%"></div></div>
+                            <div class="flex justify-between"><span>معتمد (حافظ)</span><span class="font-mono text-emerald-300">${O}</span></div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${O/be*100}%"></div></div>
+                            <div class="flex justify-between"><span>يحتاج مراجعة</span><span class="font-mono text-rose-300">${Ve}</span></div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-rose-500" style="width:${Ve/be*100}%"></div></div>
+                            <div class="flex justify-between"><span>بانتظار الاعتماد</span><span class="font-mono text-amber-300">${Je}</span></div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-500" style="width:${Je/be*100}%"></div></div>
                         </div>
                     </div>
                     <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
-                        <div class="flex items-center justify-between font-bold text-slate-200"><span>انضباط الحضور (${attRows.length})</span><span class="text-cyan-300">${attendanceRate}% حضور</span></div>
+                        <div class="flex items-center justify-between font-bold text-slate-200"><span>انضباط الحضور (${L.length})</span><span class="text-cyan-300">${rt}% حضور</span></div>
                         <div class="space-y-1.5 text-[11px]">
-                            <div class="flex justify-between"><span>حاضر</span><span class="font-mono text-emerald-300">${presentCount}</span></div>
-                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${(presentCount / totalAtt) * 100}%"></div></div>
-                            <div class="flex justify-between"><span>متأخر / مستأذن</span><span class="font-mono text-amber-300">${lateCount + excusedCount}</span></div>
-                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400" style="width:${((lateCount + excusedCount) / totalAtt) * 100}%"></div></div>
-                            <div class="flex justify-between"><span>غائب</span><span class="font-mono text-rose-300">${absentCount}</span></div>
-                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-rose-500" style="width:${(absentCount / totalAtt) * 100}%"></div></div>
+                            <div class="flex justify-between"><span>حاضر</span><span class="font-mono text-emerald-300">${Ce}</span></div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-emerald-500" style="width:${Ce/Ee*100}%"></div></div>
+                            <div class="flex justify-between"><span>متأخر / مستأذن</span><span class="font-mono text-amber-300">${Xe+ze}</span></div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-amber-400" style="width:${(Xe+ze)/Ee*100}%"></div></div>
+                            <div class="flex justify-between"><span>غائب</span><span class="font-mono text-rose-300">${Ye}</span></div>
+                            <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full bg-rose-500" style="width:${Ye/Ee*100}%"></div></div>
                         </div>
                     </div>
                 </div>
                 <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
                     <div class="font-bold text-amber-200">سجل الإقرارات</div>
-                    ${allSubs.length ? allSubs.map((sub) => `<div class="border border-slate-800/80 rounded-lg p-2.5 bg-slate-900/70 flex flex-wrap items-center justify-between gap-2"><div class="space-y-0.5"><div class="font-bold text-white">${escHtml(sub.summary || '—')}</div>${typeof sub.supervisorErrors === 'number' ? `<div class="text-[11px] text-cyan-300">تقدير الشيخ: <span class="font-mono">${sub.supervisorErrors}</span></div>` : ''}</div>${statusBadge(sub.status)}</div>`).join('') : '<div class="text-slate-400 text-center py-3">لا توجد إقرارات مسجلة لهذا الطالب.</div>'}
+                    ${E.length?E.map(i=>`<div class="border border-slate-800/80 rounded-lg p-2.5 bg-slate-900/70 flex flex-wrap items-center justify-between gap-2"><div class="space-y-0.5"><div class="font-bold text-white">${p(i.summary||"—")}</div>${typeof i.supervisorErrors=="number"?`<div class="text-[11px] text-cyan-300">تقدير الشيخ: <span class="font-mono">${i.supervisorErrors}</span></div>`:""}</div>${st(i.status)}</div>`).join(""):'<div class="text-slate-400 text-center py-3">لا توجد إقرارات مسجلة لهذا الطالب.</div>'}
                 </div>
                 <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3 space-y-2">
                     <div class="font-bold text-amber-200">سجل التحضير والغياب</div>
-                    ${attRows.length ? `<div class="flex flex-wrap gap-1.5">${attRows.slice(0, 20).map((r) => `<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-200">${escHtml(r.dateKey)} · ${escHtml(r.periodKey)} : <strong class="text-amber-300">${attLabel(r.status)}</strong></span>`).join('')}</div>` : '<div class="text-slate-400 text-center py-3">لا توجد سجلات تحضير لهذا الطالب.</div>'}
+                    ${L.length?`<div class="flex flex-wrap gap-1.5">${L.slice(0,20).map(i=>`<span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[11px] text-slate-200">${p(i.dateKey)} · ${p(i.periodKey)} : <strong class="text-amber-300">${dt(i.status)}</strong></span>`).join("")}</div>`:'<div class="text-slate-400 text-center py-3">لا توجد سجلات تحضير لهذا الطالب.</div>'}
                 </div>
             </div>
-        `;
-        mountChartsAfterRender();
-    }
-
-    window.__mahdharaPerfCharts = window.__mahdharaPerfCharts || {};
-
-    window.mountPerformanceChartJs = function (rows, mode, buckets) {
-        if (typeof Chart === 'undefined') return;
-        const destroyChart = (key) => {
-            if (window.__mahdharaPerfCharts[key]) {
-                window.__mahdharaPerfCharts[key].destroy();
-                delete window.__mahdharaPerfCharts[key];
-            }
-        };
-        const baseOpts = {
-            responsive: true,
-            maintainAspectRatio: false,
-            layout: { padding: { top: 4, right: 6, left: 2, bottom: 0 } },
-            plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 }, boxWidth: 12, padding: 12 } } },
-            scales: {
-                x: { ticks: { color: '#cbd5e1', font: { size: 11 }, maxRotation: 0, autoSkip: true }, grid: { color: 'rgba(148,163,184,0.12)' } },
-                y: { beginAtZero: true, ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { color: 'rgba(148,163,184,0.12)' } }
-            }
-        };
-        const onBarClick = (sourceRows) => (_evt, elements) => {
-            if (!elements || !elements.length) return;
-            const row = sourceRows[elements[0].index];
-            if (row && typeof selectPerformanceStudent === 'function') selectPerformanceStudent(row.id);
-        };
-        ['score', 'subs', 'err', 'buckets', 'top10', 'review'].forEach(destroyChart);
-
-        if (mode === 'cohort') {
-            const bEl = document.getElementById('perfCohortBucketsCanvas');
-            const tEl = document.getElementById('perfTop10Canvas');
-            const rEl = document.getElementById('perfNeedsReviewCanvas');
-            const top10 = rows.slice(0, 10);
-            const highErr = [...rows].sort((a, b) => Number(b.avgErr || 0) - Number(a.avgErr || 0)).slice(0, 10);
-            if (bEl) window.__mahdharaPerfCharts.buckets = new Chart(bEl, { type: 'bar', data: { labels: buckets.map((b) => b.label), datasets: [{ label: 'عدد الطلاب', data: buckets.map((b) => b.count), backgroundColor: '#38bdf8', borderRadius: 6 }] }, options: baseOpts });
-            if (tEl) window.__mahdharaPerfCharts.top10 = new Chart(tEl, { type: 'bar', data: { labels: top10.map((r) => r.name), datasets: [{ label: 'النقاط', data: top10.map((r) => r.score), backgroundColor: '#10b981', borderRadius: 6 }] }, options: { ...baseOpts, onClick: onBarClick(top10) } });
-            if (rEl) window.__mahdharaPerfCharts.review = new Chart(rEl, { type: 'bar', data: { labels: highErr.map((r) => r.name), datasets: [{ label: 'متوسط الأخطاء', data: highErr.map((r) => Number(r.avgErr || 0)), backgroundColor: '#f59e0b', borderRadius: 6 }] }, options: { ...baseOpts, onClick: onBarClick(highErr) } });
-            return;
-        }
-
-        const sample = rows.slice(0, 25);
-        const labels = sample.map((r) => r.name);
-        const sEl = document.getElementById('perfScoreCanvas');
-        const subEl = document.getElementById('perfSubsCanvas');
-        const eEl = document.getElementById('perfErrCanvas');
-        if (sEl) window.__mahdharaPerfCharts.score = new Chart(sEl, { type: 'bar', data: { labels, datasets: [{ label: 'النقاط', data: sample.map((r) => r.score), backgroundColor: '#06b6d4', borderRadius: 6 }] }, options: { ...baseOpts, onClick: onBarClick(sample) } });
-        if (subEl) window.__mahdharaPerfCharts.subs = new Chart(subEl, { type: 'bar', data: { labels, datasets: [{ label: 'المعتمد', data: sample.map((r) => r.approved), backgroundColor: '#10b981', borderRadius: 6 }, { label: 'الإجمالي', data: sample.map((r) => r.totalSubs), backgroundColor: '#475569', borderRadius: 6 }] }, options: { ...baseOpts, onClick: onBarClick(sample) } });
-        if (eEl) window.__mahdharaPerfCharts.err = new Chart(eEl, { type: 'bar', data: { labels, datasets: [{ label: 'متوسط الأخطاء', data: sample.map((r) => Number(r.avgErr || 0)), backgroundColor: '#f59e0b', borderRadius: 6 }] }, options: { ...baseOpts, onClick: onBarClick(sample) } });
-    };
-
-    window.syncMahdharaDashboardNow = async function syncMahdharaDashboardNow(forceRender = false) {
-        if (window.__mahdharaSyncInFlight) return;
-        const body = document.getElementById('supervisorDashboardBody');
-        if (!body || document.hidden) return;
-        window.__mahdharaSyncInFlight = true;
-        try {
-            const beforeRaw = localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '';
-            if (typeof window.syncMahdharaFromCloud === 'function') {
-                await window.syncMahdharaFromCloud();
-            }
-            const afterRaw = localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '';
-            if (forceRender || beforeRaw !== afterRaw) {
-                if (hasActiveAddStudentDraft()) {
-                    window.__mahdharaPendingRender = true;
-                    ensureDraftFlushOnBlur();
-                } else if (typeof window.renderMahdharaDashboard === 'function') {
-                    window.renderMahdharaDashboard();
-                }
-            }
-        } catch (_) {
-        } finally {
-            window.__mahdharaSyncInFlight = false;
-        }
-    };
-
-    function ensureMahdharaCloudAutoSync() {
-        if (window.__mahdharaAutoSyncBound) return;
-        window.__mahdharaAutoSyncBound = true;
-        document.addEventListener('visibilitychange', () => {
-            if (!document.hidden && typeof isSessionValid === 'function' && isSessionValid()) {
-                window.syncMahdharaDashboardNow(false);
-            }
-        });
-        window.__mahdharaSyncTimer = window.setInterval(() => {
-            if (!document.hidden && typeof isSessionValid === 'function' && isSessionValid()) {
-                window.syncMahdharaDashboardNow(false);
-            }
-        }, 15000);
-    }
-
-    window.manualRefreshMahdhara = async function manualRefreshMahdhara(btn) {
-        if (window.__mahdharaManualRefreshBusy) return;
-        window.__mahdharaManualRefreshBusy = true;
-        const prevText = btn ? btn.textContent : '';
-        if (btn) {
-            btn.disabled = true;
-            btn.textContent = '⏳ جاري التحديث...';
-        }
-        try {
-            if (typeof window.syncMahdharaFromCloud === 'function') {
-                await window.syncMahdharaFromCloud();
-            }
-            const body = document.getElementById('supervisorDashboardBody');
-            if (body) body.classList.remove('hidden');
-
-            const students = typeof loadStudents === 'function' ? loadStudents() : [];
-            const tab = window.activeMahdharaTab || 'approvals';
-            if (tab === 'students' && typeof renderStudentsTab === 'function') {
-                if (hasActiveAddStudentDraft()) {
-                    window.__mahdharaPendingRender = true;
-                    ensureDraftFlushOnBlur();
-                } else {
-                    renderStudentsTab(students);
-                }
-            } else if (tab === 'attendance' && typeof renderAttendanceTab === 'function') {
-                renderAttendanceTab(students);
-            } else if (tab === 'performance' && typeof renderPerformanceTab === 'function') {
-                renderPerformanceTab(students);
-            } else if (typeof renderApprovalsTab === 'function') {
-                renderApprovalsTab(students);
-            } else if (typeof window.renderMahdharaDashboard === 'function') {
-                window.renderMahdharaDashboard();
-            }
-        } catch (_) {
-        } finally {
-            window.__mahdharaManualRefreshBusy = false;
-            if (btn) {
-                btn.disabled = false;
-                btn.textContent = prevText || '🔄 تحديث';
-            }
-        }
-    };
-
-    window.manualRefreshStudentEntries = async function manualRefreshStudentEntries(btn) {
-        const prev = btn ? btn.textContent : '';
-        if (btn) { btn.disabled = true; btn.textContent = '⏳...'; }
-        try {
-            if (typeof window.syncMahdharaFromCloud === 'function') {
-                await window.syncMahdharaFromCloud();
-            }
-            if (typeof window.renderTable === 'function') {
-                window.renderTable();
-            }
-        } finally {
-            if (btn) { btn.disabled = false; btn.textContent = prev || '🔄 تحديث'; }
-        }
-    };
-
-    (() => {
-        if (window.__studentAutoSyncOnReturnBound) return;
-        window.__studentAutoSyncOnReturnBound = true;
-        let lastSyncAt = 0;
-
-        const triggerReturnSync = async () => {
-            if (document.hidden) return;
-            const now = Date.now();
-            if (now - lastSyncAt < 3000) return;
-            lastSyncAt = now;
-            try {
-                if (typeof window.syncMahdharaFromCloud === 'function') {
-                    await window.syncMahdharaFromCloud();
-                }
-                if (typeof window.renderTable === 'function') {
-                    window.renderTable();
-                }
-                if (typeof renderStudentPortal === 'function') {
-                    renderStudentPortal();
-                }
-            } catch (_) {}
-        };
-
-        document.addEventListener('visibilitychange', triggerReturnSync);
-        window.addEventListener('focus', triggerReturnSync);
-    })();
-
-    function renderMahdharaDashboard() {
-        const body = document.getElementById('supervisorDashboardBody');
-        if (!body || (typeof isSessionValid === 'function' && !isSessionValid())) return;
-
-        ensureMahdharaCloudAutoSync();
-
-        if (activeMahdharaTab === 'students' && hasActiveAddStudentDraft()) {
-            window.__mahdharaPendingRender = true;
-            ensureDraftFlushOnBlur();
-            return;
-        }
-        window.__mahdharaPendingRender = false;
-
-        const students = typeof loadStudents === 'function' ? loadStudents() : [];
-        const activeStudentIds = new Set(
-            students.filter((s) => s && s.codeStatus === 'active').map((s) => s.id)
-        );
-        const subs = loadSubmissionsSafe();
-        const pendingCount = subs.filter((x) => {
-            if (!activeStudentIds.has(x?.studentId)) return false;
-            const st = String(x?.status || '').trim().toLowerCase();
-            return st === 'pending' || st === 'needs_review' || st === 'waiting_review';
-        }).length;
-
-        body.dir = 'rtl';
-        body.className = 'w-full max-w-full overflow-x-hidden space-y-4 text-xs';
-        body.innerHTML = `
+        `,W()}window.__mahdharaPerfCharts=window.__mahdharaPerfCharts||{},window.mountPerformanceChartJs=function(e,t,n){if(typeof Chart>"u")return;const a=u=>{window.__mahdharaPerfCharts[u]&&(window.__mahdharaPerfCharts[u].destroy(),delete window.__mahdharaPerfCharts[u])},r={responsive:!0,maintainAspectRatio:!1,layout:{padding:{top:4,right:6,left:2,bottom:0}},plugins:{legend:{labels:{color:"#cbd5e1",font:{size:11},boxWidth:12,padding:12}}},scales:{x:{ticks:{color:"#cbd5e1",font:{size:11},maxRotation:0,autoSkip:!0},grid:{color:"rgba(148,163,184,0.12)"}},y:{beginAtZero:!0,ticks:{color:"#cbd5e1",font:{size:11}},grid:{color:"rgba(148,163,184,0.12)"}}}},s=u=>(h,g)=>{if(!g||!g.length)return;const y=u[g[0].index];y&&typeof selectPerformanceStudent=="function"&&selectPerformanceStudent(y.id)};if(["score","subs","err","buckets","top10","review"].forEach(a),t==="cohort"){const u=document.getElementById("perfCohortBucketsCanvas"),h=document.getElementById("perfTop10Canvas"),g=document.getElementById("perfNeedsReviewCanvas"),y=e.slice(0,10),j=[...e].sort((m,_)=>Number(_.avgErr||0)-Number(m.avgErr||0)).slice(0,10);u&&(window.__mahdharaPerfCharts.buckets=new Chart(u,{type:"bar",data:{labels:n.map(m=>m.label),datasets:[{label:"عدد الطلاب",data:n.map(m=>m.count),backgroundColor:"#38bdf8",borderRadius:6}]},options:r})),h&&(window.__mahdharaPerfCharts.top10=new Chart(h,{type:"bar",data:{labels:y.map(m=>m.name),datasets:[{label:"النقاط",data:y.map(m=>m.score),backgroundColor:"#10b981",borderRadius:6}]},options:{...r,onClick:s(y)}})),g&&(window.__mahdharaPerfCharts.review=new Chart(g,{type:"bar",data:{labels:j.map(m=>m.name),datasets:[{label:"متوسط الأخطاء",data:j.map(m=>Number(m.avgErr||0)),backgroundColor:"#f59e0b",borderRadius:6}]},options:{...r,onClick:s(j)}}));return}const o=e.slice(0,25),d=o.map(u=>u.name),l=document.getElementById("perfScoreCanvas"),c=document.getElementById("perfSubsCanvas"),b=document.getElementById("perfErrCanvas");l&&(window.__mahdharaPerfCharts.score=new Chart(l,{type:"bar",data:{labels:d,datasets:[{label:"النقاط",data:o.map(u=>u.score),backgroundColor:"#06b6d4",borderRadius:6}]},options:{...r,onClick:s(o)}})),c&&(window.__mahdharaPerfCharts.subs=new Chart(c,{type:"bar",data:{labels:d,datasets:[{label:"المعتمد",data:o.map(u=>u.approved),backgroundColor:"#10b981",borderRadius:6},{label:"الإجمالي",data:o.map(u=>u.totalSubs),backgroundColor:"#475569",borderRadius:6}]},options:{...r,onClick:s(o)}})),b&&(window.__mahdharaPerfCharts.err=new Chart(b,{type:"bar",data:{labels:d,datasets:[{label:"متوسط الأخطاء",data:o.map(u=>Number(u.avgErr||0)),backgroundColor:"#f59e0b",borderRadius:6}]},options:{...r,onClick:s(o)}}))},window.syncMahdharaDashboardNow=async function(t=!1){if(!(window.__mahdharaSyncInFlight||!document.getElementById("supervisorDashboardBody")||document.hidden)){window.__mahdharaSyncInFlight=!0;try{const a=localStorage.getItem("mutqinan_mahdhara_submissions_v1")||"";typeof window.syncMahdharaFromCloud=="function"&&await window.syncMahdharaFromCloud();const r=localStorage.getItem("mutqinan_mahdhara_submissions_v1")||"";(t||a!==r)&&(U()?(window.__mahdharaPendingRender=!0,Q()):typeof window.renderMahdharaDashboard=="function"&&window.renderMahdharaDashboard())}catch{}finally{window.__mahdharaSyncInFlight=!1}}};function tt(){window.__mahdharaAutoSyncBound||(window.__mahdharaAutoSyncBound=!0,document.addEventListener("visibilitychange",()=>{!document.hidden&&typeof S=="function"&&S()&&window.syncMahdharaDashboardNow(!1)}),window.__mahdharaSyncTimer=window.setInterval(()=>{!document.hidden&&typeof S=="function"&&S()&&window.syncMahdharaDashboardNow(!1)},15e3))}window.manualRefreshMahdhara=async function(t){if(window.__mahdharaManualRefreshBusy)return;window.__mahdharaManualRefreshBusy=!0;const n=t?t.textContent:"";t&&(t.disabled=!0,t.textContent="⏳ جاري التحديث...");try{typeof window.syncMahdharaFromCloud=="function"&&await window.syncMahdharaFromCloud();const a=document.getElementById("supervisorDashboardBody");a&&a.classList.remove("hidden");const r=typeof f=="function"?f():[],s=window.activeMahdharaTab||"approvals";s==="students"&&typeof z=="function"?U()?(window.__mahdharaPendingRender=!0,Q()):z(r):s==="attendance"&&typeof K=="function"?K(r):s==="performance"&&typeof he=="function"?he(r):typeof renderApprovalsTab=="function"?renderApprovalsTab(r):typeof window.renderMahdharaDashboard=="function"&&window.renderMahdharaDashboard()}catch{}finally{window.__mahdharaManualRefreshBusy=!1,t&&(t.disabled=!1,t.textContent=n||"🔄 تحديث")}},window.manualRefreshStudentEntries=async function(t){const n=t?t.textContent:"";t&&(t.disabled=!0,t.textContent="⏳...");try{typeof window.syncMahdharaFromCloud=="function"&&await window.syncMahdharaFromCloud(),typeof window.renderTable=="function"&&window.renderTable()}finally{t&&(t.disabled=!1,t.textContent=n||"🔄 تحديث")}},(()=>{if(window.__studentAutoSyncOnReturnBound)return;window.__studentAutoSyncOnReturnBound=!0;let e=0;const t=async()=>{if(document.hidden)return;const n=Date.now();if(!(n-e<3e3)){e=n;try{typeof window.syncMahdharaFromCloud=="function"&&await window.syncMahdharaFromCloud(),typeof window.renderTable=="function"&&window.renderTable(),typeof N=="function"&&N()}catch{}}};document.addEventListener("visibilitychange",t),window.addEventListener("focus",t)})();function I(){const e=document.getElementById("supervisorDashboardBody");if(!e||typeof S=="function"&&!S())return;if(tt(),R==="students"&&U()){window.__mahdharaPendingRender=!0,Q();return}window.__mahdharaPendingRender=!1;const t=typeof f=="function"?f():[],n=new Set(t.filter(s=>s&&s.codeStatus==="active").map(s=>s.id)),r=Oe().filter(s=>{if(!n.has(s?.studentId))return!1;const o=String(s?.status||"").trim().toLowerCase();return o==="pending"||o==="needs_review"||o==="waiting_review"}).length;e.dir="rtl",e.className="w-full max-w-full overflow-x-hidden space-y-4 text-xs",e.innerHTML=`
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-800 pb-3 min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5 min-w-0">
-                    <button type="button" onclick="setMahdharaTab('students')" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${activeMahdharaTab === 'students' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">👥 الطلاب والأكواد (${students.length})</button>
-                    <button type="button" onclick="setMahdharaTab('attendance')" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${activeMahdharaTab === 'attendance' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">🕒 التحضير والغياب</button>
-                    <button type="button" onclick="setMahdharaTab('approvals'); window.syncMahdharaDashboardNow && window.syncMahdharaDashboardNow(true);" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${activeMahdharaTab === 'approvals' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">⏳ بانتظار الاعتماد (${pendingCount})</button>
-                    <button type="button" onclick="setMahdharaTab('performance')" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${activeMahdharaTab === 'performance' ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-950 border-slate-800 text-slate-400'}">📊 الأداء</button>
+                    <button type="button" onclick="setMahdharaTab('students')" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${R==="students"?"bg-amber-500/20 border-amber-400 text-amber-200":"bg-slate-950 border-slate-800 text-slate-400"}">👥 الطلاب والأكواد (${t.length})</button>
+                    <button type="button" onclick="setMahdharaTab('attendance')" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${R==="attendance"?"bg-amber-500/20 border-amber-400 text-amber-200":"bg-slate-950 border-slate-800 text-slate-400"}">🕒 التحضير والغياب</button>
+                    <button type="button" onclick="setMahdharaTab('approvals'); window.syncMahdharaDashboardNow && window.syncMahdharaDashboardNow(true);" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${R==="approvals"?"bg-amber-500/20 border-amber-400 text-amber-200":"bg-slate-950 border-slate-800 text-slate-400"}">⏳ بانتظار الاعتماد (${r})</button>
+                    <button type="button" onclick="setMahdharaTab('performance')" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer ${R==="performance"?"bg-amber-500/20 border-amber-400 text-amber-200":"bg-slate-950 border-slate-800 text-slate-400"}">📊 الأداء</button>
                     <button type="button" onclick="window.openSheikhTasksHub()" class="px-2.5 py-1.5 rounded-lg font-bold border whitespace-nowrap cursor-pointer bg-emerald-950/70 border-emerald-500/50 text-emerald-200 hover:bg-emerald-900">📌 مهام الطلاب</button> <!-- SUPERVISOR-TAB-TASKS-BTN-V66 -->
                     <button type="button" id="seSupervisorLiveBtn" onclick="window.openMahdharaLiveHub && window.openMahdharaLiveHub()" class="px-2 py-1 rounded-lg font-bold border whitespace-nowrap cursor-pointer bg-emerald-900 hover:bg-emerald-800 text-emerald-100 border-emerald-400/50 shrink-0 text-[11.5px]" title="بدء حلقة تلقين جماعية أو تسميع فردي بالدور">🎥 جلسة مباشرة</button> <!-- SE_NATIVE_LIVE_AND_ARCHIVE_TABS_V66 -->
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <button type="button" id="btnRefreshMahdharaDashboard" onclick="window.manualRefreshMahdhara && window.manualRefreshMahdhara(this)" class="px-2.5 py-1.5 rounded-lg font-bold border border-cyan-500/40 bg-cyan-950/70 hover:bg-cyan-900/80 text-cyan-200 whitespace-nowrap cursor-pointer transition" title="مزامنة الإقرارات مع السحابة">🔄 تحديث</button>
-                    <button type="button" id="seMahdharaArchiveBtn" onclick="window.openMahdharaArchiveModal && window.openMahdharaArchiveModal()" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(251,191,36,.5);background:rgba(120,53,15,.45);color:#fde68a;white-space:nowrap;min-width:0;text-align:center;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">📦 الأرشيف (${(() => { try { const _a = JSON.parse(localStorage.getItem('mahdhara_students_archive_v1') || '[]'); return Array.isArray(_a) ? _a.length : 0; } catch(_) { return 0; } })()})</button>
+                    <button type="button" id="seMahdharaArchiveBtn" onclick="window.openMahdharaArchiveModal && window.openMahdharaArchiveModal()" style="padding:6px 12px;border-radius:10px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid rgba(251,191,36,.5);background:rgba(120,53,15,.45);color:#fde68a;white-space:nowrap;min-width:0;text-align:center;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;">📦 الأرشيف (${(()=>{try{const s=JSON.parse(localStorage.getItem("mahdhara_students_archive_v1")||"[]");return Array.isArray(s)?s.length:0}catch{return 0}})()})</button>
                 </div>
             </div>
             <div id="mahdharaTabContent" class="w-full max-w-full min-w-0 overflow-x-auto touch-pan-x"></div>
-        `;
-
-        if (activeMahdharaTab === 'students') renderStudentsTab(students);
-        else if (activeMahdharaTab === 'attendance') renderAttendanceTab(students);
-        else if (activeMahdharaTab === 'performance') renderPerformanceTab(students);
-        else if (typeof renderApprovalsTab === 'function') renderApprovalsTab(students);
-    }
-
-    window.renderMahdharaDashboard = renderMahdharaDashboard;
-    window.renderAttendanceTab = renderAttendanceTab;
-    if (typeof loadStudents === 'function') window.loadStudents = loadStudents;
-
-    window.__refreshMahdharaApprovals = function () {
-        if (typeof window.renderMahdharaDashboard === 'function') {
-            window.renderMahdharaDashboard();
-        } else if (typeof renderMahdharaDashboard === 'function') {
-            renderMahdharaDashboard();
-        } else if (typeof window.renderApprovalsTab === 'function') {
-            window.renderApprovalsTab(typeof loadStudents === 'function' ? loadStudents() : []);
-        }
-    };
-
-    function formatMahdharaJoinDate(createdAt) {
-        if (!createdAt) return '—';
-        const d = new Date(createdAt);
-        if (Number.isNaN(d.getTime())) return '—';
-        return d.toISOString().slice(0, 10);
-    }
-
-    function isResetUnlockedForStudent(studentId) {
-    if (!studentId) return false;
-    try {
-        const raw = localStorage.getItem('mutqinan_supervisor_reset_unlock_v1');
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            if (Array.isArray(parsed.studentIds)) return parsed.studentIds.includes(studentId);
-            if (parsed.unlocked === true && (!parsed.studentId || parsed.studentId === studentId)) return true;
-        }
-    } catch (_) {}
-    return false;
-}
-
-
-
-function renderStudentsTab(students) {
-    const box = document.getElementById('mahdharaTabContent');
-    if (!box) return;
-    box.innerHTML = `
+        `,R==="students"?z(t):R==="attendance"?K(t):R==="performance"?he(t):typeof renderApprovalsTab=="function"&&renderApprovalsTab(t)}window.renderMahdharaDashboard=I,window.renderAttendanceTab=K,typeof f=="function"&&(window.loadStudents=f),window.__refreshMahdharaApprovals=function(){typeof window.renderMahdharaDashboard=="function"?window.renderMahdharaDashboard():typeof I=="function"?I():typeof window.renderApprovalsTab=="function"&&window.renderApprovalsTab(typeof f=="function"?f():[])};function nt(e){if(!e)return"—";const t=new Date(e);return Number.isNaN(t.getTime())?"—":t.toISOString().slice(0,10)}function at(e){if(!e)return!1;try{const t=localStorage.getItem("mutqinan_supervisor_reset_unlock_v1");if(!t)return!1;const n=JSON.parse(t);if(n&&typeof n=="object"&&!Array.isArray(n)){if(Array.isArray(n.studentIds))return n.studentIds.includes(e);if(n.unlocked===!0&&(!n.studentId||n.studentId===e))return!0}}catch{}return!1}function z(e){const t=document.getElementById("mahdharaTabContent");if(!t)return;t.innerHTML=`
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 mb-3 min-w-0">
             <div class="flex items-center gap-3">
                 <button type="button" onclick="toggleSectionCollapse('mahdharaAddStudentForm', this)" class="w-8 h-8 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-emerald-400 font-bold flex items-center justify-center text-lg shadow transition shrink-0 cursor-pointer" title="طي / إظهار نموذج التسجيل">➕</button>
@@ -1527,835 +285,80 @@ function renderStudentsTab(students) {
                     </tr>
                 </thead>
                 <tbody>
-                    ${students.length ? students.map((s) => {
-                        const resetUnlocked = isResetUnlockedForStudent(s.id);
-                        return `
+                    ${e.length?e.map(a=>{const r=at(a.id);return`
                         <tr class="border-b border-slate-800/70">
-                            <td class="py-2 px-3 font-bold text-white whitespace-nowrap">${escHtml(s.name)}</td>
-                            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escHtml(s.group || '—')}</td>
-                            <td class="py-2 px-3 font-mono text-emerald-300 whitespace-nowrap" dir="ltr">${escHtml(s.phone || '—')}</td>
-                            <td class="py-2 px-3 text-cyan-300 whitespace-nowrap">${escHtml(s.age || '—')}</td>
-                            <td class="py-2 px-3 text-amber-200 whitespace-nowrap">${escHtml(s.studentStatus || 'مستجد')}</td>
-                            <td class="py-2 px-3 font-mono text-slate-300 whitespace-nowrap" dir="ltr">${escHtml(formatMahdharaJoinDate(s.createdAt))}</td>
-                            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${escHtml([s.city, s.district].filter(Boolean).join(' - ') || '—')}</td>
-                            <td class="py-2 px-3 font-mono text-amber-300 whitespace-nowrap">${escHtml(s.inviteCode)}</td>
-                            <td class="py-2 px-3 whitespace-nowrap">${s.codeStatus === 'active' ? '<span class="text-emerald-400">نشط</span>' : '<span class="text-rose-400">موقوف</span>'}</td>
+                            <td class="py-2 px-3 font-bold text-white whitespace-nowrap">${p(a.name)}</td>
+                            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${p(a.group||"—")}</td>
+                            <td class="py-2 px-3 font-mono text-emerald-300 whitespace-nowrap" dir="ltr">${p(a.phone||"—")}</td>
+                            <td class="py-2 px-3 text-cyan-300 whitespace-nowrap">${p(a.age||"—")}</td>
+                            <td class="py-2 px-3 text-amber-200 whitespace-nowrap">${p(a.studentStatus||"مستجد")}</td>
+                            <td class="py-2 px-3 font-mono text-slate-300 whitespace-nowrap" dir="ltr">${p(nt(a.createdAt))}</td>
+                            <td class="py-2 px-3 text-slate-300 whitespace-nowrap">${p([a.city,a.district].filter(Boolean).join(" - ")||"—")}</td>
+                            <td class="py-2 px-3 font-mono text-amber-300 whitespace-nowrap">${p(a.inviteCode)}</td>
+                            <td class="py-2 px-3 whitespace-nowrap">${a.codeStatus==="active"?'<span class="text-emerald-400">نشط</span>':'<span class="text-rose-400">موقوف</span>'}</td>
                             <td class="py-2 px-3 whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5 flex-nowrap">
-                                    <button type="button" onclick="editMahdharaStudent('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-500/40 whitespace-nowrap cursor-pointer">تعديل</button>
-                                    <button type="button" onclick="copyStudentCode('${escHtml(s.inviteCode)}')" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/40 whitespace-nowrap cursor-pointer">نسخ الكود</button>
-                                    <button type="button" onclick="toggleStudentCode('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/40 whitespace-nowrap cursor-pointer">${s.codeStatus === 'active' ? 'تعطيل' : 'تفعيل'}</button>
-                                    <button type="button" onclick="regenerateStudentCode('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-500/40 whitespace-nowrap cursor-pointer">تجديد</button>
-                                    <button type="button" onclick="window.supervisorResetStudentData('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/50 hover:bg-amber-900 whitespace-nowrap cursor-pointer">إعادة ضبط</button>
-                                    <button type="button" onclick="window.deleteMahdharaStudent('${escHtml(s.id)}')" class="px-2 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-500/50 hover:bg-rose-900 whitespace-nowrap cursor-pointer">حذف</button>
+                                    <button type="button" onclick="editMahdharaStudent('${p(a.id)}')" class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-200 border border-emerald-500/40 whitespace-nowrap cursor-pointer">تعديل</button>
+                                    <button type="button" onclick="copyStudentCode('${p(a.inviteCode)}')" class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-400/40 whitespace-nowrap cursor-pointer">نسخ الكود</button>
+                                    <button type="button" onclick="toggleStudentCode('${p(a.id)}')" class="px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/40 whitespace-nowrap cursor-pointer">${a.codeStatus==="active"?"تعطيل":"تفعيل"}</button>
+                                    <button type="button" onclick="regenerateStudentCode('${p(a.id)}')" class="px-2 py-0.5 rounded bg-sky-950 text-sky-200 border border-sky-500/40 whitespace-nowrap cursor-pointer">تجديد</button>
+                                    <button type="button" onclick="window.supervisorResetStudentData('${p(a.id)}')" class="px-2 py-0.5 rounded bg-amber-950 text-amber-200 border border-amber-500/50 hover:bg-amber-900 whitespace-nowrap cursor-pointer">إعادة ضبط</button>
+                                    <button type="button" onclick="window.deleteMahdharaStudent('${p(a.id)}')" class="px-2 py-0.5 rounded bg-rose-950 text-rose-200 border border-rose-500/50 hover:bg-rose-900 whitespace-nowrap cursor-pointer">حذف</button>
                                 </div>
                             </td>
-                        </tr>`;
-                    }).join('') : '<tr><td colspan="10" class="py-5 text-center text-slate-400">لم يُضف طلاب بعد.</td></tr>'}
+                        </tr>`}).join(""):'<tr><td colspan="10" class="py-5 text-center text-slate-400">لم يُضف طلاب بعد.</td></tr>'}
                 </tbody>
             </table>
         </div>
-    `;
-    const isAddStudentCollapsed = window.getSavedCollapsedSections
-        ? window.getSavedCollapsedSections().includes('mahdharaAddStudentForm')
-        : true;
-    if (window.applySectionCollapseState) {
-        window.applySectionCollapseState('mahdharaAddStudentForm', null, isAddStudentCollapsed);
-    }
-}
-window.deleteMahdharaStudent = function (studentId) {
-    if (!studentId || typeof loadStudents !== 'function' || typeof saveStudents !== 'function') return;
-    const list = loadStudents();
-    const st = list.find(x => x && x.id === studentId);
-    if (!st) return;
-    if (!confirm('تأكيد حذف الطالب "' + (st.name || studentId) + '" من جدول المحضرة؟')) return;
-    const next = list.filter(x => x && x.id !== studentId);
-    saveStudents(next);
-    /* SE_CASCADE_DELETE_SUBS_V66 */
-    try {
-        const _delCode = String((st && st.inviteCode) || '').trim().toUpperCase();
-        const _allSubs = JSON.parse(localStorage.getItem('mutqinan_mahdhara_submissions_v1') || '[]');
-        if (Array.isArray(_allSubs)) {
-            const _keptSubs = _allSubs.filter(sb => {
-                if (!sb) return false;
-                if (sb.studentId && sb.studentId === studentId) return false;
-                if (_delCode && String(sb.inviteCode || '').trim().toUpperCase() === _delCode) return false;
-                return true;
-            });
-            if (_keptSubs.length !== _allSubs.length) {
-                if (typeof window.__saveMahdharaSubmissions === 'function') window.__saveMahdharaSubmissions(_keptSubs);
-                else if (typeof saveSubmissions === 'function') saveSubmissions(_keptSubs);
-                else localStorage.setItem('mutqinan_mahdhara_submissions_v1', JSON.stringify(_keptSubs));
-            }
-        }
-    } catch (_) {}
-    if (window.__mahdharaActiveMirrorStudentId === studentId && typeof window.restoreSupervisorLiveOnPage === 'function') {
-        window.restoreSupervisorLiveOnPage();
-    }
-    if (typeof renderStudentsTab === 'function') renderStudentsTab(next);
-};
-
-window.isResetUnlockedForStudent = function (studentId) {
-    if (!studentId) return false;
-    try {
-        const raw = localStorage.getItem('mutqinan_supervisor_reset_unlock_v1');
-        if (!raw) return false;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-            if (Array.isArray(parsed.studentIds)) return parsed.studentIds.includes(studentId);
-            if (parsed.unlocked === true && (!parsed.studentId || parsed.studentId === studentId)) return true;
-        }
-    } catch (_) {}
-    return false;
-};
-
-window.toggleStudentResetLock = function (studentId) {
-    const targetId = String(studentId || '').trim();
-    if (!targetId) return;
-
-    const key = 'mutqinan_supervisor_reset_unlock_v1';
-    let ids = [];
-    try {
-        const parsed = JSON.parse(localStorage.getItem(key) || 'null');
-        if (parsed && Array.isArray(parsed.studentIds)) {
-            ids = parsed.studentIds.map((id) => String(id || '').trim()).filter(Boolean);
-        } else if (parsed && parsed.unlocked === true && parsed.studentId) {
-            ids = [String(parsed.studentId).trim()].filter(Boolean);
-        }
-    } catch (_) {}
-
-    const nextUnlocked = !ids.includes(targetId);
-    const nextIds = nextUnlocked
-        ? [...ids, targetId]
-        : ids.filter((id) => id !== targetId);
-
-    localStorage.setItem(key, JSON.stringify({
-        studentIds: nextIds,
-        unlocked: nextIds.length > 0,
-        studentId: nextUnlocked ? targetId : (nextIds[0] || null),
-        updatedAt: Date.now()
-    }));
-
-    const studentsList = typeof loadStudents === 'function'
-        ? loadStudents()
-        : (Array.isArray(window.mahdharaStudents)
-            ? window.mahdharaStudents
-            : (() => {
-                try { return JSON.parse(localStorage.getItem('mutqinan_mahdhara_students_v1') || '[]'); }
-                catch (_) { return []; }
-            })());
-
-    if (typeof renderStudentsTab === 'function') {
-        renderStudentsTab(studentsList);
-    }
-    if (typeof window.syncResetButtonState === 'function') {
-        window.syncResetButtonState();
-    }
-};
-    window.setStudentAttendancePeriod = function (studentId, period) {
-        if (typeof loadStudents !== 'function' || typeof saveStudents !== 'function') return;
-        const students = loadStudents();
-        const target = students.find((s) => s.id === studentId);
-        if (!target) return;
-        target.period = period;
-        target.attendancePeriod = period;
-        saveStudents(students);
-        if (typeof window.pushMahdharaToCloud === 'function') window.pushMahdharaToCloud();
-        if (typeof window.renderMahdharaDashboard === 'function') window.renderMahdharaDashboard();
-        else renderAttendanceTab(students);
-    };
-
-    window.markRemainingAttendance = function (period) {
-        if (typeof markStudentAttendance !== 'function') return;
-        const students = typeof loadStudents === 'function' ? loadStudents() : [];
-        const date = window.__mahdharaAttDate || getMahdharaTodayKey();
-        const att = loadAttendanceSafe();
-        const dayMap = (att[date] && att[date][period]) || {};
-        const scoped = students.filter((s) => (s.period || s.attendancePeriod || 'morning') === period);
-        scoped.forEach((s) => {
-            if (!dayMap[s.id]) markStudentAttendance(s.id, 'present');
-        });
-        if (typeof window.renderMahdharaDashboard === 'function') window.renderMahdharaDashboard();
-        else renderAttendanceTab(students);
-    };
-
-    function renderAttendanceTab(students) {
-        const box = document.getElementById('mahdharaTabContent');
-        if (!box) return;
-        const date = window.__mahdharaAttDate || getMahdharaTodayKey();
-        const att = loadAttendanceSafe();
-        const dayMap = (att[date] && att[date][activeMahdharaPeriod]) || {};
-        const nowClock = new Date().toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn', { hour: '2-digit', minute: '2-digit' });
-
-        const periods = [
-            ['morning', 'صباحي'],
-            
-            ['evening', 'مسائي']
-        ];
-
-        const getPeriod = (s) => s.period || s.attendancePeriod || 'morning';
-        const showAll = Boolean(window.__mahdharaShowAllAttendanceStudents);
-
-        try {
-        if (typeof window.__syncAutoAttendanceFromSubsV66 === 'function') {
-            if (window.__syncAutoAttendanceFromSubsV66(date)) {
-                const _freshAtt = typeof loadAttendance === 'function' ? loadAttendance() : {};
-                if (_freshAtt && _freshAtt[date] && _freshAtt[date][activeMahdharaPeriod]) {
-                    Object.assign(dayMap, _freshAtt[date][activeMahdharaPeriod]);
-                }
-            }
-        }
-    } catch (_) {}
-    const periodStudents = students.filter((s) => getPeriod(s) === activeMahdharaPeriod);
-        const visibleStudents = showAll ? students : periodStudents;
-
-        const totalInPeriod = periodStudents.length;
-        const recordedInPeriod = periodStudents.filter((s) => Boolean(dayMap[s.id])).length;
-        const missingInPeriod = Math.max(0, totalInPeriod - recordedInPeriod);
-        const periodLabel = (periods.find(([k]) => k === activeMahdharaPeriod) || periods[0])[1];
-
-        const alertBanner = totalInPeriod > 0 && missingInPeriod > 0
-            ? `
+    `;const n=window.getSavedCollapsedSections?window.getSavedCollapsedSections().includes("mahdharaAddStudentForm"):!0;window.applySectionCollapseState&&window.applySectionCollapseState("mahdharaAddStudentForm",null,n)}window.deleteMahdharaStudent=function(e){if(!e||typeof f!="function"||typeof q!="function")return;const t=f(),n=t.find(r=>r&&r.id===e);if(!n||!confirm('تأكيد حذف الطالب "'+(n.name||e)+'" من جدول المحضرة؟'))return;const a=t.filter(r=>r&&r.id!==e);q(a);try{const r=String(n&&n.inviteCode||"").trim().toUpperCase(),s=JSON.parse(localStorage.getItem("mutqinan_mahdhara_submissions_v1")||"[]");if(Array.isArray(s)){const o=s.filter(d=>!(!d||d.studentId&&d.studentId===e||r&&String(d.inviteCode||"").trim().toUpperCase()===r));o.length!==s.length&&(typeof window.__saveMahdharaSubmissions=="function"?window.__saveMahdharaSubmissions(o):typeof ee=="function"?ee(o):localStorage.setItem("mutqinan_mahdhara_submissions_v1",JSON.stringify(o)))}}catch{}window.__mahdharaActiveMirrorStudentId===e&&typeof window.restoreSupervisorLiveOnPage=="function"&&window.restoreSupervisorLiveOnPage(),typeof z=="function"&&z(a)},window.isResetUnlockedForStudent=function(e){if(!e)return!1;try{const t=localStorage.getItem("mutqinan_supervisor_reset_unlock_v1");if(!t)return!1;const n=JSON.parse(t);if(n&&typeof n=="object"&&!Array.isArray(n)){if(Array.isArray(n.studentIds))return n.studentIds.includes(e);if(n.unlocked===!0&&(!n.studentId||n.studentId===e))return!0}}catch{}return!1},window.toggleStudentResetLock=function(e){const t=String(e||"").trim();if(!t)return;const n="mutqinan_supervisor_reset_unlock_v1";let a=[];try{const d=JSON.parse(localStorage.getItem(n)||"null");d&&Array.isArray(d.studentIds)?a=d.studentIds.map(l=>String(l||"").trim()).filter(Boolean):d&&d.unlocked===!0&&d.studentId&&(a=[String(d.studentId).trim()].filter(Boolean))}catch{}const r=!a.includes(t),s=r?[...a,t]:a.filter(d=>d!==t);localStorage.setItem(n,JSON.stringify({studentIds:s,unlocked:s.length>0,studentId:r?t:s[0]||null,updatedAt:Date.now()}));const o=typeof f=="function"?f():Array.isArray(window.mahdharaStudents)?window.mahdharaStudents:(()=>{try{return JSON.parse(localStorage.getItem("mutqinan_mahdhara_students_v1")||"[]")}catch{return[]}})();typeof z=="function"&&z(o),typeof window.syncResetButtonState=="function"&&window.syncResetButtonState()},window.setStudentAttendancePeriod=function(e,t){if(typeof f!="function"||typeof q!="function")return;const n=f(),a=n.find(r=>r.id===e);a&&(a.period=t,a.attendancePeriod=t,q(n),typeof window.pushMahdharaToCloud=="function"&&window.pushMahdharaToCloud(),typeof window.renderMahdharaDashboard=="function"?window.renderMahdharaDashboard():K(n))},window.markRemainingAttendance=function(e){if(typeof markStudentAttendance!="function")return;const t=typeof f=="function"?f():[],n=window.__mahdharaAttDate||me(),a=pe(),r=a[n]&&a[n][e]||{};t.filter(o=>(o.period||o.attendancePeriod||"morning")===e).forEach(o=>{r[o.id]||markStudentAttendance(o.id,"present")}),typeof window.renderMahdharaDashboard=="function"?window.renderMahdharaDashboard():K(t)};function K(e){const t=document.getElementById("mahdharaTabContent");if(!t)return;const n=window.__mahdharaAttDate||me(),a=pe(),r=a[n]&&a[n][C]||{},s=new Date().toLocaleTimeString("ar-SA-u-ca-gregory-nu-latn",{hour:"2-digit",minute:"2-digit"}),o=[["morning","صباحي"],["evening","مسائي"]],d=m=>m.period||m.attendancePeriod||"morning",l=!!window.__mahdharaShowAllAttendanceStudents;try{if(typeof window.__syncAutoAttendanceFromSubsV66=="function"&&window.__syncAutoAttendanceFromSubsV66(n)){const m=typeof F=="function"?F():{};m&&m[n]&&m[n][C]&&Object.assign(r,m[n][C])}}catch{}const c=e.filter(m=>d(m)===C),b=l?e:c,u=c.length,h=c.filter(m=>!!r[m.id]).length,g=Math.max(0,u-h),y=(o.find(([m])=>m===C)||o[0])[1],j=u>0&&g>0?`
                 <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-950/50 border border-amber-500/50 text-amber-200 rounded-xl px-3 py-2.5 mb-3" dir="rtl">
                     <div class="flex items-center gap-2 font-bold">
                         <span>⚠️</span>
-                        <span>تنبيه: لم يتم تحضير ${missingInPeriod} من ${totalInPeriod} طلاب في فترة «${escHtml(periodLabel)}» بتاريخ ${escHtml(date)}.</span>
+                        <span>تنبيه: لم يتم تحضير ${g} من ${u} طلاب في فترة «${p(y)}» بتاريخ ${p(n)}.</span>
                     </div>
-                    <button type="button" onclick="markRemainingAttendance('${activeMahdharaPeriod}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold whitespace-nowrap cursor-pointer">تحضير الباقين «حاضر»</button>
+                    <button type="button" onclick="markRemainingAttendance('${C}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold whitespace-nowrap cursor-pointer">تحضير الباقين «حاضر»</button>
                 </div>
-            `
-            : totalInPeriod > 0
-                ? `
+            `:u>0?`
                     <div class="flex items-center gap-2 bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 rounded-xl px-3 py-2 mb-3" dir="rtl">
                         <span>✅</span>
-                        <span class="font-bold">تم إكمال تحضير جميع طلاب فترة «${escHtml(periodLabel)}» (${totalInPeriod}/${totalInPeriod}).</span>
+                        <span class="font-bold">تم إكمال تحضير جميع طلاب فترة «${p(y)}» (${u}/${u}).</span>
                     </div>
-                `
-                : `
+                `:`
                     <div class="flex items-center gap-2 bg-slate-900/70 border border-slate-700 text-slate-300 rounded-xl px-3 py-2 mb-3" dir="rtl">
                         <span>ℹ️</span>
-                        <span>لا يوجد طلاب مخصصون لفترة «${escHtml(periodLabel)}» حالياً. اضغط «إظهار الكل للتصنيف» لتخصيصهم.</span>
+                        <span>لا يوجد طلاب مخصصون لفترة «${p(y)}» حالياً. اضغط «إظهار الكل للتصنيف» لتخصيصهم.</span>
                     </div>
-                `;
-
-        box.innerHTML = `
+                `;t.innerHTML=`
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div class="flex flex-wrap items-center gap-1.5">
-                    ${periods.map(([k, lbl]) => {
-                        const pStudents = students.filter((s) => getPeriod(s) === k);
-                        const pMap = (att[date] && att[date][k]) || {};
-                        const pMissing = Math.max(0, pStudents.length - pStudents.filter((s) => Boolean(pMap[s.id])).length);
-                        const badgeText = pMissing > 0 ? ` <span class="mr-1 px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 text-[10px]">${pMissing}</span>` : '';
-                        return `<button type="button" onclick="setMahdharaPeriod('${k}')" class="px-3 py-1 rounded-lg border cursor-pointer ${activeMahdharaPeriod === k ? 'bg-emerald-950 border-emerald-400 text-emerald-200 font-bold' : 'bg-slate-950 border-slate-800 text-slate-400'}">${lbl} (${pStudents.length})${badgeText}</button>`;
-                    }).join('')}
-                    <button type="button" onclick="window.__mahdharaShowAllAttendanceStudents = !window.__mahdharaShowAllAttendanceStudents; (window.renderAttendanceTab || renderAttendanceTab)(typeof loadStudents === 'function' ? loadStudents() : []);" class="px-2.5 py-1 rounded-lg border cursor-pointer ${showAll ? 'bg-amber-500/20 border-amber-400 text-amber-200 font-bold' : 'bg-slate-900 border-slate-700 text-slate-300'}">${showAll ? 'عرض طلاب الفترة فقط' : 'إظهار الكل للتصنيف'}</button>
+                    ${o.map(([m,_])=>{const $=e.filter(O=>d(O)===m),W=a[n]&&a[n][m]||{},T=Math.max(0,$.length-$.filter(O=>!!W[O.id]).length),E=T>0?` <span class="mr-1 px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-500/40 text-[10px]">${T}</span>`:"";return`<button type="button" onclick="setMahdharaPeriod('${m}')" class="px-3 py-1 rounded-lg border cursor-pointer ${C===m?"bg-emerald-950 border-emerald-400 text-emerald-200 font-bold":"bg-slate-950 border-slate-800 text-slate-400"}">${_} (${$.length})${E}</button>`}).join("")}
+                    <button type="button" onclick="window.__mahdharaShowAllAttendanceStudents = !window.__mahdharaShowAllAttendanceStudents; (window.renderAttendanceTab || renderAttendanceTab)(typeof loadStudents === 'function' ? loadStudents() : []);" class="px-2.5 py-1 rounded-lg border cursor-pointer ${l?"bg-amber-500/20 border-amber-400 text-amber-200 font-bold":"bg-slate-900 border-slate-700 text-slate-300"}">${l?"عرض طلاب الفترة فقط":"إظهار الكل للتصنيف"}</button>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
                     <label class="flex items-center gap-1.5 text-slate-400">
                         <span>التاريخ:</span>
-                        <input type="date" value="${date}" onchange="window.__mahdharaAttDate=this.value||null;renderMahdharaDashboard();" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 text-xs cursor-pointer" dir="ltr" />
+                        <input type="date" value="${n}" onchange="window.__mahdharaAttDate=this.value||null;renderMahdharaDashboard();" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-slate-100 text-xs cursor-pointer" dir="ltr" />
                     </label>
-                    ${date !== getMahdharaTodayKey() ? '<button type="button" onclick="window.__mahdharaAttDate=null;renderMahdharaDashboard();" class="px-2 py-1 rounded-lg bg-amber-950/70 border border-amber-500/50 text-amber-200 font-bold cursor-pointer">↩ اليوم</button>' : ''}
+                    ${n!==me()?'<button type="button" onclick="window.__mahdharaAttDate=null;renderMahdharaDashboard();" class="px-2 py-1 rounded-lg bg-amber-950/70 border border-amber-500/50 text-amber-200 font-bold cursor-pointer">↩ اليوم</button>':""}
                     <button type="button" onclick="window.__copyMahdharaAttReport(this)" class="px-2.5 py-1 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-200 font-bold cursor-pointer">📋 نسخ التقرير</button>
-                    <span class="text-slate-400">المكتمل: <strong class="text-emerald-300">${recordedInPeriod}/${totalInPeriod}</strong></span>
+                    <span class="text-slate-400">المكتمل: <strong class="text-emerald-300">${h}/${u}</strong></span>
                 </div>
             </div>
-            ${alertBanner}
+            ${j}
             <div class="space-y-2">
-                ${visibleStudents.length ? visibleStudents.map((s) => {
-                    const sPeriod = getPeriod(s);
-                    const cur = dayMap[s.id] || '—';
-                    const isMissing = sPeriod === activeMahdharaPeriod && cur === '—';
-                    return `<div class="flex flex-wrap items-center justify-between gap-2 ${isMissing ? 'bg-slate-950/90 border-amber-500/35' : 'bg-slate-950/80 border-slate-800'} border rounded-xl px-3 py-2">
+                ${b.length?b.map(m=>{const _=d(m),$=r[m.id]||"—",W=_===C&&$==="—";return`<div class="flex flex-wrap items-center justify-between gap-2 ${W?"bg-slate-950/90 border-amber-500/35":"bg-slate-950/80 border-slate-800"} border rounded-xl px-3 py-2">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <span class="font-bold text-white">${escHtml(s.name)}</span>
-                            <span class="text-[11px] font-mono text-emerald-300" dir="ltr">${escHtml(s.phone || s.inviteCode)}</span>
-                            <select onchange="setStudentAttendancePeriod('${s.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-[11px] text-amber-200 outline-none cursor-pointer">
-                                ${periods.map(([k, lbl]) => `<option value="${k}" ${sPeriod === k ? 'selected' : ''}>${lbl}</option>`).join('')}
+                            <span class="font-bold text-white">${p(m.name)}</span>
+                            <span class="text-[11px] font-mono text-emerald-300" dir="ltr">${p(m.phone||m.inviteCode)}</span>
+                            <select onchange="setStudentAttendancePeriod('${m.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded px-2 py-0.5 text-[11px] text-amber-200 outline-none cursor-pointer">
+                                ${o.map(([T,E])=>`<option value="${T}" ${_===T?"selected":""}>${E}</option>`).join("")}
                             </select>
-                            ${isMissing ? '<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40 text-[10px]">لم يُحضّر</span>' : ''}
+                            ${W?'<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-500/40 text-[10px]">لم يُحضّر</span>':""}
                         </div>
                         <div class="flex items-center gap-1.5">
-                            ${[['present', 'حاضر', 'background:#059669;border-color:#34d399;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(16,185,129,.4);'], ['late', 'متأخر', 'background:#f59e0b;border-color:#fcd34d;color:#020617;font-weight:800;box-shadow:0 0 10px rgba(245,158,11,.35);'], ['excused', 'مستأذن', 'background:#0284c7;border-color:#38bdf8;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(14,165,233,.35);'], ['absent', 'غائب', 'background:#e11d48;border-color:#fb7185;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(244,63,94,.4);']].map(([st, lbl, activeStyle]) => `<button type="button" onclick="markStudentAttendance('${s.id}', '${st}')" style="${cur === st ? activeStyle : ''}" class="px-2.5 py-1 rounded-lg border cursor-pointer transition ${cur === st ? '' : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'}">${lbl}</button>`).join('')}
+                            ${[["present","حاضر","background:#059669;border-color:#34d399;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(16,185,129,.4);"],["late","متأخر","background:#f59e0b;border-color:#fcd34d;color:#020617;font-weight:800;box-shadow:0 0 10px rgba(245,158,11,.35);"],["excused","مستأذن","background:#0284c7;border-color:#38bdf8;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(14,165,233,.35);"],["absent","غائب","background:#e11d48;border-color:#fb7185;color:#ffffff;font-weight:800;box-shadow:0 0 10px rgba(244,63,94,.4);"]].map(([T,E,O])=>`<button type="button" onclick="markStudentAttendance('${m.id}', '${T}')" style="${$===T?O:""}" class="px-2.5 py-1 rounded-lg border cursor-pointer transition ${$===T?"":"bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800"}">${E}</button>`).join("")}
                         </div>
-                    </div>`;
-                }).join('') : '<div class="text-center text-slate-400 py-5">لا يوجد طلاب في هذه الفترة. اضغط «إظهار الكل للتصنيف» لتعيين فتراتهم.</div>'}
+                    </div>`}).join(""):'<div class="text-center text-slate-400 py-5">لا يوجد طلاب في هذه الفترة. اضغط «إظهار الكل للتصنيف» لتعيين فتراتهم.</div>'}
             </div>
-        `;
-    }
-    window.__copyMahdharaAttReport = function (btnEl) {
-        const date = window.__mahdharaAttDate || getMahdharaTodayKey();
-        const att = loadAttendanceSafe();
-        const dayMap = (att[date] && att[date][activeMahdharaPeriod]) || {};
-        const pLabels = { morning: 'صباحي', mid: 'مسائي', evening: 'مسائي' };
-        const pName = pLabels[activeMahdharaPeriod] || activeMahdharaPeriod;
-        const students = (typeof loadStudents === 'function' ? loadStudents() : [])
-            .filter(s => (s.period || s.attendancePeriod || 'morning') === activeMahdharaPeriod);
-
-        const grp = { present: [], late: [], excused: [], absent: [], pending: [] };
-        students.forEach(s => {
-            const st = dayMap[s.id];
-            if (grp[st]) grp[st].push(s.name || 'طالب');
-            else grp.pending.push(s.name || 'طالب');
-        });
-        const total = students.length || 1;
-        const rate = Math.round(((grp.present.length + grp.late.length) / total) * 100);
-        const lines = [
-            '📋 تقرير التحضير اليومي',
-            'التاريخ: ' + date + ' | الفترة: ' + pName,
-            'نسبة الحضور: ' + rate + '% (' + (grp.present.length + grp.late.length) + '/' + students.length + ')',
-            ''
-        ];
-        if (grp.present.length) lines.push('✅ حاضر (' + grp.present.length + '): ' + grp.present.join('، '));
-        if (grp.late.length)    lines.push('⏰ متأخر (' + grp.late.length + '): ' + grp.late.join('، '));
-        if (grp.excused.length) lines.push('ℹ️ مستأذن (' + grp.excused.length + '): ' + grp.excused.join('، '));
-        if (grp.absent.length)  lines.push('❌ غائب (' + grp.absent.length + '): ' + grp.absent.join('، '));
-        if (grp.pending.length) lines.push('⏳ لم يُحضّر (' + grp.pending.length + '): ' + grp.pending.join('، '));
-
-        const text = lines.join('\n');
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).catch(() => {});
-        }
-        if (btnEl) {
-            const old = btnEl.textContent;
-            btnEl.textContent = '✅ تم النسخ';
-            setTimeout(() => { btnEl.textContent = old; }, 1800);
-        }
-    };
-    window.renderAttendanceTab = renderAttendanceTab;
-
-    function formatSubmissionTime(sub) {
-        const raw = sub?.submittedAt || sub?.createdAt || sub?.timestamp || sub?.reviewedAt;
-        if (!raw) return '';
-        const d = new Date(raw);
-        if (Number.isNaN(d.getTime())) return '';
-        return `${d.toISOString().slice(0, 10)} · ${d.toLocaleTimeString('ar-SA-u-ca-gregory-nu-latn', { hour: '2-digit', minute: '2-digit' })}`;
-    }
-
-    function renderStudentPortal() {
-        const linked = readJSON(KEY_STUDENT_LINK);
-        const statusEl = document.getElementById('studentLinkedStatus');
-        const formEl = document.getElementById('studentSubmissionForm');
-        const infoEl = document.getElementById('studentLinkedInfo');
-        const listEl = document.getElementById('studentSubmissionsList');
-        const codeInput = document.getElementById('studentInviteCodeInput');
-        const linkBtn = codeInput?.closest('div')?.querySelector('button');
-        if (!statusEl || !formEl) return;
-
-        const students = loadStudents();
-        const student = linked
-            ? students.find((s) => s.id === linked.studentId && (linked.phone ? normalizePhone(s.phone) === normalizePhone(linked.phone) : s.inviteCode === linked.inviteCode))
-            : null;
-
-        statusEl.classList.remove('text-slate-400', 'text-rose-400', 'text-emerald-400', 'font-bold');
-        formEl.classList.remove('border-emerald-500/50', 'border-rose-500/50', 'border-slate-800');
-
-        if (!linked) {
-            statusEl.textContent = 'غير مرتبط';
-            statusEl.classList.add('text-slate-400');
-            formEl.classList.add('hidden', 'border-slate-800');
-            if (codeInput) codeInput.classList.remove('hidden');
-            if (linkBtn) linkBtn.classList.remove('hidden');
-            if (infoEl) infoEl.textContent = '';
-            if (listEl) listEl.innerHTML = '';
-            return;
-        }
-
-        if (!student || student.codeStatus !== 'active') {
-            statusEl.textContent = 'موقوف من قبل المشرف';
-            statusEl.classList.add('text-rose-400', 'font-bold');
-            formEl.classList.remove('hidden');
-            formEl.classList.add('border-rose-500/50');
-            if (codeInput) codeInput.classList.add('hidden');
-            if (linkBtn) linkBtn.classList.add('hidden');
-            if (infoEl) {
-                infoEl.textContent = `تم إيقاف حسابك من قبل المشرف${linked.inviteCode ? ` · الكود: ${linked.inviteCode}` : ''}`;
-            }
-            if (listEl) listEl.innerHTML = '';
-            return;
-        }
-
-        statusEl.textContent = 'تم قبولك في المحضرة · نشط';
-        statusEl.classList.add('text-emerald-400', 'font-bold');
-        formEl.classList.remove('hidden');
-        formEl.classList.add('border-emerald-500/50');
-        if (codeInput) codeInput.classList.add('hidden');
-        if (linkBtn) linkBtn.classList.add('hidden');
-        if (infoEl) {
-            infoEl.textContent = `تم قبولك في المحضرة وحسابك نشط — الطالب: ${student.name} · الجوال: ${student.phone || '—'} · الكود: ${student.inviteCode}`;
-        }
-        if (listEl) listEl.innerHTML = '';
-    }
-
-    function syncSupervisorUI() {
-        const active = isSessionValid();
-        const localSess = readJSON(KEY_LOCAL);
-        const loginBtn = document.getElementById('openSupervisorLoginBtn');
-        const studentBtn = document.getElementById('openStudentPortalBtn');
-        const studentPortal = document.getElementById('studentMahdharaPortal');
-        const banner = document.getElementById('supervisorActiveBanner');
-        const dashboard = document.getElementById('supervisorDashboardSection');
-        const nameEl = document.getElementById('supervisorActiveName');
-        const devEl = document.getElementById('supervisorDeviceInfo');
-
-        if (loginBtn) loginBtn.classList.toggle('hidden', active);
-        if (studentBtn) studentBtn.classList.toggle('hidden', active);
-        if (studentPortal && active) studentPortal.classList.add('hidden');
-        if (banner) {
-            banner.classList.remove('fixed', 'top-0', 'inset-x-0', 'z-40', 'z-50');
-            banner.classList.toggle('hidden', !active);
-            const anchor = document.getElementById('openSupervisorLoginBtn')?.closest('div.flex') || document.getElementById('openStudentPortalBtn')?.closest('div.flex');
-            if (active && anchor && anchor.parentElement) {
-                anchor.insertAdjacentElement('afterend', banner);
-                banner.classList.add('mt-2', 'w-full', 'max-w-4xl', 'mx-auto');
-            }
-        }
-        if (dashboard) {
-            if (dashboard.parentElement !== document.body) document.body.appendChild(dashboard);
-            if (!active) {
-                dashboard.classList.add('hidden');
-                document.body.classList.remove('overflow-hidden', 'mahdhara-modal-open');
-            } else if (!dashboard.classList.contains('hidden')) {
-                document.body.classList.add('overflow-hidden', 'mahdhara-modal-open');
-            }
-        }
-        document.body.classList.remove('pt-14', 'pt-16');
-
-        if (active && localSess) {
-            const reviewer = localSess.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
-            if (nameEl) nameEl.textContent = reviewer;
-            if (devEl) devEl.textContent = `الجهاز: ${localSess.device || getDeviceLabel()} · دخول: ${localSess.loginAtLabel || ''}`;
-            if (dashboard && !dashboard.classList.contains('hidden')) {
-                if (hasActiveAddStudentDraft()) {
-                    window.__mahdharaPendingRender = true;
-                    ensureDraftFlushOnBlur();
-                } else {
-                    renderMahdharaDashboard();
-                }
-            }
-        }
-    }
-
-    window.toggleStudentPortalModal = async function (forceClose) {
-        const portal = document.getElementById('studentMahdharaPortal');
-        if (!portal) return;
-        if (forceClose === true) { portal.classList.add('hidden'); return; }
-        portal.classList.toggle('hidden');
-        if (!portal.classList.contains('hidden')) {
-            await pullMahdharaFromCloud(true);
-            renderStudentPortal();
-            portal.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
-    };
-
-    window.openSupervisorModal = async function () {
-        await pullMahdharaFromCloud(true);
-        const modal = document.getElementById('supervisorLoginModal');
-        const err = document.getElementById('supervisorLoginError');
-        const conflict = document.getElementById('supervisorSessionConflictBox');
-        const nameInput = document.getElementById('supervisorNameInput');
-        const pinInput = document.getElementById('supervisorPinInput');
-        if (err) { err.textContent = ''; err.classList.add('hidden'); }
-        if (conflict) conflict.classList.add('hidden');
-        if (nameInput) {
-            nameInput.value = localStorage.getItem(SUPERVISOR_NAME_KEY) || '';
-        }
-        if (modal) {
-            if (modal.parentElement !== document.body) document.body.appendChild(modal);
-            modal.classList.remove('hidden');
-            modal.style.display = 'flex';
-        }
-        await window.syncSupervisorLoginModalMode();
-        if (pinInput) setTimeout(() => pinInput.focus(), 0);
-    };
-
-    window.closeSupervisorModal = function () {
-        const modal = document.getElementById('supervisorLoginModal');
-        if (modal) {
-            modal.classList.add('hidden');
-            modal.style.display = 'none';
-        }
-    };
-
-    window.toggleSupervisorDashboard = async function () {
-        const dashboard = document.getElementById('supervisorDashboardSection');
-        if (!dashboard || !isSessionValid()) return;
-        if (dashboard.parentElement !== document.body) document.body.appendChild(dashboard);
-        const willOpen = dashboard.classList.contains('hidden');
-        dashboard.classList.toggle('hidden', !willOpen);
-        document.body.classList.toggle('overflow-hidden', willOpen);
-        document.body.classList.toggle('mahdhara-modal-open', willOpen);
-        if (willOpen) {
-            dashboard.scrollTop = 0;
-            renderMahdharaDashboard();
-            await pullMahdharaFromCloud(true);
-        }
-    };
-
-    window.reviewSubmission = (subId, status) => {
-        if (!isSessionValid()) return;
-        const reviewerName = readJSON(KEY_LOCAL)?.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
-        const list = loadSubmissions().map((x) => x.id === subId ? Object.assign({}, x, {
-            status,
-            lockedBySupervisor: status === 'approved' || status === 'needs_review',
-            reviewedBy: reviewerName,
-            reviewedAt: Date.now()
-        }) : x);
-        saveSubmissions(list);
-        renderMahdharaDashboard();
-        renderStudentPortal();
-    };
-
-    window.loginSupervisor = async function (forceOverride) {
-        const name = (document.getElementById('supervisorNameInput')?.value || '').trim();
-        const pin = (document.getElementById('supervisorPinInput')?.value || '').trim();
-        const confirmPin = (document.getElementById('supervisorPinConfirmInput')?.value || '').trim();
-        const err = document.getElementById('supervisorLoginError');
-        const conflictBox = document.getElementById('supervisorSessionConflictBox');
-        const conflictText = document.getElementById('supervisorSessionConflictText');
-
-        if (err) { err.textContent = ''; err.classList.add('hidden'); }
-
-        if (!name) {
-            if (err) { err.textContent = 'اكتب اسم المشرف أولاً.'; err.classList.remove('hidden'); }
-            return;
-        }
-        localStorage.setItem(SUPERVISOR_NAME_KEY, name);
-
-        const hasHash = Boolean(localStorage.getItem(PASS_HASH_KEY));
-        if (!hasHash) {
-            const setRes = await window.setSupervisorPasscode('', pin, confirmPin);
-            if (!setRes.ok) {
-                if (err) { err.textContent = setRes.message; err.classList.remove('hidden'); }
-                return;
-            }
-            window.showToast?.('تم إنشاء رمزك الخاص وحفظه بنجاح', 'success');
-        } else {
-            const valid = await window.verifySupervisorPasscode(pin);
-            if (!valid) {
-                if (err) { err.textContent = 'رمز الدخول غير صحيح.'; err.classList.remove('hidden'); }
-                return;
-            }
-        }
-
-        await pullMahdharaFromCloud(true);
-
-        const existingLock = readJSON(KEY_LOCK);
-        const localSess = readJSON(KEY_LOCAL);
-        const lockedByOther = existingLock && existingLock.activeSessionId && (!localSess || localSess.activeSessionId !== existingLock.activeSessionId);
-
-        if (lockedByOther && !forceOverride) {
-            if (conflictText) {
-                conflictText.textContent = `الحساب مفتوح حالياً على جهاز آخر (${existingLock.device || 'غير معروف'} — ${existingLock.loginAtLabel || ''}). سجّل الخروج منه أولاً أو أنهِ الجلسة من هنا.`;
-            }
-            if (conflictBox) conflictBox.classList.remove('hidden');
-            return;
-        }
-
-        const sessionObj = {
-            activeSessionId: generateSessionId(),
-            name,
-            device: getDeviceLabel(),
-            loginAt: Date.now(),
-            loginAtLabel: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })
-        };
-
-        writeJSON(KEY_LOCK, sessionObj);
-        writeJSON(KEY_LOCAL, sessionObj);
-        await pushMahdharaToCloud({ session_lock: sessionObj });
-
-        if (document.getElementById('supervisorPinInput')) document.getElementById('supervisorPinInput').value = '';
-        if (document.getElementById('supervisorPinConfirmInput')) document.getElementById('supervisorPinConfirmInput').value = '';
-        window.closeSupervisorModal();
-        syncSupervisorUI();
-        window.toggleSupervisorDashboard();
-    };
-
-    window.logoutSupervisor = async function () {
-        writeJSON(KEY_LOCK, null);
-        writeJSON(KEY_LOCAL, null);
-        await pushMahdharaToCloud({ session_lock: null });
-        document.getElementById('mahdharaChartStudentBar')?.remove();
-        document.body.style.paddingTop = '';
-        const dashboard = document.getElementById('supervisorDashboardSection');
-        if (dashboard) dashboard.classList.add('hidden');
-        document.body.classList.remove('overflow-hidden', 'mahdhara-modal-open', 'mahdhara-student-preview', 'pt-16');
-        syncSupervisorUI();
-    };
-
-    window.setMahdharaTab = (t) => { activeMahdharaTab = t; renderMahdharaDashboard(); };
-    window.setMahdharaPeriod = (p) => { activeMahdharaPeriod = p; renderMahdharaDashboard(); };
-
-    window.copyStudentCode = (code) => {
-        const text = String(code || '').trim();
-        if (!text) return;
-        const label = /^MHD-/i.test(text) ? `تم نسخ الكود: ${text}` : `تم نسخ رقم الجوال: ${text}`;
-        const showToast = (msg, isError = false) => {
-            let toast = document.getElementById('mahdharaCopyToast');
-            if (!toast) { toast = document.createElement('div'); toast.id = 'mahdharaCopyToast'; document.body.appendChild(toast); }
-            toast.textContent = msg;
-            toast.className = `fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl text-xs font-bold shadow-2xl border transition-opacity duration-200 pointer-events-none ${isError ? 'bg-rose-950/95 border-rose-500/50 text-rose-200' : 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200'}`;
-            toast.style.zIndex = '2147483647';
-            toast.style.opacity = '1';
-            clearTimeout(window._mahdharaToastTimer);
-            window._mahdharaToastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2000);
-        };
-        if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(text).then(() => showToast(label)).catch(() => showToast('تعذّر النسخ تلقائياً', true));
-        }
-    };
-
-    window.toggleStudentCode = (id) => {
-        const reviewerName = readJSON(KEY_LOCAL)?.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
-        const list = loadStudents().map((s) => {
-            if (s.id !== id) return s;
-            const nextStatus = s.codeStatus === 'active' ? 'revoked' : 'active';
-            const updated = Object.assign({}, s, { codeStatus: nextStatus });
-            return appendStudentStatusLog(
-                updated,
-                nextStatus === 'active' ? 'activated' : 'revoked',
-                nextStatus === 'active' ? 'فتح الإيقاف' : 'تعطيل الكود',
-                reviewerName
-            );
-        });
-        saveStudents(list);
-        renderMahdharaDashboard();
-        renderStudentPortal();
-    };
-
-    window.regenerateStudentCode = (id) => {
-        const reviewerName = readJSON(KEY_LOCAL)?.name || localStorage.getItem(SUPERVISOR_NAME_KEY) || 'مشرف';
-        const list = loadStudents().map((s) => {
-            if (s.id !== id) return s;
-            const nextCode = generateStudentCode();
-            const updated = Object.assign({}, s, { inviteCode: nextCode, codeStatus: 'active' });
-            return appendStudentStatusLog(updated, 'regenerated', `الكود الجديد: ${nextCode}`, reviewerName);
-        });
-        saveStudents(list);
-        renderMahdharaDashboard();
-        renderStudentPortal();
-    };
-
-    window.markStudentAttendance = (studentId, status) => {
-        if (!isSessionValid()) return;
-        const date = window.__mahdharaAttDate || todayKey();
-        const att = loadAttendance();
-        att[date] = att[date] || {};
-        att[date][activeMahdharaPeriod] = att[date][activeMahdharaPeriod] || {};
-        att[date][activeMahdharaPeriod][studentId] = status;
-        saveAttendance(att);
-        renderMahdharaDashboard();
-    };
-
-    window.linkStudentByInviteCode = async function () {
-        const code = (document.getElementById('studentInviteCodeInput')?.value || '').trim().toUpperCase();
-        const statusEl = document.getElementById('studentLinkedStatus');
-        const setStatus = (msg, type) => {
-            if (!statusEl) return;
-            statusEl.textContent = msg;
-            statusEl.classList.remove('text-slate-400', 'text-rose-400', 'text-emerald-400', 'font-bold');
-            if (type === 'error') statusEl.classList.add('text-rose-400', 'font-bold');
-            else if (type === 'ok') statusEl.classList.add('text-emerald-400', 'font-bold');
-            else statusEl.classList.add('text-slate-400');
-        };
-        if (!/^MHD-[A-Z0-9]{6}$/.test(code)) { setStatus('أدخل كود دعوة صحيح بصيغة MHD-XXXXXX', 'error'); return; }
-        await pullMahdharaFromCloud(true);
-        const student = loadStudents().find((s) => String(s.inviteCode || '').toUpperCase() === code);
-        if (!student) { setStatus('كود الدعوة غير موجود', 'error'); return; }
-        if (student.codeStatus !== 'active') { setStatus('موقوف من قبل المشرف', 'error'); return; }
-        const allStudents = loadStudents().map((s) => {
-            if (s.id !== student.id) return s;
-            const copy = Object.assign({}, s);
-            return appendStudentStatusLog(copy, 'linked', `الكود: ${s.inviteCode}`, 'الطالب');
-        });
-        /* SE_STUDENT_DEVICE_MODE_AND_CLOUD_HYDRATE_V66 */
-        const _stuDevChoice = await new Promise((resolve) => {
-            let bd = document.getElementById('seDeviceChoiceBd');
-            if (bd) bd.remove();
-            bd = document.createElement('div');
-            bd.id = 'seDeviceChoiceBd';
-            bd.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(2,6,23,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;';
-            bd.innerHTML =
-                '<div style="width:100%;max-width:340px;background:#0f172a;border:1px solid #334155;border-radius:18px;padding:18px 16px;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,.6);text-align:center;font-family:inherit;position:relative">' +
-                  '<div style="font-size:1rem;font-weight:900;color:#ecfdf5;margin-bottom:4px">هل هذا جهازك الشخصي؟</div>' +
-                  '<div style="font-size:.78rem;color:#94a3b8;margin-bottom:14px">للحفاظ على خصوصية بياناتك وسجلاتك</div>' +
-                  '<div style="display:flex;flex-direction:column;gap:9px">' +
-                    '<button type="button" id="seStuDevPersonal" style="width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #10b981;background:linear-gradient(135deg,#065f46,#047857);color:#ecfdf5;font-size:.86rem;font-weight:800;cursor:pointer">' +
-                      '🏠 نعم، جهازي الشخصي<div style="font-size:.7rem;font-weight:600;color:#a7f3d0;margin-top:2px">تحفظ البيانات ويعمل حتى بدون نت</div>' +
-                    '</button>' +
-                    '<button type="button" id="seStuDevTemp" style="width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #f59e0b;background:rgba(120,53,15,.45);color:#fef3c7;font-size:.86rem;font-weight:800;cursor:pointer">' +
-                      '🌐 لا، جهاز مؤقت<div style="font-size:.7rem;font-weight:600;color:#fde68a;margin-top:2px">تُمسح بياناتك محلياً عند الخروج أو إغلاق الصفحة</div>' +
-                    '</button>' +
-                  '</div>' +
-                '</div>';
-            document.body.appendChild(bd);
-            bd.querySelector('#seStuDevPersonal').onclick = () => { bd.remove(); resolve('personal'); };
-            bd.querySelector('#seStuDevTemp').onclick = () => { bd.remove(); resolve('temp'); };
-        });
-        try { localStorage.setItem('se_student_device_mode_v66', _stuDevChoice); } catch (_) {}
-
-        saveStudents(allStudents);
-        writeJSON(KEY_STUDENT_LINK, { studentId: student.id, phone: student.phone || '', inviteCode: student.inviteCode, deviceMode: _stuDevChoice });
-
-        /* تحديث اسم الطالب محلياً فوراً (مفيد جداً في الجهاز المؤقت) */
-        try {
-            if (student && student.name) {
-                const _sName = String(student.name).trim();
-                if (_sName) {
-                    localStorage.setItem('quran_username', _sName);
-                    const _nameInp = document.getElementById('userNameInput') || document.getElementById('usernameInput');
-                    if (_nameInp) _nameInp.value = _sName;
-                    const _nameDisp = document.getElementById('userNameDisplay') || document.getElementById('greetingUserName');
-                    if (_nameDisp) _nameDisp.textContent = _sName;
-                }
-            }
-        } catch (_) {}
-
-        /* سحب سحابي فوري لسجلات وطلبات ومهام الطالب + اسم المحضرة المخصّص من Firebase */
-        try {
-            const _rt = window.__seRtdb;
-            if (_rt && _rt.db && _rt.ref && _rt.get) {
-                const _snap = await _rt.get(_rt.ref(_rt.db, 'mahdhara_students_cloud/' + code));
-                const _val = _snap && _snap.exists() ? _snap.val() : null;
-                if (_val && typeof _val === 'object') {
-                    if (Array.isArray(_val.entries)) {
-                        localStorage.setItem('quran_entries', JSON.stringify(_val.entries));
-                        if (typeof window.entries !== 'undefined') window.entries = _val.entries;
-                        if (typeof window.__seRenderTable === 'function') window.__seRenderTable();
-                        if (typeof window.renderTable === 'function') window.renderTable();
-                        if (typeof window.renderEntries === 'function') window.renderEntries();
-                        if (typeof window.updateStats === 'function') window.updateStats();
-                        try { sessionStorage.setItem('se_stu_temp_alive_v66', '1'); sessionStorage.setItem('se_stu_hub_open_v66', '1'); setTimeout(function(){ location.reload(); }, 450); } catch (_) {}
-                    }
-                    if (Array.isArray(_val.submissions)) {
-                        localStorage.setItem('mutqinan_mahdhara_submissions_v1', JSON.stringify(_val.submissions));
-                    }
-                    if (_val.attendance && typeof _val.attendance === 'object') {
-                        localStorage.setItem('mutqinan_mahdhara_attendance_v1', JSON.stringify(_val.attendance));
-                    }
-                    if (Array.isArray(_val.tasks)) {
-                        localStorage.setItem('mutqinan_sheikh_tasks_v1', JSON.stringify(_val.tasks));
-                    }
-                }
-                try {
-                    const _dir = (location.pathname || '/').replace(/^\/+|\/+$/g, '').split('/')[0] || 'root';
-                    const _tSnap = await _rt.get(_rt.ref(_rt.db, 'mahdhara_live_history_cloud/' + _dir + '_title'));
-                    const _tVal = _tSnap && _tSnap.exists() ? _tSnap.val() : null;
-                    const _tStr = (_tVal && _tVal.title) ? String(_tVal.title).trim() : '';
-                    if (_tStr) {
-                        localStorage.setItem('mahdhara_title_v1', _tStr);
-                        const _tSpan = document.getElementById('mhdHubTitleSpanV66');
-                        if (_tSpan) _tSpan.textContent = _tStr;
-                    }
-                } catch (_) {}
-            }
-        } catch (_) {}
-
-        if (_stuDevChoice === 'temp') { try { sessionStorage.setItem('se_stu_temp_alive_v66', '1'); } catch (_) {} }
-        if (false && _stuDevChoice === 'temp' && !window.__seStuTempPageHideBoundV66) {
-            window.__seStuTempPageHideBoundV66 = true;
-            window.addEventListener('pagehide', function () {
-                try {
-                    if (localStorage.getItem('se_student_device_mode_v66') !== 'temp') return;
-                    ['quran_username','mahdhara_title_v1','mutqinan_student_linked_v1','mahdhara_linked_student_v1','mahdhara_linked_student','quran_entries','mutqinan_sheikh_tasks_v1','mutqinan_verse_errors_v1','mutqinan_returned_submission_v1','mutqinan_endorsed_entries_v1','se_applied_approved_entries_v66','se_err_snap_owner_code_v66','se_student_device_mode_v66'].forEach(function (k) {
-                        localStorage.removeItem(k);
-                    });
-                } catch (_) {}
-            });
-        }
-        renderStudentPortal();
-        setTimeout(() => {
-            try {
-                if (typeof window.closeStudentPortal === 'function') window.closeStudentPortal();
-                else if (typeof window.closeStudentModal === 'function') window.closeStudentModal();
-                else {
-                    const stEl = document.getElementById('studentLinkedStatus');
-                    const modalWrap = stEl ? stEl.closest('.fixed, [role="dialog"]') : null;
-                    if (modalWrap) {
-                        const cBtn = Array.from(modalWrap.querySelectorAll('button')).find(b => (b.textContent || '').includes('إغلاق'));
-                        if (cBtn) cBtn.click();
-                        else modalWrap.classList.add('hidden');
-                    }
-                }
-            } catch (_) {}
-            try {
-                if (typeof window.__seRenderTable === 'function') window.__seRenderTable();
-                if (typeof window.__openMahdharaStudentHubV66 === 'function') window.__openMahdharaStudentHubV66('tasks');
-            } catch (_) {}
-        }, 650);
-    };
-
-    const pinInputEl = document.getElementById('supervisorPinInput');
-    if (pinInputEl) {
-        pinInputEl.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                window.loginSupervisor(false);
-            }
-        });
-    }
-
-    window.addEventListener('storage', (e) => {
-        if (e.key === 'mutqinan_supervisor_reset_unlock_v1' && typeof window.syncResetButtonState === 'function') {
-            window.syncResetButtonState();
-        }
-        if (e.key === KEY_LOCK || e.key === KEY_LOCAL) syncSupervisorUI();
-        else if (e.key === KEY_MAHDHARA_STUDENTS || e.key === KEY_MAHDHARA_SUBMISSIONS || e.key === KEY_STUDENT_LINK) {
-            renderStudentPortal();
-            if (isSessionValid()) {
-                if (hasActiveAddStudentDraft()) {
-                    window.__mahdharaPendingRender = true;
-                    ensureDraftFlushOnBlur();
-                } else {
-                    renderMahdharaDashboard();
-                }
-            }
-        }
-    });
-
-    // مراقب تلقائي لمزامنة وضع المودال عند ظهوره بأي طريقة
-    const loginModalEl = document.getElementById('supervisorLoginModal');
-    if (loginModalEl && !window.__mahdharaAuthWired) {
-        window.__mahdharaAuthWired = true;
-        window.__mahdharaLoginModalObserved = true;
-        let lastHidden = loginModalEl.classList.contains('hidden');
-        const modalObserver = new MutationObserver(() => {
-            const isHidden = loginModalEl.classList.contains('hidden');
-            if (lastHidden && !isHidden && typeof window.syncSupervisorLoginModalMode === 'function') {
-                window.syncSupervisorLoginModalMode();
-            }
-            lastHidden = isHidden;
-        });
-        modalObserver.observe(loginModalEl, { attributes: true, attributeFilter: ['class'] });
-    }
-
-    // حارس يمنع أي تكرار لكارت التنافس فقط
-    if (!window.__mahdharaLeaderboardGuard) {
-        window.__mahdharaLeaderboardGuard = true;
-        const dedupeLeaderboard = () => {
-            const box = document.getElementById('mahdharaTabContent');
-            if (!box) return;
-            document.querySelectorAll('#mahdharaCompetitionCard, #mahdharaLeaderboardBox').forEach((el) => el.remove());
-            const boards = [...box.querySelectorAll('[data-mahdhara-leaderboard="1"]')];
-            const topBoards = boards.filter((el) => !boards.some((other) => other !== el && other.contains(el)));
-            topBoards.slice(1).forEach((el) => el.remove());
-        };
-        const observer = new MutationObserver(() => setTimeout(dedupeLeaderboard, 30));
-        observer.observe(document.body, { childList: true, subtree: true });
-        window.addEventListener('DOMContentLoaded', dedupeLeaderboard);
-    }
-
-    window.syncMahdharaFromCloud = pullMahdharaFromCloud;
-    window.pushMahdharaToCloud = pushMahdharaToCloud;
-
-    let _initTries = 0;
-    const _initSync = () => {
-        if (getMahdharaSb() || _initTries >= 3) pullMahdharaFromCloud(true);
-        else { _initTries++; setTimeout(_initSync, 500); }
-    };
-    setTimeout(_initSync, 300);
-
-    window.isSupervisorSessionValid = isSessionValid;
-    syncSupervisorUI();
-    renderStudentPortal();
-})();
+        `}window.__copyMahdharaAttReport=function(e){const t=window.__mahdharaAttDate||me(),n=pe(),a=n[t]&&n[t][C]||{},s={morning:"صباحي",mid:"مسائي",evening:"مسائي"}[C]||C,o=(typeof f=="function"?f():[]).filter(h=>(h.period||h.attendancePeriod||"morning")===C),d={present:[],late:[],excused:[],absent:[],pending:[]};o.forEach(h=>{const g=a[h.id];d[g]?d[g].push(h.name||"طالب"):d.pending.push(h.name||"طالب")});const l=o.length||1,c=Math.round((d.present.length+d.late.length)/l*100),b=["📋 تقرير التحضير اليومي","التاريخ: "+t+" | الفترة: "+s,"نسبة الحضور: "+c+"% ("+(d.present.length+d.late.length)+"/"+o.length+")",""];d.present.length&&b.push("✅ حاضر ("+d.present.length+"): "+d.present.join("، ")),d.late.length&&b.push("⏰ متأخر ("+d.late.length+"): "+d.late.join("، ")),d.excused.length&&b.push("ℹ️ مستأذن ("+d.excused.length+"): "+d.excused.join("، ")),d.absent.length&&b.push("❌ غائب ("+d.absent.length+"): "+d.absent.join("، ")),d.pending.length&&b.push("⏳ لم يُحضّر ("+d.pending.length+"): "+d.pending.join("، "));const u=b.join(`
+`);if(navigator.clipboard&&navigator.clipboard.writeText&&navigator.clipboard.writeText(u).catch(()=>{}),e){const h=e.textContent;e.textContent="✅ تم النسخ",setTimeout(()=>{e.textContent=h},1800)}},window.renderAttendanceTab=K;function bt(e){const t=e?.submittedAt||e?.createdAt||e?.timestamp||e?.reviewedAt;if(!t)return"";const n=new Date(t);return Number.isNaN(n.getTime())?"":`${n.toISOString().slice(0,10)} · ${n.toLocaleTimeString("ar-SA-u-ca-gregory-nu-latn",{hour:"2-digit",minute:"2-digit"})}`}function N(){const e=B(ye),t=document.getElementById("studentLinkedStatus"),n=document.getElementById("studentSubmissionForm"),a=document.getElementById("studentLinkedInfo"),r=document.getElementById("studentSubmissionsList"),s=document.getElementById("studentInviteCodeInput"),o=s?.closest("div")?.querySelector("button");if(!t||!n)return;const d=f(),l=e?d.find(c=>c.id===e.studentId&&(e.phone?ne(c.phone)===ne(e.phone):c.inviteCode===e.inviteCode)):null;if(t.classList.remove("text-slate-400","text-rose-400","text-emerald-400","font-bold"),n.classList.remove("border-emerald-500/50","border-rose-500/50","border-slate-800"),!e){t.textContent="غير مرتبط",t.classList.add("text-slate-400"),n.classList.add("hidden","border-slate-800"),s&&s.classList.remove("hidden"),o&&o.classList.remove("hidden"),a&&(a.textContent=""),r&&(r.innerHTML="");return}if(!l||l.codeStatus!=="active"){t.textContent="موقوف من قبل المشرف",t.classList.add("text-rose-400","font-bold"),n.classList.remove("hidden"),n.classList.add("border-rose-500/50"),s&&s.classList.add("hidden"),o&&o.classList.add("hidden"),a&&(a.textContent=`تم إيقاف حسابك من قبل المشرف${e.inviteCode?` · الكود: ${e.inviteCode}`:""}`),r&&(r.innerHTML="");return}t.textContent="تم قبولك في المحضرة · نشط",t.classList.add("text-emerald-400","font-bold"),n.classList.remove("hidden"),n.classList.add("border-emerald-500/50"),s&&s.classList.add("hidden"),o&&o.classList.add("hidden"),a&&(a.textContent=`تم قبولك في المحضرة وحسابك نشط — الطالب: ${l.name} · الجوال: ${l.phone||"—"} · الكود: ${l.inviteCode}`),r&&(r.innerHTML="")}function oe(){const e=S(),t=B(D),n=document.getElementById("openSupervisorLoginBtn"),a=document.getElementById("openStudentPortalBtn"),r=document.getElementById("studentMahdharaPortal"),s=document.getElementById("supervisorActiveBanner"),o=document.getElementById("supervisorDashboardSection"),d=document.getElementById("supervisorActiveName"),l=document.getElementById("supervisorDeviceInfo");if(n&&n.classList.toggle("hidden",e),a&&a.classList.toggle("hidden",e),r&&e&&r.classList.add("hidden"),s){s.classList.remove("fixed","top-0","inset-x-0","z-40","z-50"),s.classList.toggle("hidden",!e);const c=document.getElementById("openSupervisorLoginBtn")?.closest("div.flex")||document.getElementById("openStudentPortalBtn")?.closest("div.flex");e&&c&&c.parentElement&&(c.insertAdjacentElement("afterend",s),s.classList.add("mt-2","w-full","max-w-4xl","mx-auto"))}if(o&&(o.parentElement!==document.body&&document.body.appendChild(o),e?o.classList.contains("hidden")||document.body.classList.add("overflow-hidden","mahdhara-modal-open"):(o.classList.add("hidden"),document.body.classList.remove("overflow-hidden","mahdhara-modal-open"))),document.body.classList.remove("pt-14","pt-16"),e&&t){const c=t.name||localStorage.getItem(J)||"مشرف";d&&(d.textContent=c),l&&(l.textContent=`الجهاز: ${t.device||De()} · دخول: ${t.loginAtLabel||""}`),o&&!o.classList.contains("hidden")&&(U()?(window.__mahdharaPendingRender=!0,Q()):I())}}window.toggleStudentPortalModal=async function(e){const t=document.getElementById("studentMahdharaPortal");if(t){if(e===!0){t.classList.add("hidden");return}t.classList.toggle("hidden"),t.classList.contains("hidden")||(await X(!0),N(),t.scrollIntoView({behavior:"smooth",block:"nearest"}))}},window.openSupervisorModal=async function(){await X(!0);const e=document.getElementById("supervisorLoginModal"),t=document.getElementById("supervisorLoginError"),n=document.getElementById("supervisorSessionConflictBox"),a=document.getElementById("supervisorNameInput"),r=document.getElementById("supervisorPinInput");t&&(t.textContent="",t.classList.add("hidden")),n&&n.classList.add("hidden"),a&&(a.value=localStorage.getItem(J)||""),e&&(e.parentElement!==document.body&&document.body.appendChild(e),e.classList.remove("hidden"),e.style.display="flex"),await window.syncSupervisorLoginModalMode(),r&&setTimeout(()=>r.focus(),0)},window.closeSupervisorModal=function(){const e=document.getElementById("supervisorLoginModal");e&&(e.classList.add("hidden"),e.style.display="none")},window.toggleSupervisorDashboard=async function(){const e=document.getElementById("supervisorDashboardSection");if(!e||!S())return;e.parentElement!==document.body&&document.body.appendChild(e);const t=e.classList.contains("hidden");e.classList.toggle("hidden",!t),document.body.classList.toggle("overflow-hidden",t),document.body.classList.toggle("mahdhara-modal-open",t),t&&(e.scrollTop=0,I(),await X(!0))},window.reviewSubmission=(e,t)=>{if(!S())return;const n=B(D)?.name||localStorage.getItem(J)||"مشرف",a=Y().map(r=>r.id===e?Object.assign({},r,{status:t,lockedBySupervisor:t==="approved"||t==="needs_review",reviewedBy:n,reviewedAt:Date.now()}):r);ee(a),I(),N()},window.loginSupervisor=async function(e){const t=(document.getElementById("supervisorNameInput")?.value||"").trim(),n=(document.getElementById("supervisorPinInput")?.value||"").trim(),a=(document.getElementById("supervisorPinConfirmInput")?.value||"").trim(),r=document.getElementById("supervisorLoginError"),s=document.getElementById("supervisorSessionConflictBox"),o=document.getElementById("supervisorSessionConflictText");if(r&&(r.textContent="",r.classList.add("hidden")),!t){r&&(r.textContent="اكتب اسم المشرف أولاً.",r.classList.remove("hidden"));return}if(localStorage.setItem(J,t),!!localStorage.getItem(Z)){if(!await window.verifySupervisorPasscode(n)){r&&(r.textContent="رمز الدخول غير صحيح.",r.classList.remove("hidden"));return}}else{const h=await window.setSupervisorPasscode("",n,a);if(!h.ok){r&&(r.textContent=h.message,r.classList.remove("hidden"));return}window.showToast?.("تم إنشاء رمزك الخاص وحفظه بنجاح","success")}await X(!0);const l=B(V),c=B(D);if(l&&l.activeSessionId&&(!c||c.activeSessionId!==l.activeSessionId)&&!e){o&&(o.textContent=`الحساب مفتوح حالياً على جهاز آخر (${l.device||"غير معروف"} — ${l.loginAtLabel||""}). سجّل الخروج منه أولاً أو أنهِ الجلسة من هنا.`),s&&s.classList.remove("hidden");return}const u={activeSessionId:Ge(),name:t,device:De(),loginAt:Date.now(),loginAtLabel:new Date().toLocaleTimeString("ar-SA",{hour:"2-digit",minute:"2-digit"})};k(V,u),k(D,u),await ie({session_lock:u}),document.getElementById("supervisorPinInput")&&(document.getElementById("supervisorPinInput").value=""),document.getElementById("supervisorPinConfirmInput")&&(document.getElementById("supervisorPinConfirmInput").value=""),window.closeSupervisorModal(),oe(),window.toggleSupervisorDashboard()},window.logoutSupervisor=async function(){k(V,null),k(D,null),await ie({session_lock:null}),document.getElementById("mahdharaChartStudentBar")?.remove(),document.body.style.paddingTop="";const e=document.getElementById("supervisorDashboardSection");e&&e.classList.add("hidden"),document.body.classList.remove("overflow-hidden","mahdhara-modal-open","mahdhara-student-preview","pt-16"),oe()},window.setMahdharaTab=e=>{R=e,I()},window.setMahdharaPeriod=e=>{C=e,I()},window.copyStudentCode=e=>{const t=String(e||"").trim();if(!t)return;const n=/^MHD-/i.test(t)?`تم نسخ الكود: ${t}`:`تم نسخ رقم الجوال: ${t}`,a=(r,s=!1)=>{let o=document.getElementById("mahdharaCopyToast");o||(o=document.createElement("div"),o.id="mahdharaCopyToast",document.body.appendChild(o)),o.textContent=r,o.className=`fixed bottom-5 left-1/2 -translate-x-1/2 px-4 py-2 rounded-xl text-xs font-bold shadow-2xl border transition-opacity duration-200 pointer-events-none ${s?"bg-rose-950/95 border-rose-500/50 text-rose-200":"bg-emerald-950/95 border-emerald-500/50 text-emerald-200"}`,o.style.zIndex="2147483647",o.style.opacity="1",clearTimeout(window._mahdharaToastTimer),window._mahdharaToastTimer=setTimeout(()=>{o.style.opacity="0"},2e3)};navigator.clipboard&&window.isSecureContext&&typeof navigator.clipboard.writeText=="function"&&navigator.clipboard.writeText(t).then(()=>a(n)).catch(()=>a("تعذّر النسخ تلقائياً",!0))},window.toggleStudentCode=e=>{const t=B(D)?.name||localStorage.getItem(J)||"مشرف",n=f().map(a=>{if(a.id!==e)return a;const r=a.codeStatus==="active"?"revoked":"active",s=Object.assign({},a,{codeStatus:r});return le(s,r==="active"?"activated":"revoked",r==="active"?"فتح الإيقاف":"تعطيل الكود",t)});q(n),I(),N()},window.regenerateStudentCode=e=>{const t=B(D)?.name||localStorage.getItem(J)||"مشرف",n=f().map(a=>{if(a.id!==e)return a;const r=Re(),s=Object.assign({},a,{inviteCode:r,codeStatus:"active"});return le(s,"regenerated",`الكود الجديد: ${r}`,t)});q(n),I(),N()},window.markStudentAttendance=(e,t)=>{if(!S())return;const n=window.__mahdharaAttDate||_e(),a=F();a[n]=a[n]||{},a[n][C]=a[n][C]||{},a[n][C][e]=t,ce(a),I()},window.linkStudentByInviteCode=async function(){const e=(document.getElementById("studentInviteCodeInput")?.value||"").trim().toUpperCase(),t=document.getElementById("studentLinkedStatus"),n=(o,d)=>{t&&(t.textContent=o,t.classList.remove("text-slate-400","text-rose-400","text-emerald-400","font-bold"),d==="error"?t.classList.add("text-rose-400","font-bold"):d==="ok"?t.classList.add("text-emerald-400","font-bold"):t.classList.add("text-slate-400"))};if(!/^MHD-[A-Z0-9]{6}$/.test(e)){n("أدخل كود دعوة صحيح بصيغة MHD-XXXXXX","error");return}await X(!0);const a=f().find(o=>String(o.inviteCode||"").toUpperCase()===e);if(!a){n("كود الدعوة غير موجود","error");return}if(a.codeStatus!=="active"){n("موقوف من قبل المشرف","error");return}const r=f().map(o=>{if(o.id!==a.id)return o;const d=Object.assign({},o);return le(d,"linked",`الكود: ${o.inviteCode}`,"الطالب")}),s=await new Promise(o=>{let d=document.getElementById("seDeviceChoiceBd");d&&d.remove(),d=document.createElement("div"),d.id="seDeviceChoiceBd",d.style.cssText="position:fixed;inset:0;z-index:2147483647;background:rgba(2,6,23,.78);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl;",d.innerHTML='<div style="width:100%;max-width:340px;background:#0f172a;border:1px solid #334155;border-radius:18px;padding:18px 16px;color:#f8fafc;box-shadow:0 20px 50px rgba(0,0,0,.6);text-align:center;font-family:inherit;position:relative"><div style="font-size:1rem;font-weight:900;color:#ecfdf5;margin-bottom:4px">هل هذا جهازك الشخصي؟</div><div style="font-size:.78rem;color:#94a3b8;margin-bottom:14px">للحفاظ على خصوصية بياناتك وسجلاتك</div><div style="display:flex;flex-direction:column;gap:9px"><button type="button" id="seStuDevPersonal" style="width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #10b981;background:linear-gradient(135deg,#065f46,#047857);color:#ecfdf5;font-size:.86rem;font-weight:800;cursor:pointer">🏠 نعم، جهازي الشخصي<div style="font-size:.7rem;font-weight:600;color:#a7f3d0;margin-top:2px">تحفظ البيانات ويعمل حتى بدون نت</div></button><button type="button" id="seStuDevTemp" style="width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #f59e0b;background:rgba(120,53,15,.45);color:#fef3c7;font-size:.86rem;font-weight:800;cursor:pointer">🌐 لا، جهاز مؤقت<div style="font-size:.7rem;font-weight:600;color:#fde68a;margin-top:2px">تُمسح بياناتك محلياً عند الخروج أو إغلاق الصفحة</div></button></div></div>',document.body.appendChild(d),d.querySelector("#seStuDevPersonal").onclick=()=>{d.remove(),o("personal")},d.querySelector("#seStuDevTemp").onclick=()=>{d.remove(),o("temp")}});try{localStorage.setItem("se_student_device_mode_v66",s)}catch{}q(r),k(ye,{studentId:a.id,phone:a.phone||"",inviteCode:a.inviteCode,deviceMode:s});try{if(a&&a.name){const o=String(a.name).trim();if(o){localStorage.setItem("quran_username",o);const d=document.getElementById("userNameInput")||document.getElementById("usernameInput");d&&(d.value=o);const l=document.getElementById("userNameDisplay")||document.getElementById("greetingUserName");l&&(l.textContent=o)}}}catch{}try{const o=window.__seRtdb;if(o&&o.db&&o.ref&&o.get){const d=await o.get(o.ref(o.db,"mahdhara_students_cloud/"+e)),l=d&&d.exists()?d.val():null;if(l&&typeof l=="object"){if(Array.isArray(l.entries)){localStorage.setItem("quran_entries",JSON.stringify(l.entries)),typeof window.entries<"u"&&(window.entries=l.entries),typeof window.__seRenderTable=="function"&&window.__seRenderTable(),typeof window.renderTable=="function"&&window.renderTable(),typeof window.renderEntries=="function"&&window.renderEntries(),typeof window.updateStats=="function"&&window.updateStats();try{sessionStorage.setItem("se_stu_temp_alive_v66","1"),sessionStorage.setItem("se_stu_hub_open_v66","1"),setTimeout(function(){location.reload()},450)}catch{}}Array.isArray(l.submissions)&&localStorage.setItem("mutqinan_mahdhara_submissions_v1",JSON.stringify(l.submissions)),l.attendance&&typeof l.attendance=="object"&&localStorage.setItem("mutqinan_mahdhara_attendance_v1",JSON.stringify(l.attendance)),Array.isArray(l.tasks)&&localStorage.setItem("mutqinan_sheikh_tasks_v1",JSON.stringify(l.tasks))}try{const c=(location.pathname||"/").replace(/^\/+|\/+$/g,"").split("/")[0]||"root",b=await o.get(o.ref(o.db,"mahdhara_live_history_cloud/"+c+"_title")),u=b&&b.exists()?b.val():null,h=u&&u.title?String(u.title).trim():"";if(h){localStorage.setItem("mahdhara_title_v1",h);const g=document.getElementById("mhdHubTitleSpanV66");g&&(g.textContent=h)}}catch{}}}catch{}if(s==="temp")try{sessionStorage.setItem("se_stu_temp_alive_v66","1")}catch{}N(),setTimeout(()=>{try{if(typeof window.closeStudentPortal=="function")window.closeStudentPortal();else if(typeof window.closeStudentModal=="function")window.closeStudentModal();else{const o=document.getElementById("studentLinkedStatus"),d=o?o.closest('.fixed, [role="dialog"]'):null;if(d){const l=Array.from(d.querySelectorAll("button")).find(c=>(c.textContent||"").includes("إغلاق"));l?l.click():d.classList.add("hidden")}}}catch{}try{typeof window.__seRenderTable=="function"&&window.__seRenderTable(),typeof window.__openMahdharaStudentHubV66=="function"&&window.__openMahdharaStudentHubV66("tasks")}catch{}},650)};const He=document.getElementById("supervisorPinInput");He&&He.addEventListener("keydown",e=>{e.key==="Enter"&&(e.preventDefault(),window.loginSupervisor(!1))}),window.addEventListener("storage",e=>{e.key==="mutqinan_supervisor_reset_unlock_v1"&&typeof window.syncResetButtonState=="function"&&window.syncResetButtonState(),e.key===V||e.key===D?oe():(e.key===re||e.key===se||e.key===ye)&&(N(),S()&&(U()?(window.__mahdharaPendingRender=!0,Q()):I()))});const fe=document.getElementById("supervisorLoginModal");if(fe&&!window.__mahdharaAuthWired){window.__mahdharaAuthWired=!0,window.__mahdharaLoginModalObserved=!0;let e=fe.classList.contains("hidden");new MutationObserver(()=>{const n=fe.classList.contains("hidden");e&&!n&&typeof window.syncSupervisorLoginModalMode=="function"&&window.syncSupervisorLoginModalMode(),e=n}).observe(fe,{attributes:!0,attributeFilter:["class"]})}if(!window.__mahdharaLeaderboardGuard){window.__mahdharaLeaderboardGuard=!0;const e=()=>{const n=document.getElementById("mahdharaTabContent");if(!n)return;document.querySelectorAll("#mahdharaCompetitionCard, #mahdharaLeaderboardBox").forEach(s=>s.remove());const a=[...n.querySelectorAll('[data-mahdhara-leaderboard="1"]')];a.filter(s=>!a.some(o=>o!==s&&o.contains(s))).slice(1).forEach(s=>s.remove())};new MutationObserver(()=>setTimeout(e,30)).observe(document.body,{childList:!0,subtree:!0}),window.addEventListener("DOMContentLoaded",e)}window.syncMahdharaFromCloud=X,window.pushMahdharaToCloud=ie;let qe=0;const Fe=()=>{We()||qe>=3?X(!0):(qe++,setTimeout(Fe,500))};setTimeout(Fe,300),window.isSupervisorSessionValid=S,oe(),N()})();

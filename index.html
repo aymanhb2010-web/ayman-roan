@@ -82,7 +82,7 @@
       })();
     </script>
     <link rel="preconnect" href="https://114surah.com" crossorigin>
-    <link rel="preload" href="./naskh-regular-2.0.ttf" as="font" type="font/ttf" crossorigin>
+    <link rel="preload" href="./naskh-regular-2.0.woff2" as="font" type="font/woff2" crossorigin>
 <script id="sePerfThrottleV66">
 /* SE_PERF_THROTTLE_V66 */
 (function(){
@@ -260,7 +260,9 @@ label:has(#btnImport){border-color:rgba(148,163,184,.72)!important;color:#cbd5e1
 <style id="kfgqpc-uthman-taha-v2-css">
   @font-face {
     font-family: 'KFGQPC Uthman Taha Naskh';
-    src: url('./naskh-regular-2.0.ttf') format('truetype'),
+    src: url('./naskh-regular-2.0.woff2') format('woff2'),
+         url('https://114surah.com/naskh-regular-2.0.woff2') format('woff2'),
+         url('./naskh-regular-2.0.ttf') format('truetype'),
          url('https://114surah.com/naskh-regular-2.0.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
@@ -11568,6 +11570,17 @@ if (typeof clearGiftAndReload === "undefined") {
     };
 
     window.__ensureSupabaseLoaded = async function() {
+  if (!window.__seUserInteractedForSbV70) {
+    await new Promise(function (resolve) {
+      var done = function () {
+        window.__seUserInteractedForSbV70 = true;
+        resolve();
+      };
+      ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+        window.addEventListener(ev, done, { once: true, passive: true });
+      });
+    });
+  }
         await window.__loadScriptOnce(
             'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js',
             () => Boolean(window.supabase && typeof window.supabase.createClient === 'function')
